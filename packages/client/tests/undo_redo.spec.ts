@@ -4,11 +4,11 @@ import { goToHomePage, openCode, openExample, selectRobot } from "./utils";
 test.beforeEach(goToHomePage);
 
 async function undo(page: Page) {
-	await page.locator("div:nth-child(2) > button").first().click(); // Click undo button
+	await page.getByRole("button", { name: "Undo" }).click();
 	await new Promise((resolve) => setTimeout(resolve, 10));
 }
 async function redo(page: Page) {
-	await page.locator("div:nth-child(2) > button:nth-child(2)").click(); // Click redo button
+	await page.getByRole("button", { name: "Redo" }).click();
 	await new Promise((resolve) => setTimeout(resolve, 10));
 }
 

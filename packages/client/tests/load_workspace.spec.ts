@@ -43,7 +43,7 @@ for (let [testName, file] of test_files) {
 		await page.getByRole("button", { name: "My projects" }).click();
 
 		let onWritePromise = createOnWritePromise();
-		await page.getByText("Save", { exact: true }).first().click();
+		await page.getByRole("menuitem", { name: "Save", exact: true }).click();
 		let writtenChunks = await onWritePromise;
 		expect(JSON.stringify(writtenChunks)).toContain("hello world"); // This is very hacky, but it works
 	});

@@ -8,7 +8,7 @@ import * as Blockly from "blockly";
 import type { CategoryInfo } from "blockly/core/utils/toolbox";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
+import Button from "$components/app/Button.svelte";
 import ModelVisualizer from "$components/workspace/ml/ModelVisualizer.svelte";
 import { dark, light } from "$domain/blockly/theme";
 import AppState, { Theme } from "$state/app.svelte";

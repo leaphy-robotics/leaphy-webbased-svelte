@@ -8,6 +8,9 @@ import {
 	faSquarePollHorizontal,
 	faTasks,
 } from "@fortawesome/free-solid-svg-icons";
+import { _ } from "svelte-i18n";
+import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
+import IconButton from "$components/app/IconButton.svelte";
 import Debugger from "$components/core/popups/popups/debugger/Debugger.svelte";
 import Dashboard from "$components/core/popups/popups/help/Dashboard.svelte";
 import PythonMonitor from "$components/core/popups/popups/PythonMonitor.svelte";
@@ -15,9 +18,6 @@ import SerialMonitor from "$components/core/popups/popups/SerialMonitor.svelte";
 import Tutorials from "$components/core/popups/popups/tutorials/Tutorials.svelte";
 import EmbedSidePanel from "$components/core/sidepanel/EmbedSidePanel.svelte";
 import SidePanel from "$components/core/sidepanel/SidePanel.svelte";
-import ComponentRenderer from "$components/ui/ComponentRenderer.svelte";
-import SideBar from "$components/ui/SideBar.svelte";
-import SideButton from "$components/ui/SideButton.svelte";
 import { inFilter } from "$domain/robots";
 import robotsGroups from "$domain/robots.groups";
 import { RobotType } from "$domain/robots.types";
@@ -77,29 +77,36 @@ function openAssignment() {
 }
 </script>
 
-<div class="relative flex-1">
+<div class="relative flex-1 overflow-x-clip">
 	<ComponentRenderer component={WorkspaceState.Mode} />
-	<div class="absolute top-0 right-0 flex h-full z-[99] pointer-events-none">
-		<SideBar>
-			{#if WorkspaceState.Mode === Mode.BLOCKS}
-				<SideButton icon={faCode} action="CODE" onclick={openCode} />
-			{/if}
-			{#if WorkspaceState.Mode !== Mode.PYTHON && WorkspaceState.Mode !== Mode.ML}
-				<SideButton icon={faSquarePollHorizontal} action="SERIAL_OUTPUT" onclick={WorkspaceState.robot.type === RobotType.L_MICROPYTHON ? openPythonTerminal : openSerial} />
-			{/if}
-			{#if WorkspaceState.Mode === Mode.ADVANCED}
-				<SideButton icon={faBook} action="LIBRARY_MANAGER" onclick={openLibraryManager} />
-			{/if}
-			{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [RobotType.L_STARLING, RobotType.L_NANO])}
-				<SideButton icon={faLightbulb} action="HELP_TOOLS" onclick={openDashboard} />
-			{/if}
-			{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [...robotsGroups.ALL, -RobotType.L_STARLING, -RobotType.L_NANO])}
-				<SideButton icon={faChalkboardTeacher} action="TUTORIALS" onclick={openTutorials} />
-			{/if}
-			{#if EmbedSvelte.sidebar}
-				<SideButton icon={faTasks} action="ASSIGNMENT" onclick={openAssignment} />
-			{/if}
-		</SideBar>
+	<div class="pointer-events-none absolute top-0 right-0 z-[99] flex h-full">
+		<div class="p-4">
+			<div
+				role="toolbar"
+				aria-orientation="vertical"
+				aria-label={$_("WORKSPACE_TOOLS")}
+				class="pointer-events-auto flex flex-col gap-1 rounded-[29px] border border-line bg-raised p-1 shadow-card"
+			>
+				{#if WorkspaceState.Mode === Mode.BLOCKS}
+					<IconButton icon={faCode} label={$_("CODE")} side="left" size="icon" active={WorkspaceState.SidePanel === Code} aria-pressed={WorkspaceState.SidePanel === Code} onclick={openCode} />
+				{/if}
+				{#if WorkspaceState.Mode !== Mode.PYTHON && WorkspaceState.Mode !== Mode.ML}
+					<IconButton icon={faSquarePollHorizontal} label={$_("SERIAL_OUTPUT")} side="left" size="icon" onclick={WorkspaceState.robot.type === RobotType.L_MICROPYTHON ? openPythonTerminal : openSerial} />
+				{/if}
+				{#if WorkspaceState.Mode === Mode.ADVANCED}
+					<IconButton icon={faBook} label={$_("LIBRARY_MANAGER")} side="left" size="icon" active={WorkspaceState.SidePanel === LibraryManager} aria-pressed={WorkspaceState.SidePanel === LibraryManager} onclick={openLibraryManager} />
+				{/if}
+				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [RobotType.L_STARLING, RobotType.L_NANO])}
+					<IconButton icon={faLightbulb} label={$_("HELP_TOOLS")} side="left" size="icon" onclick={openDashboard} />
+				{/if}
+				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [...robotsGroups.ALL, -RobotType.L_STARLING, -RobotType.L_NANO])}
+					<IconButton icon={faChalkboardTeacher} label={$_("TUTORIALS")} side="left" size="icon" onclick={openTutorials} />
+				{/if}
+				{#if EmbedSvelte.sidebar}
+					<IconButton icon={faTasks} label={$_("ASSIGNMENT")} side="left" size="icon" active={WorkspaceState.SidePanel === EmbedSidePanel} aria-pressed={WorkspaceState.SidePanel === EmbedSidePanel} onclick={openAssignment} />
+				{/if}
+			</div>
+		</div>
 		{#if WorkspaceState.SidePanel}
 			<SidePanel />
 		{/if}

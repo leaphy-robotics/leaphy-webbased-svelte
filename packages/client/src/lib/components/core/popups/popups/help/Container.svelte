@@ -11,7 +11,7 @@ interface Props {
 let { children, title, icon }: Props = $props();
 </script>
 
-<div class="flex flex-col gap-2.5 p-2.5 bg-bg rounded-xl border border-secondary">
+<div class="flex flex-col gap-2.5 p-2.5 bg-bg rounded-xl border border-line">
 	{#if title}
 		<div class="flex items-center gap-2.5 text-xl font-bold">
 			<Fa {icon} />

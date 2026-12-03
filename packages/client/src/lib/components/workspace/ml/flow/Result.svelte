@@ -2,8 +2,8 @@
 import { faUsb } from "@fortawesome/free-brands-svg-icons";
 import { faPlay, faRotateRight } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
+import Button from "$components/app/Button.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import ModelVisualizer from "$components/workspace/ml/visualizer/ModelVisualizer.svelte";
 import MLState from "$state/ml.svelte";

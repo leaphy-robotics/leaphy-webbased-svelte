@@ -18,7 +18,7 @@ test("Language", async ({ page }) => {
 	await expect(page.getByText("Lees luchtdruk")).toBeVisible();
 	await page.locator("#l_numbers").click();
 	await expect(page.getByText("willekeurig getal van")).toBeVisible();
-	await expect(page.getByText("niet")).toBeVisible();
+	await expect(page.getByText("niet", { exact: true })).toBeVisible();
 	await page.getByText("even", { exact: true }).click();
 	await page.getByText("priemgetal").click();
 	await page.getByRole("button", { name: "Opslaan" }).click();

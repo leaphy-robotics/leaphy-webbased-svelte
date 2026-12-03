@@ -12,8 +12,8 @@ import BlinkInoBootloaderBin from "$assets/esp-reset/blink.ino.bootloader.bin?ur
 import BlinkInoPartitionsBin from "$assets/esp-reset/blink.ino.partitions.bin?url";
 import BootApp0Bin from "$assets/esp-reset/boot_app0.bin?url";
 import NoraRecoveryBin from "$assets/esp-reset/nora_recovery.ino.bin?url";
-import Button from "$components/ui/Button.svelte";
-import ProgressBar from "$components/ui/ProgressBar.svelte";
+import Button from "$components/app/Button.svelte";
+import ProgressBar from "$components/app/ProgressBar.svelte";
 import type { PopupState } from "$state/popup.svelte";
 import SerialState from "$state/serial.svelte";
 import { isUserCancel } from "$state/utils";
@@ -205,7 +205,7 @@ function retry() {
 		{/if}
 		{#if step === "ERROR"}
 			{#if errorDetail}
-				<code class="text-sm text-red-600 break-words max-w-full">{errorDetail}</code>
+				<code class="text-sm text-danger break-words max-w-full">{errorDetail}</code>
 			{/if}
 			<Button name={$_("ESP_PROGRAMMER_TRY_AGAIN")} mode="primary" onclick={retry} />
 		{/if}

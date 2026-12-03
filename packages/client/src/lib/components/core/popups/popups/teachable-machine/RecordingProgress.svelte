@@ -48,7 +48,7 @@ function sampleStatus(
 }
 </script>
 
-<div class="flex w-full min-w-0 flex-col gap-2 rounded-xl bg-bg px-3 py-2.5 shadow-sm">
+<div class="flex w-full min-w-0 flex-col gap-2 rounded-xl border border-line bg-raised px-3 py-2.5">
 	<div bind:this={indicatorScroller} class="w-full overflow-x-auto overscroll-x-contain scroll-smooth pb-1">
 		<div class="relative flex w-max min-w-full items-center justify-between gap-1.5">
 			<div class="absolute left-4 right-4 top-1/2 h-1 -translate-y-1/2 rounded-full bg-secondary"></div>
@@ -59,8 +59,8 @@ function sampleStatus(
 				{@const isCurrent = number === current && !isReceived}
 				<div
 					class="relative z-10 grid size-9 shrink-0 place-items-center rounded-full bg-bg text-xs font-bold
-						{isComplete ? 'bg-accent! text-on-accent' : ''}
-						{isCurrent ? 'text-accent' : 'text-on-secondary-muted'}"
+						{isComplete ? 'bg-brand-accent! text-on-accent' : ''}
+						{isCurrent ? 'text-brand-accent' : 'text-on-secondary-muted'}"
 					aria-label={sampleStatus(number, isReceived, isComplete, isCurrent)}
 					data-sample-number={number}
 				>
@@ -68,7 +68,7 @@ function sampleStatus(
 						<svg class="absolute inset-0 size-9 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
 							<circle class="fill-none stroke-secondary stroke-[3]" cx="18" cy="18" r="15"></circle>
 							<circle
-								class="fill-none stroke-accent stroke-[3] transition-[stroke-dashoffset] duration-75"
+								class="fill-none stroke-brand-accent stroke-[3] transition-[stroke-dashoffset] duration-75"
 								cx="18"
 								cy="18"
 								r="15"
@@ -83,7 +83,7 @@ function sampleStatus(
 		</div>
 	</div>
 	<div class="flex items-center justify-between gap-2 text-xs">
-		<strong class="text-accent">{message}</strong>
+		<strong class="text-brand-accent">{message}</strong>
 		<span class="shrink-0 text-on-secondary-muted">{$_("TEACHABLE_MACHINE_RECEIVED_COUNT", { values: { received, total } })}</span>
 	</div>
 </div>

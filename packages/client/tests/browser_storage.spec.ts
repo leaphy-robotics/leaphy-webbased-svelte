@@ -23,7 +23,7 @@ test("Saving - Backpack", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	// Load a different robot type than before, cause why not
 	await selectRobot(page, "Leaphy Starling");
 
@@ -53,7 +53,7 @@ test("Saving - Blockly", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	await selectRobot(page, "Leaphy Original");
 	await expect(page.getByText("repeat forever")).toBeVisible();
 });
@@ -66,10 +66,8 @@ test("Saving - Blockly - Continue working", async ({ page }) => {
 	await page.reload();
 
 	await page
-		.getByRole("button", {
-			name: "Leaphy Original Leaphy Original Temporary save",
-		})
-		.click();
+		.getByRole("radio", { name: /^Leaphy Original/ })
+		.check({ force: true });
 	await page.getByText("Continue").and(page.getByRole("button")).click();
 	await expect(page.getByText("repeat forever")).toBeVisible();
 });
@@ -91,7 +89,7 @@ test("Saving - C++", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	await selectRobot(page, "Leaphy C++");
 	await expect(page.getByText("setup")).toBeHidden();
 	await expect(page.getByText("testing")).toBeVisible();

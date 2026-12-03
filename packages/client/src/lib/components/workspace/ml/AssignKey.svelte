@@ -52,6 +52,6 @@ let values = $derived(label[1]);
 <button
 	onclick={assign}
 	class="min-w-24 cursor-pointer rounded-md border-2 px-2.5 py-1.5 font-mono text-sm
-		{binding ? 'border-primary bg-bg animate-pulse' : key ? 'border-secondary bg-bg' : 'border-dashed border-primary bg-bg text-primary'}"
+		{binding ? 'border-primary bg-bg animate-pulse' : key ? 'border-line bg-bg' : 'border-dashed border-primary bg-bg text-primary'}"
 	aria-label={$_("ML_ASSIGN_KEY", { values: { name: classData.name } })}
 >{binding ? $_("PRESS_ANY_KEY") : $_(translation, { values, default: key })}</button>

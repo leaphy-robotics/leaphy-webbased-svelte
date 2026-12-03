@@ -1,5 +1,5 @@
 <script lang="ts">
-import CodeEditor from "$components/ui/CodeEditor.svelte";
+import CodeEditor from "$components/app/CodeEditor.svelte";
 import WorkspaceState from "$state/workspace.svelte";
 </script>
 

@@ -14,18 +14,18 @@ import {
 import { onDestroy, onMount, tick } from "svelte";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
+import Button from "$components/app/Button.svelte";
+import Disclosure from "$components/app/Disclosure.svelte";
+import Field from "$components/app/Field.svelte";
+import LineChart from "$components/app/LineChart.svelte";
+import Locked from "$components/app/Locked.svelte";
+import ProgressBar from "$components/app/ProgressBar.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
+import StepNumber from "$components/app/StepNumber.svelte";
+import Switch from "$components/app/Switch.svelte";
+import TextInput from "$components/app/TextInput.svelte";
+import TipCard from "$components/app/TipCard.svelte";
 import Windowed from "$components/core/popups/Windowed.svelte";
-import Button from "$components/ui/Button.svelte";
-import Disclosure from "$components/ui/Disclosure.svelte";
-import Field from "$components/ui/Field.svelte";
-import LineChart from "$components/ui/LineChart.svelte";
-import Locked from "$components/ui/Locked.svelte";
-import ProgressBar from "$components/ui/ProgressBar.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
-import StepNumber from "$components/ui/StepNumber.svelte";
-import Switch from "$components/ui/Switch.svelte";
-import TextInput from "$components/ui/TextInput.svelte";
-import TipCard from "$components/ui/TipCard.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
 import TeachableMachineState, {
 	type TeachableClass,
@@ -238,14 +238,14 @@ onDestroy(() => {
 		>
 			<svg class="pointer-events-none absolute inset-0 -z-10 size-full overflow-visible" aria-hidden="true">
 				{#each recordPaths as path (path.id)}
-					<path class="fill-none stroke-accent stroke-[3] opacity-60" stroke-linecap="round" d={path.d}></path>
+					<path class="fill-none stroke-brand-accent stroke-[3] opacity-60" stroke-linecap="round" d={path.d}></path>
 				{/each}
 				{#if trainPath}
-					<path class="fill-none stroke-accent stroke-[3] opacity-60" stroke-linecap="round" d={trainPath}></path>
+					<path class="fill-none stroke-brand-accent stroke-[3] opacity-60" stroke-linecap="round" d={trainPath}></path>
 				{/if}
 			</svg>
 
-			<section class="relative z-10 flex max-h-full min-h-0 min-w-0 flex-col items-stretch gap-4 overflow-hidden rounded-2xl border border-secondary bg-bg p-4">
+			<section class="relative z-10 flex max-h-full min-h-0 min-w-0 flex-col items-stretch gap-4 overflow-hidden rounded-2xl border border-line bg-bg p-4">
 				<div class="flex items-center gap-3">
 					<StepNumber number={1} state={recorded ? "done" : "active"} />
 					<div><h2 class="m-0 text-xl!">{$_("TEACHABLE_MACHINE_RECORD_TITLE")}</h2><p class="mt-0.5 text-xs text-on-secondary-muted">{$_("TEACHABLE_MACHINE_RECORD_DESC")}</p></div>
@@ -256,7 +256,7 @@ onDestroy(() => {
 				<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-0.5 pr-2" data-class-list>
 					{#each TeachableMachineState.classes as item (item.id)}
 						<article
-							class="flex shrink-0 flex-col items-start gap-2.5 rounded-xl border bg-bg-tint p-3 {item.isBackground ? 'border-accent' : 'border-secondary'}"
+							class="flex shrink-0 flex-col items-start gap-2.5 rounded-xl border bg-bg-tint p-3 {item.isBackground ? 'border-brand-accent' : 'border-line'}"
 							data-class-id={item.id}
 						>
 							<div class="flex w-full items-center gap-2">
@@ -272,9 +272,9 @@ onDestroy(() => {
 								{/if}
 								</div>
 								{#if item.isBackground}
-									<span class="text-[10px] font-extrabold uppercase tracking-wider text-accent">{$_("TEACHABLE_MACHINE_REQUIRED")}</span>
+									<span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-accent">{$_("TEACHABLE_MACHINE_REQUIRED")}</span>
 								{:else}
-									<button class="grid size-7 cursor-pointer place-items-center border-0 bg-transparent text-red-500" aria-label={$_("TEACHABLE_MACHINE_DELETE_CLASS", { values: { name: item.name } })} onclick={() => TeachableMachineState.deleteClass(item.id)}>
+									<button class="grid size-7 cursor-pointer place-items-center border-0 bg-transparent text-danger" aria-label={$_("TEACHABLE_MACHINE_DELETE_CLASS", { values: { name: item.name } })} onclick={() => TeachableMachineState.deleteClass(item.id)}>
 										<Fa icon={faTrash} />
 									</button>
 								{/if}
@@ -283,7 +283,7 @@ onDestroy(() => {
 							<div class="flex w-full items-center gap-2 text-[11px] text-on-secondary-muted">
 								<span>{$_("TEACHABLE_MACHINE_SAMPLE_COUNT", { values: { current: item.samples.length, minimum: TeachableMachineState.minimumSamples(item) } })}</span>
 								<div class="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-									<i class="block h-full rounded-full bg-accent transition-[width] duration-300" style:width={`${Math.min(100, (item.samples.length / TeachableMachineState.minimumSamples(item)) * 100)}%`}></i>
+									<i class="block h-full rounded-full bg-brand-accent transition-[width] duration-300" style:width={`${Math.min(100, (item.samples.length / TeachableMachineState.minimumSamples(item)) * 100)}%`}></i>
 								</div>
 							</div>
 
@@ -354,7 +354,7 @@ onDestroy(() => {
 				<Button name={$_("TEACHABLE_MACHINE_ADD_CLASS")} icon={faPlus} mode="secondary" onclick={addClass} />
 			</section>
 
-			<section class="relative z-10 flex max-h-full min-w-0 flex-col items-stretch gap-4 overflow-y-auto rounded-2xl border border-secondary bg-bg p-4" data-stage="train">
+			<section class="relative z-10 flex max-h-full min-w-0 flex-col items-stretch gap-4 overflow-y-auto rounded-2xl border border-line bg-bg p-4" data-stage="train">
 				<div class="flex items-center gap-3">
 					<StepNumber number={2} state={!TeachableMachineState.canTrain ? "locked" : TeachableMachineState.model ? "done" : "active"} />
 					<div><h2 class="m-0 text-xl!">{$_("TEACHABLE_MACHINE_TRAIN_TITLE")}</h2><p class="mt-0.5 text-xs text-on-secondary-muted">{$_("TEACHABLE_MACHINE_TRAIN_DESC")}</p></div>
@@ -427,7 +427,7 @@ onDestroy(() => {
 				</Locked>
 			</section>
 
-			<section class="relative z-10 flex max-h-full min-w-0 flex-col items-stretch gap-4 overflow-y-auto rounded-2xl border border-secondary bg-bg p-4" data-stage="test">
+			<section class="relative z-10 flex max-h-full min-w-0 flex-col items-stretch gap-4 overflow-y-auto rounded-2xl border border-line bg-bg p-4" data-stage="test">
 				<div class="flex items-center gap-3">
 					<StepNumber number={3} state={!TeachableMachineState.model ? "locked" : "active"} />
 					<div><h2 class="m-0 text-xl!">{$_("TEACHABLE_MACHINE_TEST_TITLE")}</h2><p class="mt-0.5 text-xs text-on-secondary-muted">{$_("TEACHABLE_MACHINE_TEST_DESC")}</p></div>

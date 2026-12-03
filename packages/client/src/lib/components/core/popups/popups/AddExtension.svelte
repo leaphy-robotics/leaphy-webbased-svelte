@@ -12,8 +12,8 @@ import { getMainWorkspace, type WorkspaceSvg } from "blockly";
 import { getContext } from "svelte";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import ExtensionBanner from "$components/ui/ExtensionBanner.svelte";
+import Button from "$components/app/Button.svelte";
+import ExtensionBanner from "$components/app/ExtensionBanner.svelte";
 import Extensions, { extensions } from "$domain/blockly/extensions.svelte.js";
 import { inFilter, robots } from "$domain/robots";
 import type { PopupState } from "$state/popup.svelte";
@@ -63,16 +63,16 @@ function toggle(extension: string) {
 {#snippet card(extension: (typeof extensions)[number], incompatible: boolean)}
 	{@const isEnabled = Extensions.isEnabled(extension.id)}
 	{@const color = getColor(extension.style)}
-	<div aria-label="extension" class="flex flex-col rounded-xl overflow-hidden bg-bg border border-secondary">
+	<div aria-label="extension" class="flex flex-col rounded-xl overflow-hidden bg-bg border border-line">
 		<div class="relative">
 			<ExtensionBanner id={extension.id} {color} muted={incompatible} />
 			{#if incompatible}
-				<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white text-danger text-xs font-bold px-2.5 py-1">
+				<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-raised text-danger text-xs font-bold px-2.5 py-1">
 					<Fa icon={faExclamationTriangle} />
 					{$_("INCOMPATIBLE_PROJECT")}
 				</div>
 			{:else if isEnabled}
-				<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-white text-xs font-bold px-2.5 py-1" style:color={color}>
+				<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-raised text-xs font-bold px-2.5 py-1" style:color={color}>
 					<Fa icon={faCheck} />
 					{$_("EXTENSION_ADDED")}
 				</div>
@@ -84,7 +84,7 @@ function toggle(extension: string) {
 		</div>
 		<button
 			class="p-3 border-none text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-110
-				{isEnabled || incompatible ? 'bg-[salmon]' : 'bg-accent'}"
+				{isEnabled || incompatible ? 'bg-danger' : 'bg-brand-accent'}"
 			onclick={() => toggle(extension.id)}
 		>
 			<Fa icon={isEnabled || incompatible ? faXmark : faPlus} />
@@ -93,12 +93,12 @@ function toggle(extension: string) {
 	</div>
 {/snippet}
 
-<div class="w-screen h-screen bg-bg-tint flex flex-col">
-	<div class="bg-primary text-on-primary p-2.5 flex items-center gap-4">
-		<Button onclick={back} mode="outlined" icon={faArrowLeft} name={$_("BACK")} />
-		<div class="text-lg font-bold flex-1">{$_("EXTENSIONS")}</div>
+<div class="flex h-screen w-screen flex-col bg-bg-tint">
+	<div class="flex h-16 shrink-0 items-center gap-4 border-b border-line bg-raised px-3">
+		<Button onclick={back} mode="ghost" icon={faArrowLeft} name={$_("BACK")} />
+		<h2 class="flex-1 text-[18px]">{$_("EXTENSIONS")}</h2>
 		{#if showList}
-			<div class="flex items-center gap-2 text-sm opacity-90">
+			<div class="flex items-center gap-2 pr-3 text-[13px] text-muted-foreground">
 				<Fa icon={faMicrochip} />
 				{board.name}
 			</div>
@@ -132,7 +132,7 @@ function toggle(extension: string) {
 		</div>
 	{:else}
 		<div class="flex-1 flex flex-col justify-center items-center p-2.5 overflow-y-auto">
-			<div class="max-w-[600px] w-full bg-bg rounded-xl border border-secondary overflow-hidden flex flex-col">
+			<div class="max-w-[600px] w-full bg-bg rounded-xl border border-line overflow-hidden flex flex-col">
 				<ExtensionBanner id="connect" color={primaryColor} />
 				<div class="p-6 flex flex-col gap-6">
 					<div class="flex flex-col gap-4">
@@ -143,14 +143,14 @@ function toggle(extension: string) {
 						<Button onclick={() => SerialState.connectWithFeedback(Prompt.MAYBE)} mode={"primary"} icon={faUsb} large bold name={$_("CHOOSE_ROBOT")} />
 					</div>
 
-					<div class="h-px bg-secondary"></div>
+					<div class="h-px bg-line"></div>
 
 					<div class="flex flex-col gap-2.5">
 						<span class="text-sm font-bold">{$_("OR_SELECT")}</span>
 						<div class="grid grid-cols-2 gap-2.5">
 							{#each boardOptions as option (option.id)}
 								<button
-									class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-secondary bg-bg text-on-bg cursor-pointer transition-colors hover:border-primary"
+									class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-line bg-bg text-on-bg cursor-pointer transition-colors hover:border-primary"
 									onclick={() => selectBoard(option.id)}
 								>
 									<img src={option.icon} alt="" class="h-9 w-6 object-contain">

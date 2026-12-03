@@ -2,7 +2,8 @@
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
 import install_drivers from "$assets/install_drivers.mp4";
-import Button from "$components/ui/Button.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
 import type { PopupState } from "$state/popup.svelte";
 
 const popupState = getContext<PopupState>("state");
@@ -11,10 +12,10 @@ function close() {
 }
 </script>
 
-<div class="flex flex-col items-center w-[800px] p-5 gap-5 text-center">
-	<h1 class="m-0">{$_("DRIVER_INSTALL_TITLE")}</h1>
-	<p class="m-0">{$_("DRIVER_INSTALL_TEXT")}</p>
-	<!-- svelte-ignore a11y-media-has-caption -->
-	<video src={install_drivers} controls={true} width={600} class="rounded-xl"></video>
-	<Button name={$_("CLOSE")} mode={"accent"} onclick={close} bold={true} />
-</div>
+<DialogLayout title={$_("DRIVER_INSTALL_TITLE")} description={$_("DRIVER_INSTALL_TEXT")} width="w-[720px]">
+	<!-- svelte-ignore a11y_media_has_caption -->
+	<video src={install_drivers} controls={true} class="w-full rounded-2xl border border-line"></video>
+	{#snippet footer()}
+		<Button onclick={close}>{$_("CLOSE")}</Button>
+	{/snippet}
+</DialogLayout>

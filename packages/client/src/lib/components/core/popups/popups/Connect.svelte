@@ -1,14 +1,17 @@
 <script lang="ts">
 import { faUsb } from "@fortawesome/free-brands-svg-icons";
+import { faArrowRight, faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
 import defaultProgram from "$assets/default-program.json?raw";
+import ChipSelect from "$components/app/ChipSelect.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
+import ListSelect from "$components/app/ListSelect.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
-import Button from "$components/ui/Button.svelte";
-import ChipSelect from "$components/ui/ChipSelect.svelte";
-import ListSelect from "$components/ui/ListSelect.svelte";
 import { isCompatible, replaceWorkspace } from "$domain/blockly/blockly";
 import { getSelector, type RobotDevice, type Selector } from "$domain/robots";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import BlocklyState from "$state/blockly.svelte";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
@@ -93,11 +96,28 @@ async function disabledSelect() {
 }
 </script>
 
-<div class="p-5 flex flex-col min-w-[400px] text-center gap-4">
-	<Button onclick={() => SerialState.connectWithFeedback(Prompt.ALWAYS)} mode="secondary" icon={faUsb} name={SerialState.port ? SerialState.board?.name || $_("UNKNOWN_BOARD") : $_("NOT_CONNECTED")} bold={!!SerialState.port} large />
-	{#if categories.length > 1}
-		<ChipSelect options={categoriesFilter} bind:value={category} />
-	{/if}
-	<ListSelect {warning} options={values} {checkEnabled} disabledText={$_("INCOMPATIBLE_PROJECT")} {disabledSelect} bind:value={WorkspaceState.robot} />
-	<Button onclick={start} mode="primary" name={$_("CONTINUE")} center bold />
-</div>
+<DialogLayout title={$_("WHICH_ROBOT")} width="w-[520px]">
+	<div class="flex flex-col gap-4">
+		<button
+			type="button"
+			onclick={() => SerialState.connectWithFeedback(Prompt.ALWAYS)}
+			class="flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border px-4 text-left transition-colors duration-150
+				{SerialState.port ? 'border-success/40 bg-[color-mix(in_srgb,var(--success)_8%,var(--raised))]' : 'border-dashed border-line hover:bg-surface'}"
+		>
+			<span class="flex size-10 items-center justify-center rounded-xl {SerialState.port ? 'text-success' : 'bg-surface-strong text-dominant'}">
+				<Icon icon={SerialState.port ? faCircleCheck : faUsb} class="size-5" />
+			</span>
+			<span class="flex flex-1 flex-col">
+				<span class="font-semibold">{SerialState.port ? SerialState.board?.name || $_("UNKNOWN_BOARD") : $_("NOT_CONNECTED")}</span>
+				<span class="text-[13px] text-muted-foreground">{SerialState.port ? $_("ROBOT_CONNECTED") : $_("CONNECT_ROBOT")}</span>
+			</span>
+		</button>
+		{#if categories.length > 1}
+			<ChipSelect options={categoriesFilter} bind:value={category} />
+		{/if}
+		<ListSelect {warning} options={values} {checkEnabled} disabledText={$_("INCOMPATIBLE_PROJECT")} {disabledSelect} bind:value={WorkspaceState.robot} />
+	</div>
+	{#snippet footer()}
+		<Button onclick={start}>{$_("CONTINUE")}<Icon icon={faArrowRight} /></Button>
+	{/snippet}
+</DialogLayout>

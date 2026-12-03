@@ -37,7 +37,7 @@ function getNodeColor(layerIndex: number) {
 }
 </script>
 
-<div class="p-4 bg-[#f9fafb] rounded-l-lg flex justify-center items-center overflow-x-auto w-[300px]">
+<div class="p-4 bg-surface rounded-l-2xl flex justify-center items-center overflow-x-auto w-[300px]">
 	<svg width={svgWidth} height={svgHeight} viewBox={`0 0 ${svgWidth} ${svgHeight}`} class="block">
 		{#each layers as currentLayerNodes, i}
 			{#if i < layers.length - 1}

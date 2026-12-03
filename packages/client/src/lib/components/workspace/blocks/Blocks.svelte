@@ -3,7 +3,7 @@ import { arduino, python } from "@leaphy-robotics/leaphy-blocks";
 import { Events, serialization } from "blockly";
 import { onMount } from "svelte";
 import { locale } from "svelte-i18n";
-import Dropper from "$components/ui/Dropper.svelte";
+import Dropper from "$components/app/Dropper.svelte";
 import CodeHints from "$components/workspace/blocks/CodeHints.svelte";
 import {
 	loadToolbox,

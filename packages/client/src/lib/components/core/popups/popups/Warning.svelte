@@ -1,7 +1,9 @@
 <script lang="ts">
+import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
 import type { PopupState } from "$state/popup.svelte";
 
 interface Props {
@@ -25,14 +27,11 @@ function ok() {
 }
 </script>
 
-<div class="p-5 flex flex-col min-w-[400px] text-center gap-4">
-	<h2 class="m-0">{$_(title)}</h2>
-	<div>{$_(message)}</div>
-	<div class="flex justify-between mt-2">
+<DialogLayout title={$_(title)} description={$_(message)} icon={faTriangleExclamation} tone="warning">
+	{#snippet footer()}
 		{#if showCancel}
-			<Button name={$_("CANCEL")} mode={"secondary"} onclick={cancel}/>
+			<Button variant="ghost" onclick={cancel}>{$_("CANCEL")}</Button>
 		{/if}
-		<div class="flex-1"></div>
-		<Button name={$_(confirm)} mode={"primary"} onclick={ok}/>
-	</div>
-</div>
+		<Button onclick={ok}>{$_(confirm)}</Button>
+	{/snippet}
+</DialogLayout>

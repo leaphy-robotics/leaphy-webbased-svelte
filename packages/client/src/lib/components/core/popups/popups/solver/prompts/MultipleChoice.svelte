@@ -2,7 +2,7 @@
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import ListSelect from "$components/ui/ListSelect.svelte";
+import ListSelect from "$components/app/ListSelect.svelte";
 import type { MultipleChoiceQuestion } from "../types";
 
 interface Props {

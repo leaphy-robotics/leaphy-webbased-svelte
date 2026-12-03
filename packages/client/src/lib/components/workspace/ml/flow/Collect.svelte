@@ -4,10 +4,10 @@ import { faRotateRight, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { ml } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import Locked from "$components/ui/Locked.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
-import Switch from "$components/ui/Switch.svelte";
+import Button from "$components/app/Button.svelte";
+import Locked from "$components/app/Locked.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
+import Switch from "$components/app/Switch.svelte";
 import AssignKey from "$components/workspace/ml/AssignKey.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import MLState, { MIN_SAMPLES_PER_CLASS } from "$state/ml.svelte";
@@ -58,14 +58,14 @@ function count(index: number, classId: string) {
 				<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
 					{#each MLState.classes as classData, index (classData.id)}
 						{@const examples = count(index, classData.id)}
-						<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(120px,200px)] items-center gap-4 border-b-2 border-secondary px-4 py-2 last:border-b-0
+						<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(120px,200px)] items-center gap-4 border-b-2 border-line px-4 py-2 last:border-b-0
 							{MLState.classification === classData.id ? 'bg-primary/15' : ''}">
 							<div class="truncate font-bold">{classData.name}</div>
 							<AssignKey {classData} />
 							<div class="flex flex-col gap-1">
 								<span class="text-right text-sm tabular-nums text-on-secondary-muted">{$_("ML_EXAMPLES", { values: { count: examples } })}</span>
 								<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
-									<div class="h-full rounded-full transition-[width] {examples >= MIN_SAMPLES_PER_CLASS ? 'bg-success' : 'bg-accent'}" style:width={`${Math.min(100, (examples / MIN_SAMPLES_PER_CLASS) * 100)}%`}></div>
+									<div class="h-full rounded-full transition-[width] {examples >= MIN_SAMPLES_PER_CLASS ? 'bg-success' : 'bg-brand-accent'}" style:width={`${Math.min(100, (examples / MIN_SAMPLES_PER_CLASS) * 100)}%`}></div>
 								</div>
 							</div>
 						</div>
@@ -120,7 +120,7 @@ function count(index: number, classId: string) {
 					<h2 class="m-0 text-base!">{$_("ML_RECORDINGS")}</h2>
 					<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
 						{#each MLState.datasets.toReversed() as dataset (dataset.id)}
-							<div class="flex items-center justify-between border-b-2 border-secondary px-5 py-2 last:border-b-0">
+							<div class="flex items-center justify-between border-b-2 border-line px-5 py-2 last:border-b-0">
 								<div>{$_("ML_RECORDING_ITEM", { values: { date: dataset.date.toLocaleString(), count: dataset.data.length } })}</div>
 								<button
 									onclick={() => ml.datasets.deleteItem(dataset.id)}
@@ -142,7 +142,7 @@ function count(index: number, classId: string) {
 		position: relative;
 		flex-shrink: 0;
 		border: none;
-		background: var(--background);
+		background: var(--raised);
 		border-radius: 100%;
 		width: var(--size);
 		height: var(--size);

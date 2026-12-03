@@ -1,10 +1,10 @@
 <script lang="ts">
 import defaultProgram from "$assets/default-program.py?raw";
+import CodeEditor from "$components/app/CodeEditor.svelte";
+import Tree from "$components/app/Tree.svelte";
+import type { Tree as TreeType } from "$components/app/Tree.types";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
 import Prompt from "$components/core/popups/popups/Prompt.svelte";
-import CodeEditor from "$components/ui/CodeEditor.svelte";
-import Tree from "$components/ui/Tree.svelte";
-import type { Tree as TreeType } from "$components/ui/Tree.types";
 import {
 	FileHandle,
 	PermissionDeniedError,

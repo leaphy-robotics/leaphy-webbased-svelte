@@ -9,10 +9,10 @@ import {
 import { getContext } from "svelte";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import Field from "$components/ui/Field.svelte";
-import Select from "$components/ui/Select.svelte";
-import TextInput from "$components/ui/TextInput.svelte";
+import Button from "$components/app/Button.svelte";
+import Field from "$components/app/Field.svelte";
+import Select from "$components/app/Select.svelte";
+import TextInput from "$components/app/TextInput.svelte";
 import {
 	sensorGroupIcons,
 	sensorGroupNames,
@@ -102,7 +102,7 @@ function addSensor() {
 						aria-checked={sensor === option}
 						onclick={() => sensor = option}
 						class="flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 text-left text-on-bg
-							{sensor === option ? 'border-primary bg-primary/10' : 'border-secondary bg-bg'}"
+							{sensor === option ? 'border-primary bg-primary/10' : 'border-line bg-bg'}"
 					>
 						<span class="font-bold">{$_(option.name)}</span>
 						<span class="text-sm text-on-secondary-muted">{$_(option.description)}</span>

@@ -427,6 +427,7 @@ class MLState {
 	async upload(): Promise<boolean> {
 		const success = await PopupState.open({
 			component: Uploader,
+			dismissible: false,
 			data: {
 				getCode: () => {
 					const code = arduino.workspaceToCode(BlocklyState.workspace);

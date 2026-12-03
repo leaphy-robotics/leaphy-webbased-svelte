@@ -1,10 +1,10 @@
 <script lang="ts">
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import ComponentRenderer from "$components/ui/ComponentRenderer.svelte";
-import GuidePanel from "$components/ui/GuidePanel.svelte";
-import Stepper from "$components/ui/Stepper.svelte";
+import Button from "$components/app/Button.svelte";
+import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
+import GuidePanel from "$components/app/GuidePanel.svelte";
+import Stepper from "$components/app/Stepper.svelte";
 import RobotStatus from "$components/workspace/ml/RobotStatus.svelte";
 import MLState, { steps } from "$state/ml.svelte.js";
 import { getGuides } from "./guide";

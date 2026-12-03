@@ -1,6 +1,12 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.4.12/schema.json",
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
 	"formatter": {
 		"enabled": true
 	},
@@ -31,5 +37,38 @@
 				"useNodejsImportProtocol": "off"
 			}
 		}
-	}
+	},
+	"overrides": [
+		{
+			"includes": [
+				"packages/client/src/lib/components/ui/**"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noShadowRestrictedNames": "off",
+						"noDocumentCookie": "off"
+					},
+					"style": {
+						"useTemplate": "off"
+					},
+					"complexity": {
+						"useOptionalChain": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"**/*.svelte"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useImportType": "off"
+					}
+				}
+			}
+		}
+	]
 }

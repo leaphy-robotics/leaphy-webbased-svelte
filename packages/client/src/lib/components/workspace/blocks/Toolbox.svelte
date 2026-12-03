@@ -1,6 +1,7 @@
 <script lang="ts">
 import { utils, type WorkspaceSvg } from "blockly";
 import { OverlayScrollbarsComponent } from "overlayscrollbars-svelte";
+import { _ } from "svelte-i18n";
 import addExtensionIcon from "$assets/add-extension.svg";
 import AddExtension from "$components/core/popups/popups/AddExtension.svelte";
 import Extensions from "$domain/blockly/extensions.svelte.js";
@@ -32,6 +33,7 @@ function addExtension() {
 		data: {},
 		allowInteraction: false,
 		allowOverflow: true,
+		fullscreen: true,
 	});
 }
 
@@ -55,7 +57,7 @@ const enabledCategories = $derived(
 						<div class="flex justify-center items-center">
 							<img class="object-contain w-6 h-6" src={`blockly-assets/${item.toolboxitemid}.svg`} alt="">
 						</div>
-						<div class="shrink-0 w-full text-[11px] leading-tight font-bold text-center break-words">{utils.parsing.replaceMessageReferences(item.name)}</div>
+						<div class="shrink-0 w-full text-[11px] leading-tight font-bold text-center break-words hyphens-auto">{utils.parsing.replaceMessageReferences(item.name)}</div>
 					</div>
 				</div>
 			{/each}
@@ -63,7 +65,7 @@ const enabledCategories = $derived(
 	</OverlayScrollbarsComponent>
 
 	{#if !([RobotType.L_MICROPYTHON, ...robotsGroups.L_FLITZ_ALL].includes(WorkspaceState.robot.type))}
-		<button onclick={addExtension} class="cursor-pointer p-4 flex justify-center bg-primary border-none hover:bg-primary-dark">
+		<button onclick={addExtension} aria-label={$_("ADD_EXTENSION")} title={$_("ADD_EXTENSION")} class="cursor-pointer p-4 flex justify-center bg-primary border-none hover:bg-primary-dark transition-colors duration-150">
 			<img class="object-contain w-7 h-7" src={addExtensionIcon} alt="">
 		</button>
 	{/if}

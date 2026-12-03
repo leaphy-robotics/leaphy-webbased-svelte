@@ -1,8 +1,9 @@
 <script lang="ts">
-import { faClose } from "@fortawesome/free-solid-svg-icons";
+import { faGripVertical, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { getContext, onDestroy, onMount, type Snippet } from "svelte";
-import Fa from "svelte-fa";
-import WindowButton from "$components/ui/WindowButton.svelte";
+import { _ } from "svelte-i18n";
+import IconButton from "$components/app/IconButton.svelte";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import type { PopupState } from "$state/popup.svelte";
 
 interface Props {
@@ -19,6 +20,8 @@ let x: number;
 let y: number;
 let moving: boolean;
 function ondown(e: MouseEvent) {
+	// Buttons in the title bar shouldn't start a drag
+	if ((e.target as HTMLElement).closest("button")) return;
 	x = e.pageX - popupState.position.x;
 	y = e.pageY - popupState.position.y;
 	moving = true;
@@ -54,16 +57,20 @@ onDestroy(() => {
 });
 </script>
 
-<div class="flex flex-col">
+<div class="flex max-h-[calc(100vh-32px)] flex-col">
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="bg-primary justify-content-between items-center text-on-primary flex px-2.5 py-1.5 rounded-t-xl cursor-move select-none"
+		class="flex h-13 shrink-0 cursor-move items-center gap-3 border-b border-line pr-2 pl-4 select-none"
 		onmousedown={ondown}
 	>
-		<div class="text-lg flex-1">{title}</div>
-		<div class="flex gap-1.5 items-center">
+		<Icon icon={faGripVertical} class="size-3.5 text-muted-foreground" />
+		<h2 class="flex-1 truncate text-[16px]">{title}</h2>
+		<div class="flex items-center gap-1">
 			{#if actions}{@render actions()}{/if}
-			<WindowButton icon={faClose} onclick={close} />
+			<IconButton icon={faXmark} label={$_("CLOSE")} onclick={close} />
 		</div>
 	</div>
-	{@render children()}
+	<div class="min-h-0 flex-1 overflow-auto">
+		{@render children()}
+	</div>
 </div>

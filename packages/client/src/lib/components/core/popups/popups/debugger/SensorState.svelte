@@ -97,7 +97,7 @@ function motorState(left: number, right: number) {
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
-		background: conic-gradient(var(--accent) 0deg, var(--accent) var(--angle), transparent var(--angle));
+		background: conic-gradient(var(--brand-accent) 0deg, var(--brand-accent) var(--angle), transparent var(--angle));
 		mask: radial-gradient(circle, transparent calc(var(--size) / 2 - 4px), black calc(var(--size) / 2 - 4px));
 		transition: background 0.3s ease-out;
 	}

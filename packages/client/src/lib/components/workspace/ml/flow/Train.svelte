@@ -6,14 +6,14 @@ import {
 	faSliders,
 } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
+import Button from "$components/app/Button.svelte";
+import Disclosure from "$components/app/Disclosure.svelte";
+import Field from "$components/app/Field.svelte";
+import LineChart from "$components/app/LineChart.svelte";
+import ProgressBar from "$components/app/ProgressBar.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
+import TextInput from "$components/app/TextInput.svelte";
 import ModelStructure from "$components/core/popups/popups/ModelStructure.svelte";
-import Button from "$components/ui/Button.svelte";
-import Disclosure from "$components/ui/Disclosure.svelte";
-import Field from "$components/ui/Field.svelte";
-import LineChart from "$components/ui/LineChart.svelte";
-import ProgressBar from "$components/ui/ProgressBar.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
-import TextInput from "$components/ui/TextInput.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import MLState, { MIN_SAMPLES_PER_CLASS } from "$state/ml.svelte";
 import PopupState from "$state/popup.svelte";
@@ -46,7 +46,7 @@ function editModel() {
 		<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
 			{#each MLState.classes as classData, index (classData.id)}
 				{@const available = MLState.available[index] ?? 0}
-				<div class="grid grid-cols-[minmax(0,1fr)_minmax(120px,240px)_110px] items-center gap-4 border-b-2 border-secondary px-4 py-2 last:border-b-0">
+				<div class="grid grid-cols-[minmax(0,1fr)_minmax(120px,240px)_110px] items-center gap-4 border-b-2 border-line px-4 py-2 last:border-b-0">
 					<div class="flex flex-col">
 						<span class="truncate font-bold">{classData.name}</span>
 						<span class="text-sm text-on-secondary-muted">{$_("ML_EXAMPLES_RECORDED", { values: { count: available } })}</span>

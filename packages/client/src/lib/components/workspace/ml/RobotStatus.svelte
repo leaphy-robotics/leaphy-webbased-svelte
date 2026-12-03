@@ -27,7 +27,7 @@ import Lidar from "./sensors/Lidar.svelte";
 				<Lidar values={sensor.values} />
 			{:else}
 				<div class="h-2 overflow-hidden rounded-full bg-secondary">
-					<div class="h-full rounded-full bg-accent transition-[width] duration-100" style:width={`${Math.max(0, Math.min(1, sensor.values[0] || 0)) * 100}%`}></div>
+					<div class="h-full rounded-full bg-brand-accent transition-[width] duration-100" style:width={`${Math.max(0, Math.min(1, sensor.values[0] || 0)) * 100}%`}></div>
 				</div>
 			{/if}
 		</div>

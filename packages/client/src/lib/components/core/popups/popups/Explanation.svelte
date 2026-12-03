@@ -69,7 +69,7 @@ onMount(async () => {
 <svelte:body onclick={click} />
 <div
 	bind:this={element}
-	class="fixed overflow-y-auto shadow-[var(--shadow-el2)] w-[400px] p-5 rounded-2xl bg-bg text-on-bg"
+	class="fixed overflow-y-auto border border-line shadow-modal w-[400px] p-6 rounded-3xl bg-raised text-foreground"
 	style:top={`${position?.y}px`}
 	style:left={`${position?.x}px`}
 >

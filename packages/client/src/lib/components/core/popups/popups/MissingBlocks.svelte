@@ -1,13 +1,16 @@
 <script lang="ts">
+import { faPuzzlePiece, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
-import BlockPreview from "$components/ui/BlockPreview.svelte";
-import Button from "$components/ui/Button.svelte";
+import BlockPreview from "$components/app/BlockPreview.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
 import {
 	type MissingBlock,
 	REQUIREMENT_KINDS,
 	type RequirementKind,
 } from "$domain/blockly/requiredBlocks";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import type { PopupState } from "$state/popup.svelte";
 
 interface Props {
@@ -37,41 +40,28 @@ const sections = $derived(
 const blocked = $derived(missing.some((item) => item.required));
 </script>
 
-<div class="p-5 flex flex-col min-w-[400px] max-w-[600px] text-center gap-4">
-	<h2 class="m-0">{$_("MISSING_BLOCKS_TITLE")}</h2>
-
-	{#each sections as { kind, blocks } (kind)}
-		<div class="flex flex-col items-center gap-2">
-			<div>
-				{$_(DESCRIPTIONS[kind], { values: { count: blocks.length } })}
-			</div>
-			{#each blocks as { block } (block.type)}
-				<BlockPreview {block} />
-			{/each}
-		</div>
-	{/each}
-
-	{#if blocked}
-		<div class="flex justify-center mt-2">
-			<Button
-				name={$_("OK")}
-				mode={"primary"}
-				onclick={() => popupState.close(false)}
-			/>
-		</div>
-	{:else}
-		<div>{$_("MISSING_BLOCKS_UPLOAD_ANYWAY")}</div>
-		<div class="flex justify-between mt-2">
-			<Button
-				name={$_("CANCEL")}
-				mode={"secondary"}
-				onclick={() => popupState.close(false)}
-			/>
-			<Button
-				name={$_("UPLOAD")}
-				mode={"primary"}
-				onclick={() => popupState.close(true)}
-			/>
-		</div>
-	{/if}
-</div>
+<DialogLayout title={$_("MISSING_BLOCKS_TITLE")} icon={faPuzzlePiece} tone={blocked ? "danger" : "warning"} width="w-[560px]">
+	<div class="flex flex-col gap-4">
+		{#each sections as { kind, blocks } (kind)}
+			<section class="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+				<p class="font-medium">{$_(DESCRIPTIONS[kind], { values: { count: blocks.length } })}</p>
+				<div class="flex flex-wrap items-center gap-3">
+					{#each blocks as { block } (block.type)}
+						<BlockPreview {block} />
+					{/each}
+				</div>
+			</section>
+		{/each}
+		{#if !blocked}
+			<p class="text-muted-foreground">{$_("MISSING_BLOCKS_UPLOAD_ANYWAY")}</p>
+		{/if}
+	</div>
+	{#snippet footer()}
+		{#if blocked}
+			<Button onclick={() => popupState.close(false)}>{$_("OK")}</Button>
+		{:else}
+			<Button variant="ghost" onclick={() => popupState.close(false)}>{$_("CANCEL")}</Button>
+			<Button onclick={() => popupState.close(true)}><Icon icon={faUpload} />{$_("UPLOAD")}</Button>
+		{/if}
+	{/snippet}
+</DialogLayout>

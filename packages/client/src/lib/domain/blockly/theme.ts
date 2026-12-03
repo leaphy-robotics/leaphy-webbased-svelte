@@ -37,9 +37,9 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 	componentStyles: {
 		toolboxBackgroundColour: "#343444",
 		toolboxForegroundColour: "#fff",
-		flyoutBackgroundColour: "#1e1e1e",
-		flyoutForegroundColour: "#ccc",
-		scrollbarColour: "#9c9a9a",
+		flyoutBackgroundColour: "#203843",
+		flyoutForegroundColour: "#f3ede1",
+		scrollbarColour: "#4b6170",
 		flyoutOpacity: 1,
 	},
 });
@@ -50,10 +50,10 @@ export const light = Theme.defineTheme("leaphy-light", {
 	componentStyles: {
 		toolboxBackgroundColour: "#343444",
 		toolboxForegroundColour: "#fff",
-		flyoutBackgroundColour: "#FFFFFF",
-		flyoutForegroundColour: "#000",
-		insertionMarkerColour: "#000",
-		scrollbarColour: "#ccc",
+		flyoutBackgroundColour: "#ffffff",
+		flyoutForegroundColour: "#1f3642",
+		insertionMarkerColour: "#1f3642",
+		scrollbarColour: "#c9c6bd",
 		flyoutOpacity: 1,
 	},
 	name: "light",

@@ -17,6 +17,10 @@ interface Popup {
 	data: Record<string, any>;
 	allowInteraction: boolean;
 	allowOverflow?: boolean;
+	/** Whether Escape closes it. Turn off while something must not be interrupted (an upload). */
+	dismissible?: boolean;
+	/** Cover the whole window instead of floating as a dialog. */
+	fullscreen?: boolean;
 
 	position?: { x: number; y: number };
 	anchor?: Anchor;
@@ -54,6 +58,8 @@ export class PopupState {
 	data = $state<Record<string, any>>();
 	allowInteraction = $state<boolean>();
 	allowOverflow = $state<boolean>();
+	dismissible = $state<boolean>(true);
+	fullscreen = $state<boolean>(false);
 
 	position = $state({ x: 0, y: 0 });
 	onclose: () => void = undefined;
@@ -70,6 +76,8 @@ export class PopupState {
 		this.data = props.data;
 		this.allowInteraction = props.allowInteraction;
 		this.allowOverflow = props.allowOverflow || false;
+		this.dismissible = props.dismissible ?? true;
+		this.fullscreen = props.fullscreen ?? false;
 
 		if (props.position) this.position = props.position;
 		if (props.anchor) this.anchor = props.anchor;

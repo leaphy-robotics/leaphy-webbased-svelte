@@ -8,18 +8,13 @@ test("Serial Monitor - Open and basic interactions", async ({ page }) => {
 	await selectRobot(page, "Arduino Nano");
 
 	// Open the Serial Monitor
-	// The tooltip/span contains the translated text for "SERIAL_OUTPUT"
-	// and it's inside a button.
-	// "SERIAL_OUTPUT": "Show output on screen" in en.json
-	await page
-		.getByRole("button")
-		.filter({ hasText: "Show output on screen" })
-		.click();
+	// "SERIAL_OUTPUT": "Show output on screen" in en.json, used as the button's label
+	await page.getByRole("button", { name: "Show output on screen" }).click();
 
 	// Check if the Serial Monitor window is visible
 	// It should have a title "Show output on screen"
-	const windowTitle = page.locator("div.text-lg", {
-		hasText: "Show output on screen",
+	const windowTitle = page.getByRole("heading", {
+		name: "Show output on screen",
 	});
 	await expect(windowTitle).toBeVisible();
 

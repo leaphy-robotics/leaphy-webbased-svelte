@@ -9,9 +9,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
+import Button from "$components/app/Button.svelte";
 import Popup from "$components/core/popups/Popup.svelte";
 import Debugger from "$components/core/popups/popups/debugger/Debugger.svelte";
-import Button from "$components/ui/Button.svelte";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import Windowed from "../../Windowed.svelte";
 import Solver from "../solver/Solver.svelte";

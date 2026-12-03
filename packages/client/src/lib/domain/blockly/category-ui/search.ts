@@ -6,6 +6,7 @@ import {
 	type WorkspaceSvg,
 } from "blockly/core";
 import type { BlockDefinition } from "blockly/core/blocks";
+import { _ } from "svelte-i18n";
 import Extensions from "$domain/blockly/extensions.svelte";
 import { serializeBlock } from "$domain/blockly/pseudo";
 import toolbox from "$domain/blockly/toolbox";
@@ -50,23 +51,31 @@ const input = document.createElement("input");
 input.type = "text";
 input.autocomplete = "off";
 
-input.placeholder = "🔎 Start typing to search...";
-input.style.position = "fixed";
-input.style.left = "80px";
-input.style.top = "65px";
-input.style.zIndex = "20";
+_.subscribe((translate) => {
+	try {
+		input.placeholder = translate("SEARCH_PLACEHOLDER");
+		input.setAttribute("aria-label", translate("SEARCH_PLACEHOLDER"));
+	} catch {
+		// Translations aren't loaded yet; the next update sets it.
+	}
+});
 input.classList.add("search-input");
 Object.assign(input.style, {
 	position: "fixed",
 	left: "80px",
-	top: "65px",
+	top: "var(--header-height)",
 	zIndex: "20",
-	margin: "10px",
-	padding: "8px",
-	background: "var(--secondary)",
-	border: "none",
+	margin: "16px",
+	height: "48px",
+	width: "268px",
+	padding: "0 20px",
+	font: "inherit",
+	fontSize: "15px",
+	color: "var(--foreground)",
+	background: "var(--raised)",
+	border: "1px solid var(--line)",
 	outline: "0",
-	borderRadius: "50px",
+	borderRadius: "9999px",
 });
 document.body.appendChild(input);
 

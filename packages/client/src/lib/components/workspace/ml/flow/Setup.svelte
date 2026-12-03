@@ -8,10 +8,10 @@ import {
 import { ml } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
 import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
+import Button from "$components/app/Button.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
 import AddSensor from "$components/core/popups/popups/AddSensor.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
-import Button from "$components/ui/Button.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import { sensorGroupIcons } from "$components/workspace/ml/sensorIcons";
 import MLState from "$state/ml.svelte";
@@ -52,7 +52,7 @@ function deleteSensor(id: string) {
 	<section class="flex flex-col gap-3 text-left">
 		<h2 class="m-0 text-base!">{$_("ML_YOUR_SENSORS")}</h2>
 		{#if MLState.sensors.length === 0}
-			<div class="rounded-2xl border-2 border-dashed border-secondary p-4 text-center text-on-secondary-muted">
+			<div class="rounded-2xl border-2 border-dashed border-line p-4 text-center text-on-secondary-muted">
 				<div class="font-bold">{$_("ML_NO_SENSORS")}</div>
 				<div class="text-sm">{$_("ML_NO_SENSORS_HINT")}</div>
 			</div>
@@ -61,7 +61,7 @@ function deleteSensor(id: string) {
 				{#each MLState.sensors as sensor (sensor.id)}
 					{@const name = sensor.type.renderName(sensor.settings)}
 					<div class="flex items-start gap-3 rounded-2xl bg-bg-tint p-3">
-						<span class="mt-0.5 text-xl text-accent"><Fa icon={sensorGroupIcons[sensor.type.group]} /></span>
+						<span class="mt-0.5 text-xl text-brand-accent"><Fa icon={sensorGroupIcons[sensor.type.group]} /></span>
 						<div class="flex min-w-0 flex-1 flex-col gap-1">
 							<div class="font-bold">{$_(name.translation, { values: name.values })}</div>
 							<div class="text-sm text-on-secondary-muted">{$_(sensor.type.description)}</div>

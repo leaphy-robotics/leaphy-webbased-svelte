@@ -1,10 +1,13 @@
 <script lang="ts">
+import { faPlug } from "@fortawesome/free-solid-svg-icons";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
+import ProgressBar from "$components/app/ProgressBar.svelte";
 import { getRobotState } from "$components/core/popups/popups/uploaders/animationMapping";
 import StarlingRobot from "$components/core/popups/popups/uploaders/StarlingRobot.svelte";
-import Button from "$components/ui/Button.svelte";
-import ProgressBar from "$components/ui/ProgressBar.svelte";
+import * as Alert from "$lib/components/ui/alert/index.js";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import type { PopupState } from "$state/popup.svelte.js";
 import SerialState, { SUPPORTED_VENDOR_IDS } from "$state/serial.svelte";
 import USBRequestState from "$state/upload.svelte";
@@ -91,22 +94,33 @@ async function connectUSB() {
 }
 </script>
 
-<div class="flex flex-col p-5 gap-5 justify-center items-center min-w-[400px] max-w-[80vw] min-h-[200px] max-h-[80vh]">
+<div class="flex w-[480px] max-w-full flex-col gap-6 p-8">
 	{#if USBRequestState.respond}
-		<h2 class="m-0 font-bold">{$_("RECONNECT")}</h2>
-		<div>{$_("RECONNECT_INFO")}</div>
-		<Button name={"Reconnect"} mode={"primary"} onclick={connectUSB} />
+		<div class="flex size-14 items-center justify-center rounded-2xl bg-surface-strong text-dominant"><Icon icon={faPlug} class="size-6" /></div>
+		<div class="flex flex-col gap-2">
+			<h2>{$_("RECONNECT")}</h2>
+			<p class="text-muted-foreground">{$_("RECONNECT_INFO")}</p>
+		</div>
+		<div class="flex justify-end"><Button onclick={connectUSB}>{$_("RECONNECT")}</Button></div>
 	{:else}
-		<StarlingRobot state={robotState} />
-		<h2 class="m-0 font-bold {error ? 'text-red-500' : ''}">{$_(currentState)}</h2>
-
+		<div class="flex items-center gap-6">
+			<div class="flex size-28 shrink-0 items-center justify-center rounded-3xl bg-surface">
+				<StarlingRobot state={robotState} />
+			</div>
+			<div class="flex min-w-0 flex-col gap-2" role="status" aria-live="polite">
+				<h2 class={error ? "text-danger" : ""}>{$_(currentState)}</h2>
+				{#if !(done || error)}<ProgressBar {progress} />{/if}
+			</div>
+		</div>
 		{#if error}
-			<code class="bg-secondary rounded-lg px-2.5 py-2.5 text-red-500 w-full">{error}</code>
+			<Alert.Root variant="destructive" role="alert">
+				<Alert.Description>
+					<pre class="max-h-48 overflow-auto font-mono text-[12px] whitespace-pre-wrap text-foreground">{error}</pre>
+				</Alert.Description>
+			</Alert.Root>
 		{/if}
 		{#if done || error}
-			<Button name={$_("LEAVE_UPLOADING")} mode={"primary"} onclick={close} />
-		{:else}
-			<ProgressBar {progress} />
+			<div class="flex justify-end"><Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button></div>
 		{/if}
 	{/if}
 </div>

@@ -4,11 +4,11 @@ import { serialization } from "blockly";
 import { onMount, untrack } from "svelte";
 import { _ } from "svelte-i18n";
 import starling from "$assets/starling-svg.svg";
+import Button from "$components/app/Button.svelte";
+import Switch from "$components/app/Switch.svelte";
 import SensorState from "$components/core/popups/popups/debugger/SensorState.svelte";
 import Uploader from "$components/core/popups/popups/uploaders/Uploader.svelte";
 import Windowed from "$components/core/popups/Windowed.svelte";
-import Button from "$components/ui/Button.svelte";
-import Switch from "$components/ui/Switch.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
 import BlocklyState from "$state/blockly.svelte";
 import PopupsState from "$state/popup.svelte";
@@ -65,6 +65,7 @@ async function connect() {
 function uploadCode() {
 	PopupsState.open({
 		component: Uploader,
+		dismissible: false,
 		data: {
 			getCode: async () => {
 				if (WorkspaceState.Mode !== Mode.BLOCKS) {
@@ -308,7 +309,7 @@ onMount(() => {
 		position: absolute;
 		inset: 0;
 		z-index: 20;
-		background: var(--background);
+		background: var(--raised);
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
