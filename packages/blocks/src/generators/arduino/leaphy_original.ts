@@ -4,12 +4,15 @@ import type { Block } from "blockly/core";
 import { MotorDirection } from "../../blocks/leaphy_original";
 import type { Arduino } from "../arduino";
 
-const ORIGINAL_MOTOR_CODE = `void setMotorSpeed(int pinDIR, int pinPWM, int fpSpeed)
+const ORIGINAL_MOTOR_CODE = `void setMotorSpeed(int pinDIR, int pinPWM, uint8_t direction, int speed)
 {
-    uint8_t direction = fpSpeed > 0 ? 1 : 0;
-    int speed = abs(fpSpeed);
     digitalWrite(pinDIR, direction);
     analogWrite(pinPWM, speed);
+}
+
+void setMotorSpeed(int pinDIR, int pinPWM, int fpSpeed)
+{
+    setMotorSpeed(pinDIR, pinPWM, fpSpeed > 0 ? 1 : 0, abs(fpSpeed));
 }`;
 
 function getOriginalMotorPins(boardType: string) {
@@ -147,21 +150,21 @@ function getCodeGenerators(arduino: Arduino) {
 
 		addOriginalMotorCode();
 
-		const speedDirections: Record<MotorDirection, [number, number]> =
+		const motorDirections: Record<MotorDirection, [number, number]> =
 			arduino.boardType.includes("nano")
 				? {
-						[MotorDirection.FORWARD]: [-1, -1],
+						[MotorDirection.FORWARD]: [0, 0],
 						[MotorDirection.BACKWARD]: [1, 1],
-						[MotorDirection.LEFT]: [1, -1],
-						[MotorDirection.RIGHT]: [-1, 1],
+						[MotorDirection.LEFT]: [1, 0],
+						[MotorDirection.RIGHT]: [0, 1],
 					}
 				: {
 						[MotorDirection.FORWARD]: [1, 1],
-						[MotorDirection.BACKWARD]: [-1, -1],
-						[MotorDirection.LEFT]: [-1, 1],
-						[MotorDirection.RIGHT]: [1, -1],
+						[MotorDirection.BACKWARD]: [0, 0],
+						[MotorDirection.LEFT]: [0, 1],
+						[MotorDirection.RIGHT]: [1, 0],
 					};
-		const [leftDirection, rightDirection] = speedDirections[direction];
+		const [leftDirection, rightDirection] = motorDirections[direction];
 
 		if (arduino.boardType.includes("nano")) {
 			// Map the speed to a range of 100 - 255 to compensate for low PWM signal voltage
@@ -170,11 +173,9 @@ function getCodeGenerators(arduino: Arduino) {
 			}
 		}
 
-		const leftSpeed = leftDirection > 0 ? speed : `-(${speed})`;
-		const rightSpeed = rightDirection > 0 ? speed : `-(${speed})`;
 		return (
-			`setMotorSpeed(${motorPins.left.direction}, ${motorPins.left.pwm}, ${leftSpeed});\n` +
-			`setMotorSpeed(${motorPins.right.direction}, ${motorPins.right.pwm}, ${rightSpeed});\n`
+			`setMotorSpeed(${motorPins.left.direction}, ${motorPins.left.pwm}, ${leftDirection}, ${speed});\n` +
+			`setMotorSpeed(${motorPins.right.direction}, ${motorPins.right.pwm}, ${rightDirection}, ${speed});\n`
 		);
 	};
 

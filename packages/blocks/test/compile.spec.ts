@@ -19,12 +19,12 @@ registerExtensions(Blockly);
 Blockly.common.defineBlocksWithJsonArray(Object.values(blocklyBlocks));
 Blockly.common.defineBlocksWithJsonArray(blocks);
 
-function getInputBlock(check: "String" | "Number" | "Boolean") {
+function getInputBlock(check: "String" | "Number" | "Boolean", number = 0) {
 	switch (check) {
 		case "Number": {
 			return {
 				type: "math_number",
-				fields: { NUM: 0 },
+				fields: { NUM: number },
 			};
 		}
 		case "String": {
@@ -78,7 +78,13 @@ describe("compile tests", () => {
 						blockDef.args0.forEach((arg) => {
 							if (arg.type !== "input_value" || !arg.check) return;
 
-							const blockType = getInputBlock(arg.check);
+							const blockType = getInputBlock(
+								arg.check,
+								blockDef.type === "leaphy_original_move_motors" &&
+									arg.name === "MOTOR_SPEED"
+									? 100
+									: 0,
+							);
 							const valueBlock = workspace.newBlock(blockType.type);
 							if (blockType.fields) {
 								Object.entries(blockType.fields).forEach(([key, value]) => {
@@ -121,7 +127,7 @@ describe("compile tests", () => {
 				const dependencies = arduino.getDependencies();
 				if (group === "original") {
 					expect(code).toContain(
-						"void setMotorSpeed(int pinDIR, int pinPWM, int fpSpeed)",
+						"void setMotorSpeed(int pinDIR, int pinPWM, uint8_t direction, int speed)",
 					);
 					const motorPins = architecture.includes("nano")
 						? { left: [2, 3], right: [4, 11] }
@@ -133,6 +139,20 @@ describe("compile tests", () => {
 					for (const pin of [...motorPins.left, ...motorPins.right]) {
 						expect(code.split(`pinMode(${pin}, OUTPUT);`)).toHaveLength(2);
 					}
+					const movementSpeed = architecture.includes("nano")
+						? "map(100, 0, 255, 100, 255)"
+						: "100";
+					const movementDirection = architecture.includes("nano") ? 0 : 1;
+					expect(code).toContain(
+						`setMotorSpeed(${motorPins.left.join(", ")}, ${movementDirection}, ${movementSpeed});`,
+					);
+					expect(code).toContain(
+						`setMotorSpeed(${motorPins.right.join(", ")}, ${movementDirection}, ${movementSpeed});`,
+					);
+					expect(code).toContain(
+						"setMotorSpeed(pinDIR, pinPWM, fpSpeed > 0 ? 1 : 0, abs(fpSpeed));",
+					);
+					expect(code).not.toContain("-(map(");
 					expect(code).not.toContain("pinMode(pinDIR, OUTPUT);");
 					expect(code).not.toContain("pinMode(pinPWM, OUTPUT);");
 					expect(code).not.toContain("#define");
