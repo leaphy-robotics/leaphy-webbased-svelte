@@ -119,6 +119,32 @@ describe("compile tests", () => {
 
 				const code = arduino.workspaceToCode(workspace);
 				const dependencies = arduino.getDependencies();
+				if (group === "original") {
+					expect(code).toContain(
+						"void setMotorSpeed(int pinDIR, int pinPWM, int fpSpeed)",
+					);
+					const motorPins = architecture.includes("nano")
+						? { left: [2, 3], right: [4, 11] }
+						: { left: [12, 10], right: [13, 11] };
+					expect(code).toContain(`setMotorSpeed(${motorPins.left.join(", ")},`);
+					expect(code).toContain(
+						`setMotorSpeed(${motorPins.right.join(", ")},`,
+					);
+					for (const pin of [...motorPins.left, ...motorPins.right]) {
+						expect(code.split(`pinMode(${pin}, OUTPUT);`)).toHaveLength(2);
+					}
+					expect(code).not.toContain("pinMode(pinDIR, OUTPUT);");
+					expect(code).not.toContain("pinMode(pinPWM, OUTPUT);");
+					expect(code).not.toContain("#define");
+					expect(code).not.toContain("moveMotors");
+					expect(code).not.toContain("switch (");
+					expect(code).not.toContain("motor_pins");
+					expect(code).not.toContain("setMotorPins");
+					expect(code).not.toContain("setMotor(");
+					expect(code).not.toContain("Leaphyoriginal1.h");
+					expect(dependencies).not.toContain("Leaphy Extensions@1.2.3");
+				}
+
 				const res = await fetch(
 					`https://testleaphyeasybloqs.com/api/compile/cpp`,
 					{
