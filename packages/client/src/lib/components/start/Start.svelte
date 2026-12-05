@@ -6,6 +6,7 @@ import {
 	faRobot,
 } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
+import leaphyLogo from "$assets/leaphy-logo-color.svg";
 import { type Robot, robotListing, robots } from "$domain/robots";
 import { projectDB } from "$domain/storage";
 import { Icon } from "$lib/components/ui/icon/index.js";
@@ -48,9 +49,16 @@ async function onselect(type: Robot) {
 </script>
 
 <div class="flex h-(--full-height) overflow-y-auto">
-	<nav aria-label={$_("CHOOSE_ROBOT")} class="m-auto flex flex-col items-center gap-[clamp(16px,3vh,32px)] px-6 py-10">
+	<div class="start m-auto flex flex-col items-center px-6">
+	<div class="flex flex-col items-center gap-4 text-center">
+		<h1>
+			<img class="h-[clamp(32px,5vh,48px)] w-auto" src={leaphyLogo} alt="Leaphy EasyBloqs" />
+		</h1>
+		<p id="start-prompt" class="text-[clamp(17px,1.6vw,23px)] font-medium text-foreground">{$_("START_PROMPT")}</p>
+	</div>
+	<nav aria-labelledby="start-prompt" class="robot-grid flex flex-col items-center">
 		{#each robotListing as row}
-			<ul class="flex justify-center gap-[clamp(16px,2vw,28px)]">
+			<ul class="flex justify-center">
 				{#each row as robot (robot.id)}
 					<li>
 						<button class="robot-tile group" onclick={() => onselect(robot)}>
@@ -61,23 +69,44 @@ async function onselect(type: Robot) {
 										<Icon icon={faPlug} class="size-3" label={$_("CONNECTED")} />
 									</span>
 								{/if}
+								<span class="name">{robot.name}</span>
 							</span>
-							<span class="name">{robot.name}</span>
 						</button>
 					</li>
 				{/each}
 			</ul>
 		{/each}
 	</nav>
+	</div>
 </div>
 
 <style>
+	/* Spacing from the scale; one step tighter on short screens so everything fits. */
+	.start {
+		--grid-gap: 24px;
+		--start-chrome: 272px; /* padding, logo, prompt and gaps around the three rows */
+		gap: 32px;
+		padding-block: 40px;
+	}
+	@media (max-height: 760px) {
+		.start {
+			--grid-gap: 16px;
+			--start-chrome: 200px;
+			gap: 24px;
+			padding-block: 24px;
+		}
+	}
+	.robot-grid,
+	.robot-grid ul {
+		gap: var(--grid-gap);
+	}
 	.robot-tile {
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 10px;
-		width: clamp(120px, 11vw, 168px);
+		/*
+		 * As big as the screen allows: three across with room to spare, and three
+		 * rows plus the logo, prompt, gaps and padding (--start-chrome) within the height.
+		 */
+		width: clamp(112px, min(18vw, calc((var(--full-height) - var(--start-chrome)) / 3)), 180px);
 		cursor: pointer;
 		color: var(--foreground);
 		border-radius: 20px;
@@ -91,8 +120,11 @@ async function onselect(type: Robot) {
 		--under: var(--tile-edge);
 		position: relative;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-end;
+		gap: 4px;
+		padding: 16px 8px 8px;
 		width: 100%;
 		aspect-ratio: 1;
 		border-radius: 20px;
@@ -106,8 +138,9 @@ async function onselect(type: Robot) {
 			background-color 150ms ease-out;
 	}
 	.tile img {
+		flex: 1;
+		min-height: 0;
 		max-width: 72%;
-		max-height: 72%;
 		object-fit: contain;
 	}
 	.robot-tile:hover .tile,
@@ -134,9 +167,13 @@ async function onselect(type: Robot) {
 		--under: color-mix(in srgb, var(--success), black 40%);
 	}
 	.name {
-		font-size: 14px;
+		font-size: clamp(13px, 1vw, 15px);
 		font-weight: 600;
+		line-height: 1.2;
 		text-align: center;
-		white-space: nowrap;
+		/* Room for two lines on every card, so icons stay the same size when a name wraps. */
+		display: flex;
+		align-items: center;
+		min-height: 2.4em;
 	}
 </style>

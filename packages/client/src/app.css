@@ -84,8 +84,8 @@
 	--key-edge: color-mix(in srgb, var(--ink) 26%, var(--bg));
 	--key-edge-hover: color-mix(in srgb, var(--ink) 38%, var(--bg));
 	--danger-press: color-mix(in srgb, var(--danger), black 42%);
-	--tile-depth: 3px;
-	--tile-lift: 2px;
+	--tile-depth: 2px;
+	--tile-lift: 1px;
 	--tile-edge: color-mix(in srgb, var(--ink) 20%, var(--bg));
 	/* Dialogs: a 12px icon tile + 24px padding + 2px border (nested corners) */
 	--radius-dialog: 38px;

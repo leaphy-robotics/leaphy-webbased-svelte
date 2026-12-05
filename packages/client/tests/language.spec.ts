@@ -5,7 +5,7 @@ test.beforeEach(goToHomePage);
 
 test("Language", async ({ page }) => {
 	await page.getByRole("button", { name: "Leaphy MicroPython" }).click();
-	await page.getByRole("button", { name: "More..." }).click();
+	await page.getByRole("button", { name: "More" }).click();
 	await page.getByText("Language").click();
 	await page.getByText("Nederlands").click();
 	await page.getByRole("button", { name: "Mijn projecten" }).click();
