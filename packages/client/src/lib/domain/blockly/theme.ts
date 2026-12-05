@@ -35,7 +35,8 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 	blockStyles,
 	categoryStyles,
 	componentStyles: {
-		toolboxBackgroundColour: "#343444",
+		// A shade deeper than the dark page, so the category strip still stands apart
+		toolboxBackgroundColour: "#0e1b21",
 		toolboxForegroundColour: "#fff",
 		flyoutBackgroundColour: "#203843",
 		flyoutForegroundColour: "#f3ede1",
@@ -48,7 +49,8 @@ export const light = Theme.defineTheme("leaphy-light", {
 	blockStyles,
 	categoryStyles,
 	componentStyles: {
-		toolboxBackgroundColour: "#343444",
+		// The brand ink (DESIGN.md --ink): sits with the teal header, white labels stay crisp
+		toolboxBackgroundColour: "#1f3642",
 		toolboxForegroundColour: "#fff",
 		flyoutBackgroundColour: "#ffffff",
 		flyoutForegroundColour: "#1f3642",

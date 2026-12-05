@@ -40,7 +40,7 @@ const languages = [
 		{#each languages as language}
 			<li>
 				<button
-					class="group flex h-16 w-full cursor-pointer items-center gap-4 rounded-2xl border border-line bg-raised px-3 text-left text-[17px] font-semibold shadow-key-neutral transition-[transform,box-shadow,background-color,border-color] duration-150 hover:border-primary hover:bg-surface active:translate-y-[3px] active:shadow-none"
+					class="group flex h-16 w-full cursor-pointer items-center gap-4 rounded-2xl border border-(--key-edge) bg-raised px-3 text-left text-[17px] font-semibold shadow-key-neutral transition-[transform,box-shadow,background-color,border-color] duration-150 hover:border-primary hover:bg-surface active:translate-y-(--key-depth) active:shadow-none"
 					lang={language.code === "ua" ? "uk" : language.code}
 					onclick={() => select(language.code)}
 				>

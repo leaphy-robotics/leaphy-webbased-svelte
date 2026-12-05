@@ -5,7 +5,6 @@ import {
 	faDownload,
 	faPlug,
 	faRotateRight,
-	faSpinner,
 	faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { arduino, Dependencies } from "@leaphy-robotics/leaphy-blocks";
@@ -13,13 +12,12 @@ import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
 import { toast } from "svelte-sonner";
 import IconButton from "$components/app/IconButton.svelte";
-import ProgressBar from "$components/app/ProgressBar.svelte";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
-import { getRobotState } from "$components/core/popups/popups/uploaders/animationMapping";
-import StarlingRobot from "$components/core/popups/popups/uploaders/StarlingRobot.svelte";
+import UploadRobot, {
+	type UploadScene,
+} from "$components/core/popups/popups/uploaders/UploadRobot.svelte";
 import ExtensionState, { extensions } from "$domain/blockly/extensions.svelte";
 import { inFilter } from "$domain/robots";
-import * as Alert from "$lib/components/ui/alert/index.js";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import AppState from "$state/app.svelte";
@@ -40,7 +38,6 @@ interface Props {
 }
 const popupState = getContext<PopupState>("state");
 const { getCode, program, useReservedPort = false }: Props = $props();
-let progress = $state(0);
 let currentState = $state("CONNECTING");
 let error = $state<string | null>(null);
 let done = $state(false);
@@ -82,7 +79,7 @@ async function compile() {
 		});
 	} catch (e) {
 		console.error(e);
-		throw new UploadError("COMPILATION_FAILED", $_("NO_INTERNET"));
+		throw new UploadError("COMPILATION_OFFLINE", $_("NO_INTERNET"));
 	}
 
 	if (!res.ok) {
@@ -96,7 +93,6 @@ async function compile() {
 async function upload(res: Record<string, string>) {
 	currentState = "WAITING_FOR_PORT";
 	if (!useReservedPort) await SerialState.ready;
-	progress += 100 / 4;
 
 	currentState = "UPDATE_STARTED";
 	try {
@@ -132,7 +128,6 @@ async function upload(res: Record<string, string>) {
 }
 
 async function run() {
-	progress = 0;
 	currentState = "CONNECTING";
 	error = null;
 	done = false;
@@ -140,7 +135,6 @@ async function run() {
 	try {
 		try {
 			if (!SerialState.port) await SerialState.connect(Prompt.MAYBE);
-			progress += 100 / 4;
 		} catch {
 			throw new UploadError("NO_DEVICE_SELECTED", "");
 		}
@@ -170,11 +164,9 @@ async function run() {
 		}
 
 		const res = program || (await compile());
-		progress += 100 / 4;
 
 		await upload(res);
 
-		progress = 100;
 		currentState = "UPDATE_COMPLETE";
 		done = true;
 	} catch (e) {
@@ -195,7 +187,11 @@ const STEPS = [
 	},
 	{
 		label: "UPLOAD_STEP_COMPILE",
-		states: ["COMPILATION_STARTED", "COMPILATION_FAILED"],
+		states: [
+			"COMPILATION_STARTED",
+			"COMPILATION_FAILED",
+			"COMPILATION_OFFLINE",
+		],
 	},
 	{ label: "UPLOAD_STEP_PORT", states: ["WAITING_FOR_PORT"] },
 	{ label: "UPLOAD_STEP_UPLOAD", states: ["UPDATE_STARTED", "UPDATE_FAILED"] },
@@ -219,7 +215,38 @@ async function copy(text: string) {
 	toast.success($_("COPIED"));
 }
 
-const robotState = $derived(getRobotState(failed, done, currentState));
+// What the illustration acts out, and what the title says, for each state.
+const scene = $derived.by<UploadScene>(() => {
+	if (failed) return "error";
+	if (done) return "done";
+	if (currentState === "COMPILATION_STARTED") return "compiling";
+	if (currentState === "WAITING_FOR_PORT") return "ready";
+	if (currentState === "UPDATE_STARTED") return "uploading";
+	return "connecting";
+});
+const cause = $derived(
+	currentState === "COMPILATION_FAILED"
+		? "code"
+		: currentState === "COMPILATION_OFFLINE"
+			? "offline"
+			: "robot",
+);
+const copyKey = $derived.by(() => {
+	if (!failed) {
+		return {
+			connecting: "CONNECT",
+			compiling: "COMPILE",
+			ready: "PORT",
+			uploading: "UPLOAD",
+			done: "DONE",
+			error: "ROBOT_ERROR",
+		}[scene];
+	}
+	if (currentState === "NO_DEVICE_SELECTED") return "NO_ROBOT";
+	if (cause === "code") return "CODE_ERROR";
+	if (cause === "offline") return "OFFLINE";
+	return "ROBOT_ERROR";
+});
 
 // Resolves the popup with whether the upload succeeded, so callers can react to failures
 function close() {
@@ -245,82 +272,212 @@ async function connectUSB() {
 }
 </script>
 
-<div class="flex w-[520px] max-w-full flex-col gap-6 p-8">
-	{#if USBRequestState.respond}
+{#if USBRequestState.respond}
+	<div class="flex w-[480px] max-w-full flex-col gap-6 p-8">
 		<div class="flex size-14 items-center justify-center rounded-2xl bg-surface-strong text-dominant"><Icon icon={faPlug} class="size-6" /></div>
 		<div class="flex flex-col gap-2">
 			<h2>{$_("RECONNECT")}</h2>
 			<p class="text-muted-foreground">{$_("RECONNECT_INFO")}</p>
 		</div>
 		<div class="flex justify-end"><Button onclick={connectUSB}>{$_("RECONNECT")}</Button></div>
-	{:else}
-		<div class="flex items-center gap-6">
-			<div class="flex size-28 shrink-0 items-center justify-center rounded-3xl bg-surface">
-				<StarlingRobot state={robotState} />
-			</div>
-			<div class="flex min-w-0 flex-col gap-2" role="status" aria-live="polite">
-				<h2 class={failed ? "text-danger" : ""}>{$_(currentState)}</h2>
-				{#if !done}<ProgressBar {progress} />{/if}
-			</div>
+	</div>
+{:else}
+	<div class="upload" class:failed>
+		<!-- Edge to edge: the popup's rounded corners clip it. -->
+		<div class="stage">
+			<UploadRobot {scene} {cause} />
 		</div>
 
-		<ol class="flex flex-col gap-1" aria-label={$_("UPLOAD_STEPS")}>
-			{#each STEPS as step, index}
-				{@const status = stepStatus(index)}
-				<li class="flex min-h-10 items-center gap-3">
-					<span
-						class="flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-[13px] font-bold transition-colors duration-150
-							{status === 'done' ? 'border-success bg-success text-white' : ''}
-							{status === 'active' ? 'border-primary text-primary' : ''}
-							{status === 'failed' ? 'border-danger bg-danger text-white' : ''}
-							{status === 'pending' ? 'border-line text-muted-foreground' : ''}"
-						aria-hidden="true"
-					>
-						{#if status === "done"}<Icon icon={faCheck} class="size-3.5" />
-						{:else if status === "failed"}<Icon icon={faXmark} class="size-3.5" />
-						{:else if status === "active"}<Icon icon={faSpinner} class="size-3.5 animate-spin" />
-						{:else}{index + 1}{/if}
-					</span>
-					<span class="{status === 'pending' ? 'text-muted-foreground' : 'font-medium'}">{$_(step.label)}</span>
-					<span class="sr-only">
-						{status === "done" ? $_("STEP_DONE") : status === "failed" ? $_("STEP_FAILED") : status === "active" ? $_("STEP_ACTIVE") : ""}
-					</span>
-				</li>
-			{/each}
-		</ol>
+		<div class="flex flex-col gap-6 px-8 pt-6 pb-8">
+			<div class="flex flex-col gap-2" role={failed ? "alert" : "status"} aria-live={failed ? "assertive" : "polite"}>
+				<h2>{$_(`UPLOAD_TITLE_${copyKey}`)}</h2>
+				<p class="text-muted-foreground">{$_(`UPLOAD_HINT_${copyKey}`)}</p>
+			</div>
 
-		{#if failed && navigator.platform.startsWith("Linux")}
-			{@const command = `curl ${new URL(`/fix-linux/${$_("COUNTRY_CODE")}.sh`, window.location.origin)} | bash`}
-			<div class="flex flex-col gap-2">
-				<div class="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-4">
-					<code class="flex-1 overflow-x-auto text-[13px] whitespace-nowrap">{command}</code>
-					<IconButton icon={faCopy} label={$_("COPY_COMMAND")} side="top" onclick={() => copy(command)} />
+			<ol class="steps" aria-label={$_("UPLOAD_STEPS")} style="--done: {Math.min(activeStep, STEPS.length - 1)}">
+				{#each STEPS as step, index}
+					{@const status = stepStatus(index)}
+					<li class="step {status}" aria-current={status === "active" ? "step" : undefined}>
+						<span class="dot" aria-hidden="true">
+							{#if status === "done"}<Icon icon={faCheck} class="size-3" />
+							{:else if status === "failed"}<Icon icon={faXmark} class="size-3" />
+							{:else if status === "active"}<span class="pulse"></span>
+							{:else}{index + 1}{/if}
+						</span>
+						<span class="label">{$_(step.label)}</span>
+						<span class="sr-only">
+							{status === "done" ? $_("STEP_DONE") : status === "failed" ? $_("STEP_FAILED") : status === "active" ? $_("STEP_ACTIVE") : ""}
+						</span>
+					</li>
+				{/each}
+			</ol>
+
+			{#if failed && cause === "robot" && navigator.platform.startsWith("Linux")}
+				{@const command = `curl ${new URL(`/fix-linux/${$_("COUNTRY_CODE")}.sh`, window.location.origin)} | bash`}
+				<div class="flex flex-col gap-2">
+					<div class="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-4">
+						<code class="flex-1 overflow-x-auto text-[13px] whitespace-nowrap">{command}</code>
+						<IconButton icon={faCopy} label={$_("COPY_COMMAND")} side="top" onclick={() => copy(command)} />
+					</div>
+					<p class="text-[13px] text-muted-foreground">{$_("FIX_LINUX_INFO")}</p>
 				</div>
-				<p class="text-[13px] text-muted-foreground">{$_("FIX_LINUX_INFO")}</p>
-			</div>
-		{/if}
+			{/if}
 
-		{#if error}
-			<Alert.Root variant="destructive" role="alert">
-				<Alert.Description>
-					<details class="w-full">
-						<summary class="cursor-pointer font-semibold text-danger">{$_("SHOW_DETAILS")}</summary>
-						<pre class="mt-3 max-h-48 overflow-auto rounded-lg bg-surface p-3 font-mono text-[12px] whitespace-pre-wrap text-foreground">{error}</pre>
-					</details>
-				</Alert.Description>
-			</Alert.Root>
-		{/if}
+			{#if error && cause !== "offline"}
+				<details class="details">
+					<summary>{$_("SHOW_DETAILS")}</summary>
+					<pre>{error}</pre>
+				</details>
+			{/if}
 
-		{#if done}
-			<div class="flex flex-wrap items-center justify-end gap-3">
-				{#if failed && navigator.platform.startsWith("Win")}
-					<Button variant="ghost" onclick={() => { close(); downloadDrivers(); }}><Icon icon={faDownload} />{$_("DOWNLOAD_DRIVERS")}</Button>
-				{/if}
-				{#if failed}
-					<Button variant="outline" onclick={run}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
-				{/if}
-				<Button variant={failed ? "secondary" : "default"} onclick={close}>{$_("LEAVE_UPLOADING")}</Button>
-			</div>
-		{/if}
-	{/if}
-</div>
+			{#if done}
+				<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+					{#if failed && cause === "robot" && navigator.platform.startsWith("Win")}
+						<Button variant="link" onclick={() => { close(); downloadDrivers(); }}><Icon icon={faDownload} />{$_("DOWNLOAD_DRIVERS")}</Button>
+					{:else}
+						<span></span>
+					{/if}
+					<div class="flex gap-3">
+						{#if failed}
+							<Button variant="outline" onclick={close}>{$_("CLOSE")}</Button>
+							<Button onclick={run}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
+						{:else}
+							<Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button>
+						{/if}
+					</div>
+				</div>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<style>
+	.upload {
+		width: 480px;
+		max-width: 100%;
+	}
+	.stage {
+		padding: 32px 48px 16px;
+		background: color-mix(in srgb, var(--dominant) 7%, var(--raised));
+		border-bottom: 1px solid var(--line);
+		display: flex;
+		justify-content: center;
+		transition: background-color 200ms ease-out;
+	}
+	.upload.failed .stage {
+		background: color-mix(in srgb, var(--danger) 7%, var(--raised));
+	}
+
+	/* Stepper: dots on a rail that fills in green as steps finish. */
+	.steps {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.steps::before,
+	.steps::after {
+		content: "";
+		position: absolute;
+		left: 11px;
+		top: 12px;
+		width: 2px;
+		border-radius: 1px;
+	}
+	.steps::before {
+		bottom: 12px;
+		background: var(--line);
+	}
+	/* Each row is 24px tall plus a 12px gap. */
+	.steps::after {
+		height: calc(var(--done) * 36px);
+		background: var(--success);
+		transition: height 300ms ease-out;
+	}
+	.step {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 24px;
+	}
+	.dot {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		flex-shrink: 0;
+		border-radius: 9999px;
+		border: 2px solid var(--line);
+		background: var(--raised);
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--muted-foreground);
+		transition:
+			background-color 200ms ease-out,
+			border-color 200ms ease-out;
+	}
+	.step.done .dot {
+		border-color: var(--success);
+		background: var(--success);
+		color: #fff;
+	}
+	.step.active .dot {
+		border-color: var(--dominant);
+	}
+	.step.failed .dot {
+		border-color: var(--danger);
+		background: var(--danger);
+		color: #fff;
+	}
+	.pulse {
+		width: 8px;
+		height: 8px;
+		border-radius: 9999px;
+		background: var(--dominant);
+		animation: pulse 1s ease-in-out infinite alternate;
+	}
+	@keyframes pulse {
+		to {
+			transform: scale(0.5);
+			opacity: 0.6;
+		}
+	}
+	.label {
+		color: var(--muted-foreground);
+	}
+	.step.done .label {
+		color: var(--foreground);
+	}
+	.step.active .label,
+	.step.failed .label {
+		color: var(--foreground);
+		font-weight: 600;
+	}
+
+	.details summary {
+		cursor: pointer;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--muted-foreground);
+		border-radius: 8px;
+	}
+	.details pre {
+		margin-top: 12px;
+		padding: 12px 16px;
+		max-height: 192px;
+		overflow: auto;
+		border-radius: 12px;
+		border: 1px solid var(--line);
+		background: var(--surface);
+		font-family: ui-monospace, Menlo, Consolas, monospace;
+		font-size: 12px;
+		white-space: pre-wrap;
+	}
+	/* On short screens the robot shrinks so the title and buttons stay in view. */
+	.stage :global(svg) {
+		max-height: max(120px, 30vh);
+	}
+</style>

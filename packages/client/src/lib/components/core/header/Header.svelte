@@ -714,6 +714,8 @@ function toBlocks() {
 		--primary: #ffffff;
 		--primary-foreground: var(--dominant);
 		--dominant-press: rgb(0 0 0 / 0.28);
+		--key-edge: rgb(255 255 255 / 0.32);
+		--key-edge-hover: rgb(255 255 255 / 0.5);
 		--ring: #ffffff;
 		color: #ffffff;
 	}

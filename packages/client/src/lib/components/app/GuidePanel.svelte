@@ -12,8 +12,8 @@ interface Props {
 const { title, items, tip }: Props = $props();
 </script>
 
-<section class="flex flex-col gap-3 rounded-2xl bg-bg p-4">
-	<h2 class="m-0 text-left text-base!">{title}</h2>
+<section class="flex flex-col gap-4 rounded-3xl border border-line bg-raised p-6">
+	<h2 class="m-0 text-left text-[18px]">{title}</h2>
 	<Checklist {items} />
 	{#if tip}
 		<TipCard title={tip.title} text={tip.text} />

@@ -45,15 +45,15 @@ async function playground() {
 }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-8">
 	<StepIntro title={$_("ML_UPLOAD_TITLE")} description={$_("ML_UPLOAD_DESC")} />
 
 	{#if score !== null}
-		<section class="flex items-center gap-4 rounded-2xl bg-bg-tint p-4 text-left">
-			<div class="text-4xl font-extrabold tabular-nums {score >= 0.8 ? 'text-success' : score >= 0.5 ? 'text-amber-600' : 'text-danger'}">{Math.round(score * 100)}%</div>
+		<section class="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 text-left">
+			<div class="text-[55px] leading-none font-bold tracking-tight tabular-nums {score >= 0.8 ? 'text-success' : score >= 0.5 ? 'text-warning' : 'text-danger'}">{Math.round(score * 100)}%</div>
 			<div class="flex flex-col gap-1">
-				<div class="text-base font-bold">{$_("ML_EXAM_SCORE")}</div>
-				<div class="text-sm text-on-secondary-muted">{$_("ML_EXAM_SCORE_DESC")}</div>
+				<div class="text-[17px] font-semibold">{$_("ML_EXAM_SCORE")}</div>
+				<div class="text-sm text-muted-foreground">{$_("ML_EXAM_SCORE_DESC")}</div>
 			</div>
 		</section>
 
@@ -72,25 +72,25 @@ async function playground() {
 		{/if}
 
 		<section class="flex flex-col gap-2 text-left">
-			<h2 class="m-0 text-base!">{$_("ML_EXAM_DETAILS")}</h2>
-			<span class="text-sm text-on-secondary-muted">{$_("ML_EXAM_DETAILS_DESC")}</span>
+			<h2 class="m-0 text-[18px]">{$_("ML_EXAM_DETAILS")}</h2>
+			<span class="text-sm text-muted-foreground">{$_("ML_EXAM_DETAILS_DESC")}</span>
 			<table class="w-full border-collapse overflow-hidden rounded-2xl">
 				<thead>
 					<tr>
-						<th class="bg-bg-tint px-3 py-1.5"></th>
-						<th colspan={MLState.classes.length} class="bg-bg-tint px-3 py-1.5 text-center">{$_("ML_PREDICTED")}</th>
+						<th class="bg-surface px-3 py-1.5"></th>
+						<th colspan={MLState.classes.length} class="bg-surface px-3 py-1.5 text-center">{$_("ML_PREDICTED")}</th>
 					</tr>
 					<tr>
-						<th class="bg-bg-tint px-3 py-1.5 text-left whitespace-nowrap">{$_("ML_ACTUAL")}</th>
+						<th class="bg-surface px-3 py-1.5 text-left whitespace-nowrap">{$_("ML_ACTUAL")}</th>
 						{#each MLState.classes as classData}
-							<th class="bg-bg-tint px-3 py-1.5 text-center">{classData.name}</th>
+							<th class="bg-surface px-3 py-1.5 text-center">{classData.name}</th>
 						{/each}
 					</tr>
 				</thead>
 				<tbody>
 					{#each confusion as row, rowIndex}
 						<tr>
-							<th class="bg-bg-tint px-3 py-1.5 text-left">{MLState.classes[rowIndex]?.name}</th>
+							<th class="bg-surface px-3 py-1.5 text-left">{MLState.classes[rowIndex]?.name}</th>
 							{#each row as value, valueIndex}
 								<td
 									class="matrix-value relative z-[1] border-2 border-bg px-3 py-1.5 text-center tabular-nums"
@@ -108,7 +108,7 @@ async function playground() {
 	{/if}
 
 	<section class="flex flex-col gap-3 text-left">
-		<h2 class="m-0 text-base!">{$_("ML_PUT_ON_ROBOT")}</h2>
+		<h2 class="m-0 text-[18px]">{$_("ML_PUT_ON_ROBOT")}</h2>
 		{#if MLState.modelUpload === "uploading"}
 			<StatusBanner kind="loading" title={$_("ML_UPLOADING")} message={$_("ML_UPLOADING_DESC")} />
 		{:else if MLState.modelUpload === "error"}
@@ -128,7 +128,7 @@ async function playground() {
 		{/if}
 		<div class="flex flex-col gap-1">
 			<div><Button onclick={playground} disabled={!MLState.model} mode="secondary" icon={faPlay} name={$_("ML_OPEN_PLAYGROUND")} /></div>
-			<span class="text-sm text-on-secondary-muted">{MLState.model ? $_("ML_PLAYGROUND_HINT") : $_("ML_PLAYGROUND_UNAVAILABLE")}</span>
+			<span class="text-sm text-muted-foreground">{MLState.model ? $_("ML_PLAYGROUND_HINT") : $_("ML_PLAYGROUND_UNAVAILABLE")}</span>
 		</div>
 	</section>
 </div>

@@ -42,7 +42,7 @@ const enabledCategories = $derived(
 );
 </script>
 
-<div class="flex flex-col justify-between bg-[rgb(43,43,55)] gap-1.5 h-full w-20 overflow-x-visible">
+<div class="flex flex-col justify-between bg-(--toolbox) gap-1.5 h-full w-20 overflow-x-visible">
 	<OverlayScrollbarsComponent defer options={{ scrollbars: { theme: 'os-theme-light', autoHide: 'leave' } }}>
 		<div class="flex flex-col overflow-x-hidden gap-1 flex-1 py-1">
 			<div id="focusable"></div>

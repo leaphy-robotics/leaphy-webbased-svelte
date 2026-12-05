@@ -10,6 +10,7 @@ import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
 import Button from "$components/app/Button.svelte";
 import StatusBanner from "$components/app/StatusBanner.svelte";
+import StickerStarling from "$components/app/StickerStarling.svelte";
 import AddSensor from "$components/core/popups/popups/AddSensor.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
@@ -46,29 +47,32 @@ function deleteSensor(id: string) {
 }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-8">
 	<StepIntro title={$_("ML_PREPARE_TITLE")} description={$_("ML_PREPARE_DESC")} />
 
 	<section class="flex flex-col gap-3 text-left">
-		<h2 class="m-0 text-base!">{$_("ML_YOUR_SENSORS")}</h2>
+		<h2 class="m-0 text-[18px]">{$_("ML_YOUR_SENSORS")}</h2>
 		{#if MLState.sensors.length === 0}
-			<div class="rounded-2xl border-2 border-dashed border-line p-4 text-center text-on-secondary-muted">
-				<div class="font-bold">{$_("ML_NO_SENSORS")}</div>
-				<div class="text-sm">{$_("ML_NO_SENSORS_HINT")}</div>
+			<div class="flex items-center gap-6 rounded-2xl border-2 border-dashed border-line px-6 py-4 text-left">
+				<svg viewBox="0 0 136 146" class="h-16 w-auto shrink-0" aria-hidden="true"><StickerStarling eyes="left" /></svg>
+				<div class="flex flex-col gap-1">
+					<div class="font-semibold">{$_("ML_NO_SENSORS")}</div>
+					<div class="text-[14px] text-muted-foreground">{$_("ML_NO_SENSORS_HINT")}</div>
+				</div>
 			</div>
 		{:else}
 			<div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
 				{#each MLState.sensors as sensor (sensor.id)}
 					{@const name = sensor.type.renderName(sensor.settings)}
-					<div class="flex items-start gap-3 rounded-2xl bg-bg-tint p-3">
-						<span class="mt-0.5 text-xl text-brand-accent"><Fa icon={sensorGroupIcons[sensor.type.group]} /></span>
+					<div class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
+						<span class="mt-0.5 text-xl text-dominant"><Fa icon={sensorGroupIcons[sensor.type.group]} /></span>
 						<div class="flex min-w-0 flex-1 flex-col gap-1">
 							<div class="font-bold">{$_(name.translation, { values: name.values })}</div>
-							<div class="text-sm text-on-secondary-muted">{$_(sensor.type.description)}</div>
+							<div class="text-sm text-muted-foreground">{$_(sensor.type.description)}</div>
 						</div>
 						<button
 							onclick={() => deleteSensor(sensor.id)}
-							class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-none bg-transparent text-danger hover:bg-secondary"
+							class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-none bg-transparent text-danger hover:bg-surface-strong"
 							aria-label={$_("ML_REMOVE_SENSOR", { values: { name: $_(name.translation, { values: name.values }) } })}
 						><Fa icon={faXmark} /></button>
 					</div>
@@ -79,7 +83,7 @@ function deleteSensor(id: string) {
 	</section>
 
 	<section class="flex flex-col gap-3 text-left">
-		<h2 class="m-0 text-base!">{$_("ML_UPLOAD_COLLECTOR_TITLE")}</h2>
+		<h2 class="m-0 text-[18px]">{$_("ML_UPLOAD_COLLECTOR_TITLE")}</h2>
 		{#if MLState.collectorUpload === "uploading"}
 			<StatusBanner kind="loading" title={$_("ML_UPLOADING")} message={$_("ML_UPLOADING_DESC")} />
 		{:else if MLState.collectorUpload === "error"}

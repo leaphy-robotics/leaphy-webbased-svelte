@@ -35,26 +35,26 @@ function editModel() {
 }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-8">
 	<StepIntro title={$_("ML_TRAIN_TITLE")} description={$_("ML_TRAIN_DESC")} />
 
 	<section class="flex flex-col gap-3 text-left">
 		<div class="flex flex-col">
-			<h2 class="m-0 text-base!">{$_("ML_EXAMPLES_PER_CLASS")}</h2>
-			<span class="text-sm text-on-secondary-muted">{$_("ML_EXAMPLES_PER_CLASS_DESC")}</span>
+			<h2 class="m-0 text-[18px]">{$_("ML_EXAMPLES_PER_CLASS")}</h2>
+			<span class="text-sm text-muted-foreground">{$_("ML_EXAMPLES_PER_CLASS_DESC")}</span>
 		</div>
-		<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
+		<div class="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
 			{#each MLState.classes as classData, index (classData.id)}
 				{@const available = MLState.available[index] ?? 0}
-				<div class="grid grid-cols-[minmax(0,1fr)_minmax(120px,240px)_110px] items-center gap-4 border-b-2 border-line px-4 py-2 last:border-b-0">
+				<div class="grid grid-cols-[minmax(0,1fr)_minmax(120px,240px)_110px] items-center gap-4 border-b border-line px-4 py-2 last:border-b-0">
 					<div class="flex flex-col">
 						<span class="truncate font-bold">{classData.name}</span>
-						<span class="text-sm text-on-secondary-muted">{$_("ML_EXAMPLES_RECORDED", { values: { count: available } })}</span>
+						<span class="text-sm text-muted-foreground">{$_("ML_EXAMPLES_RECORDED", { values: { count: available } })}</span>
 					</div>
-					<div class="h-2 overflow-hidden rounded-full bg-secondary">
+					<div class="h-2 overflow-hidden rounded-full bg-surface-strong">
 						<div class="h-full rounded-full {available >= MIN_SAMPLES_PER_CLASS ? 'bg-success' : 'bg-warning'}" style:width={`${Math.min(100, (available / Math.max(1, ...MLState.available)) * 100)}%`}></div>
 					</div>
-					<label class="flex flex-col gap-0.5 text-xs text-on-secondary-muted">
+					<label class="flex flex-col gap-0.5 text-xs text-muted-foreground">
 						{$_("ML_USE_EXAMPLES")}
 						<TextInput type="number" min={1} max={available} bind:value={MLState.distribution[index]} mode="background" rounded={true} />
 					</label>
@@ -110,12 +110,12 @@ function editModel() {
 		{/if}
 
 		{#if MLState.trainingHistory.length > 0}
-			<div class="flex flex-col gap-1 rounded-2xl bg-bg-tint p-4">
+			<div class="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
 				<div class="flex justify-between text-sm">
 					<strong>{$_("ML_MISTAKES")}</strong>
-					{#if lastPoint}<span class="text-on-secondary-muted">{$_("ML_PRACTICE_SCORE", { values: { accuracy: Math.round(lastPoint.accuracy * 100) } })}</span>{/if}
+					{#if lastPoint}<span class="text-muted-foreground">{$_("ML_PRACTICE_SCORE", { values: { accuracy: Math.round(lastPoint.accuracy * 100) } })}</span>{/if}
 				</div>
-				<span class="text-xs text-on-secondary-muted">{$_("ML_MISTAKES_DESC")}</span>
+				<span class="text-xs text-muted-foreground">{$_("ML_MISTAKES_DESC")}</span>
 				<LineChart values={MLState.trainingHistory.map((point) => point.loss)} label={$_("ML_MISTAKES")} />
 			</div>
 		{/if}

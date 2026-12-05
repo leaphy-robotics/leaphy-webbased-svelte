@@ -18,9 +18,11 @@ function openTutorial(tutorial: Tutorial) {
 		data: { initialTutorial: tutorial },
 		allowInteraction: true,
 		allowOverflow: true,
+		// Pinned 16px from the bottom-right corner, whatever the popup's height
+		anchor: Anchor.BottomRight,
 		position: {
-			x: window.innerWidth / 2 - 320,
-			y: window.innerHeight / 2 - 210,
+			x: window.innerWidth / 2 - 16,
+			y: window.innerHeight / 2 - 16,
 		},
 	});
 	popupState.close();

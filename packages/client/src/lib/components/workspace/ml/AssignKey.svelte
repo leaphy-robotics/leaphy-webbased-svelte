@@ -51,7 +51,58 @@ let values = $derived(label[1]);
 <svelte:document onkeyup={onKey} onmousedown={abort} />
 <button
 	onclick={assign}
-	class="min-w-24 cursor-pointer rounded-md border-2 px-2.5 py-1.5 font-mono text-sm
-		{binding ? 'border-primary bg-bg animate-pulse' : key ? 'border-line bg-bg' : 'border-dashed border-primary bg-bg text-primary'}"
+	class="keycap {binding ? 'binding' : key ? '' : 'empty'}"
 	aria-label={$_("ML_ASSIGN_KEY", { values: { name: classData.name } })}
 >{binding ? $_("PRESS_ANY_KEY") : $_(translation, { values, default: key })}</button>
+
+<style>
+	/* Looks like the key it stands for: a keycap with a solid bottom edge. */
+	.keycap {
+		min-width: 96px;
+		height: 40px;
+		padding: 0 12px;
+		border-radius: 10px;
+		border: 2px solid var(--key-edge);
+		background: var(--raised);
+		box-shadow: 0 var(--key-depth) 0 0 var(--key-edge);
+		font-family: ui-monospace, Menlo, Consolas, monospace;
+		font-size: 14px;
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			transform 150ms ease-out,
+			box-shadow 150ms ease-out,
+			border-color 150ms ease-out;
+	}
+	.keycap:hover {
+		border-color: var(--key-edge-hover);
+		box-shadow: 0 var(--key-depth) 0 0 var(--key-edge-hover);
+	}
+	.keycap:active {
+		transform: translateY(var(--key-depth));
+		box-shadow: none;
+	}
+	.keycap:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.keycap.empty {
+		border-style: dashed;
+		border-color: var(--primary);
+		box-shadow: none;
+		color: var(--primary);
+		font-family: var(--font-sans);
+	}
+	.keycap.binding {
+		border-color: var(--primary);
+		box-shadow: 0 var(--key-depth) 0 0 var(--dominant-press);
+		color: var(--primary);
+		font-family: var(--font-sans);
+		animation: blink 1s ease-in-out infinite;
+	}
+	@keyframes blink {
+		50% {
+			border-color: var(--line);
+		}
+	}
+</style>

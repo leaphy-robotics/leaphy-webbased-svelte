@@ -44,7 +44,7 @@ const positionStyle = $derived(
 	`left: calc(50% + ${popup.position.x}px); top: calc(50% + ${popup.position.y}px); translate: ${popup.anchor};`,
 );
 const surface =
-	"rounded-2xl border border-line bg-raised text-foreground shadow-modal outline-none";
+	"border-line bg-raised text-foreground shadow-modal outline-none";
 </script>
 
 {#if popup.allowInteraction}
@@ -55,7 +55,7 @@ const surface =
 		aria-modal="false"
 		aria-labelledby={titleId}
 		tabindex="-1"
-		class="fixed z-[99990] {surface} {popup.allowOverflow ? 'overflow-visible' : 'overflow-hidden'}"
+		class="fixed z-[99990] rounded-2xl border {surface} {popup.allowOverflow ? 'overflow-visible' : 'overflow-hidden'}"
 		style={positionStyle}
 		onkeydown={onWindowKeydown}
 	>
@@ -79,7 +79,7 @@ const surface =
 				escapeKeydownBehavior={popup.dismissible ? "close" : "ignore"}
 				class={popup.fullscreen
 					? "fixed inset-0 z-[100002] overflow-auto bg-background text-foreground outline-none"
-					: `fixed z-[100002] max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] ${surface} ${popup.allowOverflow ? "overflow-visible" : "overflow-auto"} duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98]`}
+					: `fixed z-[100002] max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] rounded-(--radius-dialog) border-2 ${surface} ${popup.allowOverflow ? "overflow-visible" : "overflow-auto"} duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98]`}
 				style={popup.fullscreen ? undefined : positionStyle}
 			>
 				<popup.component {...popup.data} />

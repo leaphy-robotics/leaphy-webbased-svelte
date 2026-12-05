@@ -4,7 +4,7 @@ export type StepState = "todo" | "active" | "done" | "locked";
 
 <script lang="ts">
 import { faCheck, faLock } from "@fortawesome/free-solid-svg-icons";
-import Fa from "svelte-fa";
+import { Icon } from "$lib/components/ui/icon/index.js";
 
 
 interface Props {
@@ -15,18 +15,18 @@ interface Props {
 const { number, state, compact = false }: Props = $props();
 
 const stateClasses: Record<StepState, string> = {
-	todo: "bg-secondary text-on-secondary",
-	active: "bg-primary text-on-primary",
+	todo: "border-2 border-line bg-raised text-muted-foreground",
+	active: "bg-primary text-primary-foreground shadow-[0_2px_0_0_var(--dominant-press)]",
 	done: "bg-success text-white",
-	locked: "bg-secondary text-on-secondary-muted",
+	locked: "border-2 border-dashed border-line bg-surface text-muted-foreground",
 };
 </script>
 
-<span class="grid shrink-0 place-items-center rounded-full font-extrabold {compact ? 'size-7 text-sm' : 'size-9'} {stateClasses[state]}">
+<span class="grid shrink-0 place-items-center rounded-full font-bold tabular-nums transition-colors duration-150 {compact ? 'size-8 text-[13px]' : 'size-10 text-[15px]'} {stateClasses[state]}">
 	{#if state === "done"}
-		<Fa icon={faCheck} />
+		<Icon icon={faCheck} class={compact ? "size-3.5" : "size-4"} />
 	{:else if state === "locked"}
-		<Fa icon={faLock} />
+		<Icon icon={faLock} class="size-3" />
 	{:else}
 		{number}
 	{/if}

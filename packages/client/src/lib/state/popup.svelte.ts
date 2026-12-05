@@ -10,6 +10,8 @@ import EmbedState from "./embed.svelte";
 export enum Anchor {
 	TopLeft = "0 0",
 	Center = "-50% -50%",
+	/** Position is the bottom-right corner, so the popup grows up and to the left */
+	BottomRight = "-100% -100%",
 }
 
 interface Popup {

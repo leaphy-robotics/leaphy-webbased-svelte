@@ -72,7 +72,7 @@ async function loadExample(example: Example) {
 				{#each visible as example}
 					<li>
 						<button
-							class="group flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-raised text-left shadow-key-neutral transition-[transform,box-shadow,border-color] duration-150 hover:border-primary active:translate-y-[3px] active:shadow-none"
+							class="group flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-(--key-edge) bg-raised text-left shadow-key-neutral transition-[transform,box-shadow,border-color] duration-150 hover:border-primary active:translate-y-(--key-depth) active:shadow-none"
 							onclick={() => loadExample(example)}
 						>
 							<span class="flex aspect-[4/3] w-full items-center justify-center bg-surface">

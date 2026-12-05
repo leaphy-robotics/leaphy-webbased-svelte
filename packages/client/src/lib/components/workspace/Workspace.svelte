@@ -22,7 +22,7 @@ import { inFilter } from "$domain/robots";
 import robotsGroups from "$domain/robots.groups";
 import { RobotType } from "$domain/robots.types";
 import EmbedSvelte from "$state/embed.svelte";
-import PopupState from "$state/popup.svelte";
+import PopupState, { Anchor } from "$state/popup.svelte";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
 import Code from "./panels/Code.svelte";
 import LibraryManager from "./panels/LibraryManager.svelte";
@@ -65,9 +65,11 @@ function openTutorials() {
 		data: {},
 		allowInteraction: true,
 		allowOverflow: true,
+		// Pinned 16px from the bottom-right corner, whatever the popup's height
+		anchor: Anchor.BottomRight,
 		position: {
-			x: window.innerWidth / 2 - 320,
-			y: window.innerHeight / 2 - 210,
+			x: window.innerWidth / 2 - 16,
+			y: window.innerHeight / 2 - 16,
 		},
 	});
 }
@@ -80,7 +82,8 @@ function openAssignment() {
 <div class="relative flex-1 overflow-x-clip">
 	<ComponentRenderer component={WorkspaceState.Mode} />
 	<div class="pointer-events-none absolute top-0 right-0 z-[99] flex h-full">
-		<div class="p-4">
+		<!-- The ML screen has no workspace tools, so the empty toolbar stays hidden there -->
+		<div class="p-4" class:hidden={WorkspaceState.Mode === Mode.ML && !EmbedSvelte.sidebar}>
 			<div
 				role="toolbar"
 				aria-orientation="vertical"

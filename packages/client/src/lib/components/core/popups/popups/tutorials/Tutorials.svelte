@@ -1,17 +1,21 @@
 <script lang="ts">
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { onMount } from "svelte";
-import FontAwesomeIcon from "svelte-fa";
 import { _, locale } from "svelte-i18n";
 import Windowed from "$components/core/popups/Windowed.svelte";
 import type { Tutorial } from "$education/tutorials";
 import { getTutorials, type TutorialItem } from "$education/tutorials";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import WorkspaceState from "$state/workspace.svelte";
 import Thumbnail from "./Thumbnail.svelte";
 
 let tutorial = $state<Tutorial | null>(null);
 let playlist = $derived(Array.isArray(tutorial?.item) ? tutorial?.item : null);
 let currentItem = $derived(playlist?.find((item) => item.video === video));
+let currentIndex = $derived(
+	playlist && currentItem ? playlist.indexOf(currentItem) : -1,
+);
 let video = $state<string>();
 
 interface Props {
@@ -50,39 +54,45 @@ function previous() {
 </script>
 
 <Windowed title={tutorial?.name || $_("TUTORIALS")}>
-	{#snippet actions()}
-		{#if playlist}
-			<div class="flex justify-center items-center pr-1.5 gap-1.5">
-				{#each playlist as item, index}
-					<div class="w-2.5 h-2.5 rounded-full {index === playlist.indexOf(currentItem) ? 'bg-bg' : 'bg-black/40'}"></div>
-				{/each}
-			</div>
-		{/if}
-	{/snippet}
+	{#if !video}
+		<!-- Same 16:9 box as a playing video, so the window doesn't jump in size -->
+		<ul class="grid h-[360px] w-[640px] max-w-full grid-cols-3 content-start gap-x-4 gap-y-6 overflow-y-auto p-6">
+			{#each getTutorials($locale, WorkspaceState.robot) as tutorial}
+				<li><Thumbnail name={tutorial.name} item={tutorial.item} onclick={() => setTutorial(tutorial)} /></li>
+			{/each}
+		</ul>
+	{:else}
+		<div class="flex w-[640px] max-w-full flex-col">
+			<iframe class="block aspect-video w-full bg-[#1f3642]" credentialless allowfullscreen src="https://www.youtube.com/embed/{video}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" title={currentItem?.name ?? tutorial?.name ?? "video"}></iframe>
 
-	<div>
-		{#if !video}
-			<div class="p-2.5 w-[600px] aspect-video overflow-y-auto gap-2.5 grid grid-cols-2 flex-1">
-				{#each getTutorials($locale, WorkspaceState.robot) as tutorial}
-					<Thumbnail name={tutorial.name} item={tutorial.item} onclick={() => setTutorial(tutorial)} />
-				{/each}
-			</div>
-		{:else}
-			<div class="relative flex flex-col">
-				{#if playlist}
-					{#if playlist.indexOf(currentItem) > 0}
-						<button class="absolute top-1/2 -translate-y-1/2 -left-4 text-2xl bg-primary rounded-full w-12 h-12 flex justify-center items-center text-on-primary cursor-pointer border-none" onclick={previous}>
-							<FontAwesomeIcon icon={faArrowLeft} />
-						</button>
-					{/if}
-					{#if playlist.indexOf(currentItem) < playlist.length - 1}
-						<button class="absolute top-1/2 -translate-y-1/2 -right-4 text-2xl bg-primary rounded-full w-12 h-12 flex justify-center items-center text-on-primary cursor-pointer border-none" onclick={next}>
-							<FontAwesomeIcon icon={faArrowRight} />
-						</button>
-					{/if}
-				{/if}
-				<iframe class="w-[600px] aspect-video rounded-b-xl" credentialless allowfullscreen src="https://www.youtube.com/embed/{video}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" title="video"></iframe>
-			</div>
-		{/if}
-	</div>
+			{#if playlist}
+				<!-- Playlist controls sit under the video, so nothing hangs off the window's edge -->
+				<div class="flex items-center gap-4 border-t border-line px-4 py-3">
+					<Button variant="outline" size="icon" onclick={previous} disabled={currentIndex <= 0} aria-label={$_("PREVIOUS")} title={$_("PREVIOUS")}>
+						<Icon icon={faArrowLeft} />
+					</Button>
+					<div class="flex min-w-0 flex-1 flex-col items-center gap-2" aria-live="polite">
+						<span class="max-w-full truncate text-center font-semibold">
+							<span class="tabular-nums text-muted-foreground">{currentIndex + 1}/{playlist.length}</span>
+							{currentItem?.name}
+						</span>
+						<ol class="flex items-center gap-2" aria-hidden="true">
+							{#each playlist as item, index (item.video)}
+								<li>
+									<button
+										class="block h-2 rounded-full transition-[width,background-color] duration-200 {index === currentIndex ? 'w-6 bg-dominant' : 'w-2 bg-line hover:bg-[color-mix(in_srgb,var(--ink)_35%,var(--bg))]'}"
+										tabindex="-1"
+										onclick={() => (video = item.video)}
+									></button>
+								</li>
+							{/each}
+						</ol>
+					</div>
+					<Button size="icon" onclick={next} disabled={currentIndex >= playlist.length - 1} aria-label={$_("NEXT")} title={$_("NEXT")}>
+						<Icon icon={faArrowRight} />
+					</Button>
+				</div>
+			{/if}
+		</div>
+	{/if}
 </Windowed>

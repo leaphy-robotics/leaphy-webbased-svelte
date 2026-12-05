@@ -19,7 +19,8 @@
 	--bg: #f1f1f1;
 	--ink: #1f3642;
 	--dominant: #06778f;
-	--dominant-press: #045466; /* the solid "key" shadow under primary buttons */
+	/* The solid "key" shadow under primary buttons: --dominant with 42% black */
+	--dominant-press: #034553;
 	/* DESIGN.md's --accent. Renamed so it never clashes with shadcn's --accent (a hover surface). */
 	--brand-accent: #32a5a9;
 	--muted-ink: color-mix(in srgb, var(--ink) 65%, var(--bg));
@@ -27,6 +28,7 @@
 	--surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
 	--surface-strong: color-mix(in srgb, var(--ink) 8%, var(--bg));
 	--raised: #ffffff; /* cards, dialogs and panels, one step lighter than the page */
+	--toolbox: #1f3642; /* the block category strip: brand ink, so it sits with the teal header */
 
 	/* Status colours, kept quieter than --dominant */
 	--success: #23845a;
@@ -73,7 +75,20 @@
 
 	/* Backdrop behind dialogs and the colour of hard shadows */
 	--overlay: rgb(31 54 66 / 0.4);
-	--shadow-color: color-mix(in srgb, var(--ink) 22%, transparent);
+	--shadow-color: color-mix(in srgb, var(--ink) 18%, transparent);
+
+	/* Pressable keys and cards (tuned in the component lab) */
+	--key-depth: 2px;
+	--key-depth-lg: 3px;
+	--key-lift: 1px;
+	--key-edge: color-mix(in srgb, var(--ink) 26%, var(--bg));
+	--key-edge-hover: color-mix(in srgb, var(--ink) 38%, var(--bg));
+	--danger-press: color-mix(in srgb, var(--danger), black 42%);
+	--tile-depth: 3px;
+	--tile-lift: 2px;
+	--tile-edge: color-mix(in srgb, var(--ink) 20%, var(--bg));
+	/* Dialogs: a 12px icon tile + 24px padding + 2px border (nested corners) */
+	--radius-dialog: 38px;
 
 	--header-height: 60px;
 	--full-height: calc(100vh - var(--header-height));
@@ -83,9 +98,10 @@
 	--bg: #13232b;
 	--ink: #f3ede1;
 	--dominant: #1a8ba5;
-	--dominant-press: #0b5869;
+	--dominant-press: #0f5160;
 	--brand-accent: #4cc0c3;
 	--raised: #203843;
+	--toolbox: #0e1b21;
 	--success: #45b883;
 	--warning: #e6b04a;
 	--warning-surface: color-mix(in srgb, #e6b04a 16%, var(--bg));
@@ -205,10 +221,11 @@ body {
 	--radius-pill: 9999px;
 
 	/* Hard "key" shadows only: no soft drop shadows */
-	--shadow-key: 0 3px 0 0 var(--dominant-press);
-	--shadow-key-neutral: 0 3px 0 0 var(--line);
-	--shadow-card: 0 2px 0 0 var(--line);
-	--shadow-modal: 0 4px 0 0 var(--shadow-color);
+	--shadow-key: 0 var(--key-depth) 0 0 var(--dominant-press);
+	--shadow-key-neutral: 0 var(--key-depth) 0 0 var(--key-edge);
+	--shadow-card: 0 1px 0 0 var(--line);
+	/* Mixed with transparent so it also darkens the dimmed backdrop behind a dialog */
+	--shadow-modal: 0 3px 0 0 var(--shadow-color);
 	--shadow-el1: var(--shadow-card);
 	--shadow-el2: var(--shadow-modal);
 }
@@ -268,6 +285,145 @@ body {
 			animation-duration: 0.01ms !important;
 			transition-duration: 0.01ms !important;
 		}
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Keys: the pressable buttons (DESIGN.md "chunky buttons")           */
+/* ------------------------------------------------------------------ */
+
+@layer components {
+	.key {
+		--depth: var(--key-depth);
+		--lift: var(--key-lift);
+		--face: var(--raised);
+		--face-hover: var(--surface);
+		--face-press: var(--face-hover);
+		--edge: transparent;
+		--edge-hover: var(--edge);
+		--under: transparent;
+		--under-hover: var(--under);
+		--fg: var(--foreground);
+
+		border: 1px solid var(--edge);
+		background: var(--face);
+		color: var(--fg);
+		box-shadow: 0 var(--depth) 0 0 var(--under);
+		transition:
+			transform 150ms ease-out,
+			box-shadow 150ms ease-out,
+			background-color 150ms ease-out,
+			border-color 150ms ease-out,
+			color 150ms ease-out;
+	}
+	/* Hover: the key rises and its shadow grows to match, so its base stays put. */
+	.key:hover:not(:disabled):not([aria-disabled="true"]) {
+		background: var(--face-hover);
+		border-color: var(--edge-hover);
+		transform: translateY(calc(var(--lift) * -1));
+		box-shadow: 0 calc(var(--depth) + var(--lift)) 0 0 var(--under-hover);
+	}
+	/* Pressed (or holding a menu open): it lands on its shadow and darkens a touch. */
+	.key:active:not(:disabled):not([aria-disabled="true"]),
+	.key[aria-expanded="true"] {
+		background: var(--face-press);
+		border-color: var(--edge-hover);
+		transform: translateY(var(--depth));
+		box-shadow: 0 0 0 0 var(--under);
+		transition-duration: 60ms;
+	}
+	.key:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* Disabled keys can't be pressed: no shadow, no colour. */
+	.key:disabled:not([aria-busy="true"]),
+	.key[aria-disabled="true"] {
+		--face: var(--surface-strong);
+		--edge: transparent;
+		--fg: var(--muted-foreground);
+		box-shadow: none;
+		transform: translateY(calc(var(--depth) / 2));
+		cursor: not-allowed;
+	}
+	.key[aria-busy="true"] {
+		cursor: progress;
+	}
+
+	.key-primary {
+		--face: var(--primary);
+		--face-hover: color-mix(in srgb, var(--primary), white 7%);
+		--face-press: color-mix(in srgb, var(--primary), black 8%);
+		--under: var(--dominant-press);
+		--fg: var(--primary-foreground);
+	}
+	/* Border and shadow share one tone, so the key reads as one solid object. */
+	.key-outline {
+		--face: var(--raised);
+		--face-hover: var(--surface);
+		--face-press: var(--surface-strong);
+		--edge: var(--key-edge);
+		--edge-hover: var(--key-edge-hover);
+		--under: var(--key-edge);
+		--under-hover: var(--key-edge-hover);
+	}
+	.key-danger {
+		--face: var(--danger);
+		--face-hover: color-mix(in srgb, var(--danger), white 7%);
+		--face-press: color-mix(in srgb, var(--danger), black 8%);
+		--under: var(--danger-press);
+		--fg: #fff;
+	}
+	.key-danger:focus-visible {
+		outline-color: var(--danger);
+	}
+	/* Flat keys: no shadow and no lift, just a tint. */
+	.key-secondary,
+	.key-ghost,
+	.key-link {
+		--depth: 0px;
+		--lift: 0px;
+	}
+	/* Tints mix from the text colour, so they stay readable on the teal header
+	   (white text, white tint) as well as on the page (ink text, ink tint). */
+	.key-secondary {
+		--face: var(--surface-strong);
+		--face-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
+		--face-press: color-mix(in srgb, var(--foreground) 18%, transparent);
+	}
+	.key-ghost {
+		--face: transparent;
+		--face-hover: var(--surface-strong);
+		--face-press: color-mix(in srgb, var(--foreground) 16%, transparent);
+	}
+	.key-ghost:disabled:not([aria-busy="true"]),
+	.key-link:disabled:not([aria-busy="true"]) {
+		--face: transparent;
+	}
+	.key-ghost[data-active="true"] {
+		--face: color-mix(in srgb, var(--dominant) 12%, var(--bg));
+		--fg: var(--dominant);
+	}
+	.key-secondary:active:not(:disabled),
+	.key-ghost:active:not(:disabled) {
+		transform: scale(0.96);
+	}
+	.key-link {
+		--face: transparent;
+		--face-hover: transparent;
+		--face-press: transparent;
+		--fg: var(--primary);
+		text-decoration: underline;
+		text-decoration-color: var(--brand-accent);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+	.key-link:hover {
+		text-decoration-color: currentColor;
+	}
+	.key-lg {
+		--depth: var(--key-depth-lg);
+		--lift: var(--key-lift);
 	}
 }
 

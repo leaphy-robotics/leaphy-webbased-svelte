@@ -1,7 +1,7 @@
 <script lang="ts">
 import { faLock } from "@fortawesome/free-solid-svg-icons";
 import type { Snippet } from "svelte";
-import Fa from "svelte-fa";
+import { Icon } from "$lib/components/ui/icon/index.js";
 
 interface Props {
 	locked: boolean;
@@ -18,8 +18,8 @@ const { locked, reason, children }: Props = $props();
 	</div>
 	{#if locked}
 		<div class="absolute inset-0 z-10 grid place-items-center p-4">
-			<div class="flex max-w-xs items-center gap-2.5 rounded-xl bg-bg px-4 py-3 text-left text-sm shadow-card">
-				<Fa icon={faLock} />
+			<div class="flex max-w-xs items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-left text-[14px] font-medium shadow-modal">
+				<Icon icon={faLock} class="text-muted-foreground" />
 				<span>{reason}</span>
 			</div>
 		</div>

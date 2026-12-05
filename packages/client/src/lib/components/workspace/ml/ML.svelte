@@ -16,8 +16,8 @@ const isLast = $derived(MLState.stepIndex >= steps.length - 1);
 const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 </script>
 
-<div class="absolute top-0 left-0 flex h-[var(--full-height)] w-screen flex-col bg-bg-tint text-on-bg">
-	<header class="bg-bg px-4 py-2">
+<div class="absolute top-0 left-0 flex h-[var(--full-height)] w-screen flex-col bg-background text-foreground">
+	<header class="border-b border-line bg-raised px-8 py-3">
 		<Stepper
 			current={MLState.stepIndex}
 			onselect={(index) => MLState.goTo(index)}
@@ -30,12 +30,12 @@ const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 		/>
 	</header>
 
-	<div class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] gap-4 p-4 text-sm max-[900px]:grid-cols-1 max-[900px]:overflow-auto">
-		<main class="min-h-0 overflow-auto rounded-2xl bg-bg p-5">
+	<div class="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)_320px] gap-6 px-8 py-6 max-[1000px]:flex max-[1000px]:flex-col max-[1000px]:overflow-auto">
+		<main class="min-h-0 overflow-auto rounded-3xl border border-line bg-raised p-8 max-[1000px]:shrink-0 max-[1000px]:overflow-visible">
 			<ComponentRenderer component={MLState.step} />
 		</main>
 
-		<aside class="flex min-h-0 flex-col gap-3 overflow-auto">
+		<aside class="flex min-h-0 flex-col gap-6 overflow-auto max-[1000px]:shrink-0 max-[1000px]:overflow-visible">
 			<GuidePanel
 				title={$_("ML_WHAT_TO_DO")}
 				items={guide.checklist.map((item) => ({ label: $_(item.key, { values: item.values }), done: item.done }))}
@@ -47,9 +47,9 @@ const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 		</aside>
 	</div>
 
-	<footer class="flex items-center justify-between gap-4 bg-bg px-4 py-2">
+	<footer class="flex items-center justify-between gap-6 border-t border-line bg-raised px-8 py-3">
 		<Button onclick={() => MLState.previous()} disabled={MLState.stepIndex === 0} mode="secondary" name={$_("PREVIOUS")} icon={faArrowLeft} />
-		<span class="text-center text-sm text-on-secondary-muted">
+		<span class="text-center text-[14px] text-muted-foreground">
 			{#if isLast}
 				{$_("ML_FINISH_HINT")}
 			{:else if nextLocked}

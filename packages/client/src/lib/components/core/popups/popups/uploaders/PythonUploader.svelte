@@ -3,9 +3,9 @@ import { faPlug } from "@fortawesome/free-solid-svg-icons";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
 import ProgressBar from "$components/app/ProgressBar.svelte";
-import { getRobotState } from "$components/core/popups/popups/uploaders/animationMapping";
-import StarlingRobot from "$components/core/popups/popups/uploaders/StarlingRobot.svelte";
-import * as Alert from "$lib/components/ui/alert/index.js";
+import UploadRobot, {
+	type UploadScene,
+} from "$components/core/popups/popups/uploaders/UploadRobot.svelte";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import type { PopupState } from "$state/popup.svelte.js";
@@ -69,7 +69,15 @@ onMount(async () => {
 	}
 });
 
-const robotState = $derived(getRobotState(!!error, done, currentState));
+const scene = $derived<UploadScene>(
+	error
+		? "error"
+		: done
+			? "done"
+			: currentState === "INSTALLING_LIBRARIES"
+				? "uploading"
+				: "connecting",
+);
 
 function close() {
 	popupState.close();
@@ -94,33 +102,48 @@ async function connectUSB() {
 }
 </script>
 
-<div class="flex w-[480px] max-w-full flex-col gap-6 p-8">
-	{#if USBRequestState.respond}
+{#if USBRequestState.respond}
+	<div class="flex w-[480px] max-w-full flex-col gap-6 p-8">
 		<div class="flex size-14 items-center justify-center rounded-2xl bg-surface-strong text-dominant"><Icon icon={faPlug} class="size-6" /></div>
 		<div class="flex flex-col gap-2">
 			<h2>{$_("RECONNECT")}</h2>
 			<p class="text-muted-foreground">{$_("RECONNECT_INFO")}</p>
 		</div>
 		<div class="flex justify-end"><Button onclick={connectUSB}>{$_("RECONNECT")}</Button></div>
-	{:else}
-		<div class="flex items-center gap-6">
-			<div class="flex size-28 shrink-0 items-center justify-center rounded-3xl bg-surface">
-				<StarlingRobot state={robotState} />
-			</div>
-			<div class="flex min-w-0 flex-col gap-2" role="status" aria-live="polite">
-				<h2 class={error ? "text-danger" : ""}>{$_(currentState)}</h2>
+	</div>
+{:else}
+	<div class="w-[480px] max-w-full">
+		<div class="stage" class:failed={!!error}>
+			<UploadRobot {scene} />
+		</div>
+		<div class="flex flex-col gap-6 px-8 pt-6 pb-8">
+			<div class="flex flex-col gap-3" role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"}>
+				<h2>{$_(currentState)}</h2>
 				{#if !(done || error)}<ProgressBar {progress} />{/if}
 			</div>
+			{#if error}
+				<pre class="max-h-48 overflow-auto rounded-xl border border-line bg-surface px-4 py-3 font-mono text-[12px] whitespace-pre-wrap">{error}</pre>
+			{/if}
+			{#if done || error}
+				<div class="flex justify-end"><Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button></div>
+			{/if}
 		</div>
-		{#if error}
-			<Alert.Root variant="destructive" role="alert">
-				<Alert.Description>
-					<pre class="max-h-48 overflow-auto font-mono text-[12px] whitespace-pre-wrap text-foreground">{error}</pre>
-				</Alert.Description>
-			</Alert.Root>
-		{/if}
-		{#if done || error}
-			<div class="flex justify-end"><Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button></div>
-		{/if}
-	{/if}
-</div>
+	</div>
+{/if}
+
+<style>
+	.stage {
+		padding: 32px 48px 16px;
+		background: color-mix(in srgb, var(--dominant) 7%, var(--raised));
+		border-bottom: 1px solid var(--line);
+		display: flex;
+		justify-content: center;
+	}
+	.stage.failed {
+		background: color-mix(in srgb, var(--danger) 7%, var(--raised));
+	}
+	/* On short screens the robot shrinks so the title and buttons stay in view. */
+	.stage :global(svg) {
+		max-height: max(120px, 30vh);
+	}
+</style>

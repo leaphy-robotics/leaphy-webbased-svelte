@@ -85,7 +85,10 @@ async function onselect(type: Robot) {
 	.robot-tile:focus-visible {
 		outline: none;
 	}
+	/* One solid object: border and shadow share a tone (tuned in the component lab). */
 	.tile {
+		--edge: var(--tile-edge);
+		--under: var(--tile-edge);
 		position: relative;
 		display: flex;
 		align-items: center;
@@ -94,35 +97,41 @@ async function onselect(type: Robot) {
 		aspect-ratio: 1;
 		border-radius: 20px;
 		background: var(--raised);
-		border: 2px solid transparent;
-		box-shadow: 0 2px 0 0 var(--line);
+		border: 2px solid var(--edge);
+		box-shadow: 0 var(--tile-depth) 0 0 var(--under);
 		transition:
 			transform 150ms ease-out,
 			border-color 150ms ease-out,
-			box-shadow 150ms ease-out;
+			box-shadow 150ms ease-out,
+			background-color 150ms ease-out;
 	}
 	.tile img {
-		max-width: 76%;
-		max-height: 76%;
+		max-width: 72%;
+		max-height: 72%;
 		object-fit: contain;
 	}
 	.robot-tile:hover .tile,
 	.robot-tile:focus-visible .tile {
-		border-color: var(--primary);
-		transform: translateY(-3px);
-		box-shadow: 0 5px 0 0 var(--dominant-press);
+		--edge: var(--primary);
+		--under: var(--dominant-press);
+		transform: translateY(calc(var(--tile-lift) * -1));
+		box-shadow: 0 calc(var(--tile-depth) + var(--tile-lift)) 0 0 var(--under);
 	}
 	.robot-tile:focus-visible .tile {
-		box-shadow:
-			0 5px 0 0 var(--dominant-press),
-			0 0 0 4px color-mix(in srgb, var(--ring) 30%, transparent);
+		outline: 3px solid var(--ring);
+		outline-offset: 3px;
 	}
 	.robot-tile:active .tile {
-		transform: translateY(0);
-		box-shadow: 0 0 0 0 var(--dominant-press);
+		--edge: var(--primary);
+		--under: var(--dominant-press);
+		background: color-mix(in srgb, var(--dominant) 6%, var(--raised));
+		transform: translateY(var(--tile-depth));
+		box-shadow: 0 0 0 0 var(--under);
+		transition-duration: 60ms;
 	}
 	.tile.connected {
-		border-color: var(--success);
+		--edge: var(--success);
+		--under: color-mix(in srgb, var(--success), black 40%);
 	}
 	.name {
 		font-size: 14px;
