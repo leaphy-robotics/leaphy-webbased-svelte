@@ -166,7 +166,7 @@ export default function getCodeGenerators(arduino: Arduino) {
 		const setup = addAccelerometer(arduino);
 		arduino.addDeclaration(
 			"Accelerometer",
-			`double readAccelerometer(int channel) {\n  ${setup}  lsm6ds3trc.readAcceleration(buffer_x, buffer_y, buffer_z);\n\n  switch(channel) {\n    case 0:\n      return (double) buffer_x;\n    case 1:\n      return (double) buffer_y;\n    case 2:\n      return (double) buffer_z;\n  }\n}`,
+			`double readAccelerometer(int channel) {\n  ${setup}  lsm6ds3trc.readAcceleration(buffer_x, buffer_y, buffer_z);\n\n  switch(channel) {\n    case 0:\n      return (double) buffer_x;\n    case 1:\n      return (double) buffer_y;\n    case 2:\n      return (double) buffer_z;\n  }\n  return 0;\n}`,
 			false,
 			2,
 		);
@@ -180,7 +180,7 @@ export default function getCodeGenerators(arduino: Arduino) {
 		const setup = addAccelerometer(arduino);
 		arduino.addDeclaration(
 			"Gyroscope",
-			`double readGyroscope(int channel) {\n  ${setup}  lsm6ds3trc.readGyroscope(buffer_x, buffer_y, buffer_z);\n\n  switch(channel) {\n    case 0:\n      return (double) buffer_x;\n    case 1:\n      return (double) buffer_y;\n    case 2:\n      return (double) buffer_z;\n  }\n}`,
+			`double readGyroscope(int channel) {\n  ${setup}  lsm6ds3trc.readGyroscope(buffer_x, buffer_y, buffer_z);\n\n  switch(channel) {\n    case 0:\n      return (double) buffer_x;\n    case 1:\n      return (double) buffer_y;\n    case 2:\n      return (double) buffer_z;\n  }\n  return 0;\n}`,
 			false,
 			2,
 		);
