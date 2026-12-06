@@ -52,6 +52,20 @@ interface TestBlock {
 }
 
 describe("compile tests", () => {
+	it("claims BLE controller RAM on ESP32", () => {
+		const workspace = new Blockly.Workspace();
+		const startBlock = workspace.newBlock("leaphy_start");
+		const bleSetup = workspace.newBlock("ble_setup");
+		startBlock
+			.getInput("STACK")
+			?.connection?.connect(bleSetup.previousConnection as Blockly.Connection);
+
+		const code = arduino.workspaceToCode(workspace);
+
+		expect(code).toContain("#if defined(ESP32)");
+		expect(code).toContain('extern "C" bool bleInUse(void) { return true; }');
+	});
+
 	const testBlocks = blocks.filter((b) => "test" in b) as TestBlock[];
 	const groups: Record<string, TestBlock[]> = {};
 	testBlocks.forEach((block) => {
