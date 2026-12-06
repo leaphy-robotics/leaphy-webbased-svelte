@@ -3,9 +3,41 @@ import Servo from "@leaphy-robotics/schemas/src/components/servo";
 import type { Block } from "blockly/core";
 import { MotorDirection } from "../../blocks/leaphy_original";
 import type { Arduino } from "../arduino";
-import { Dependencies } from "./dependencies";
+
+const ORIGINAL_MOTOR_CODE = `void setMotorSpeed(int pinDIR, int pinPWM, uint8_t direction, int speed)
+{
+    digitalWrite(pinDIR, direction);
+    analogWrite(pinPWM, speed);
+}
+
+void setMotorSpeed(int pinDIR, int pinPWM, int fpSpeed)
+{
+    setMotorSpeed(pinDIR, pinPWM, fpSpeed > 0 ? 1 : 0, abs(fpSpeed));
+}`;
+
+function getOriginalMotorPins(boardType: string) {
+	return boardType.includes("nano")
+		? {
+				left: { direction: 2, pwm: 3 },
+				right: { direction: 4, pwm: 11 },
+			}
+		: {
+				left: { direction: 12, pwm: 10 },
+				right: { direction: 13, pwm: 11 },
+			};
+}
 
 function getCodeGenerators(arduino: Arduino) {
+	function addOriginalMotorCode() {
+		const motorPins = getOriginalMotorPins(arduino.boardType);
+		arduino.addDeclaration("leaphy_original_motor_code", ORIGINAL_MOTOR_CODE);
+		for (const { direction, pwm } of [motorPins.left, motorPins.right]) {
+			for (const pin of [direction, pwm]) {
+				arduino.addSetup(`io_${pin}`, `pinMode(${pin}, OUTPUT);`);
+			}
+		}
+	}
+
 	function setupStarlingServos(block: Block) {
 		arduino.includeServoHeader();
 		arduino.addDeclaration("servo_left", "Servo servo_left;");
@@ -93,55 +125,58 @@ function getCodeGenerators(arduino: Arduino) {
 		const dropdown_Type = block.getFieldValue("MOTOR_TYPE");
 		let speed =
 			arduino.valueToCode(block, "MOTOR_SPEED", arduino.ORDER_ATOMIC) || "100";
+		const motorPins = getOriginalMotorPins(arduino.boardType);
+		const pins = dropdown_Type === "9" ? motorPins.left : motorPins.right;
 
-		arduino.addDependency(Dependencies.LEAPHY_EXTENSIONS);
-		arduino.addInclude(
-			"include_leaphy_original",
-			'#include "Leaphyoriginal1.h"',
-		);
-		// Set different motor pins for nano robots
+		addOriginalMotorCode();
 		if (arduino.boardType.includes("nano")) {
 			if (Number.parseInt(speed) > 0) {
 				// Map the speed to a range of 100 - 255 to compensate for low PWM signal voltage
 				speed = `map(${speed}, 0, 255, 100, 255)`;
 			}
-			arduino.addSetup("set_motor_pins", "setMotorPins(3, 2, 11, 4);", true);
 		}
 
-		return `setMotor(${dropdown_Type}, ${speed});\n`;
+		return `setMotorSpeed(${pins.direction}, ${pins.pwm}, ${speed});\n`;
 	};
 
 	arduino.forBlock.leaphy_click_set_motor =
 		arduino.forBlock.leaphy_original_set_motor;
 
 	arduino.forBlock.leaphy_original_move_motors = (block) => {
-		let direction = block.getFieldValue("MOTOR_DIRECTION") as MotorDirection;
+		const direction = block.getFieldValue("MOTOR_DIRECTION") as MotorDirection;
 		let speed =
 			arduino.valueToCode(block, "MOTOR_SPEED", arduino.ORDER_ATOMIC) || "100";
+		const motorPins = getOriginalMotorPins(arduino.boardType);
 
-		arduino.addDependency(Dependencies.LEAPHY_EXTENSIONS);
-		arduino.addInclude(
-			"include_leaphy_original",
-			'#include "Leaphyoriginal1.h"',
-		);
+		addOriginalMotorCode();
 
-		// Set different motor pins for nano robots
+		const motorDirections: Record<MotorDirection, [number, number]> =
+			arduino.boardType.includes("nano")
+				? {
+						[MotorDirection.FORWARD]: [0, 0],
+						[MotorDirection.BACKWARD]: [1, 1],
+						[MotorDirection.LEFT]: [1, 0],
+						[MotorDirection.RIGHT]: [0, 1],
+					}
+				: {
+						[MotorDirection.FORWARD]: [1, 1],
+						[MotorDirection.BACKWARD]: [0, 0],
+						[MotorDirection.LEFT]: [0, 1],
+						[MotorDirection.RIGHT]: [1, 0],
+					};
+		const [leftDirection, rightDirection] = motorDirections[direction];
+
 		if (arduino.boardType.includes("nano")) {
 			// Map the speed to a range of 100 - 255 to compensate for low PWM signal voltage
 			if (Number.parseInt(speed) > 0) {
 				speed = `map(${speed}, 0, 255, 100, 255)`;
 			}
-			const directionMap: Record<MotorDirection, string> = {
-				[MotorDirection.FORWARD]: "2",
-				[MotorDirection.BACKWARD]: "1",
-				[MotorDirection.LEFT]: "4",
-				[MotorDirection.RIGHT]: "3",
-			};
-			direction = directionMap[direction] as MotorDirection;
-			arduino.addSetup("set_motor_pins", "setMotorPins(3, 2, 11, 4);", true);
 		}
 
-		return `moveMotors(${direction}, ${speed});\n`;
+		return (
+			`setMotorSpeed(${motorPins.left.direction}, ${motorPins.left.pwm}, ${leftDirection}, ${speed});\n` +
+			`setMotorSpeed(${motorPins.right.direction}, ${motorPins.right.pwm}, ${rightDirection}, ${speed});\n`
+		);
 	};
 
 	arduino.forBlock.leaphy_original_buzz = (block) => {
