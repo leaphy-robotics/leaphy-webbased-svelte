@@ -39,10 +39,22 @@ export function decodeUUIDToString(uuid: string) {
 		.replace(/\0+$/, "");
 }
 
+export function addArduinoBLESupport(arduino: Arduino) {
+	arduino.addDependency(Dependencies.ARDUINO_BLE);
+	arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+	arduino.addDefinition(
+		"ble_in_use",
+		"#if defined(ESP32)\n" +
+			"// Core 3.x frees BLE controller RAM at boot unless something claims it.\n" +
+			"// ArduinoBLE doesn't, so claim it here. Harmless on core 2.x.\n" +
+			'extern "C" bool bleInUse(void) { return true; }\n' +
+			"#endif",
+	);
+}
+
 function getCodeGenerators(arduino: Arduino) {
 	arduino.forBlock.ble_setup = (block) => {
-		arduino.addDependency(Dependencies.ARDUINO_BLE);
-		arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+		addArduinoBLESupport(arduino);
 
 		const keys = Array.from(
 			new Set(
@@ -78,15 +90,13 @@ function getCodeGenerators(arduino: Arduino) {
 	};
 
 	arduino.forBlock.ble_update = () => {
-		arduino.addDependency(Dependencies.ARDUINO_BLE);
-		arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+		addArduinoBLESupport(arduino);
 
 		return "BLE.poll();\n";
 	};
 
 	arduino.forBlock.ble_is_pressed = (block) => {
-		arduino.addDependency(Dependencies.ARDUINO_BLE);
-		arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+		addArduinoBLESupport(arduino);
 
 		const key = block.getFieldValue("KEY");
 		return [`(${key}Characteristic.value() == 1)`, arduino.ORDER_ATOMIC];

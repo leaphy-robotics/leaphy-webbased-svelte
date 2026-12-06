@@ -1,5 +1,6 @@
 import { type Class, ml } from "../../categories/ml";
 import type { Arduino } from "../arduino";
+import { addArduinoBLESupport } from "./bluetooth";
 import { Dependencies } from "./dependencies";
 
 function getClassName(classData: Class) {
@@ -11,8 +12,7 @@ const MAX_PACKET_SIZE = 128;
 function getCodeGenerators(arduino: Arduino) {
 	// Dual-mode operation: configures BLE communication for data collection phase
 	function addBluetoothDetails() {
-		arduino.addDependency(Dependencies.ARDUINO_BLE);
-		arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+		addArduinoBLESupport(arduino);
 
 		const inputSize = ml.sensors
 			.getItems()
