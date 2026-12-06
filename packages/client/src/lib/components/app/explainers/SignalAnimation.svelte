@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * What a pin reads. Digital: a button puts electricity on the wire or takes it
+ * What a pin reads. Digital: a button puts voltage on the wire or takes it
  * off, and the pin says 1 or 0. Analog: a dial lets more or less through, and
  * the pin says how much, from 0 to 1023.
  */
@@ -29,7 +29,7 @@ const loop = new Loop({
 });
 const part = $derived(partAt(loop.t, PARTS));
 
-/** How much electricity is on the wire, from 0 to 1 */
+/** How much voltage is on the wire, from 0 to 1 */
 const level = $derived(
 	digital
 		? [0, 1, 0][part.index]
@@ -47,7 +47,7 @@ $effect(() => {
 </script>
 
 <svg viewBox="0 0 352 140" role="img" aria-label={label} class="sensor-art block w-full">
-	<!-- The wire to the pin, coloured in when there is electricity on it -->
+	<!-- The wire to the pin, coloured in when there is voltage on it -->
 	<line x1="92" y1={WIRE} x2="250" y2={WIRE} class="bead-outline" />
 	<line x1="92" y1={WIRE} x2="250" y2={WIRE} class="bead" stroke="#fff" />
 	<line x1="92" y1={WIRE} x2="250" y2={WIRE} class="bead dominant" opacity={level} />
