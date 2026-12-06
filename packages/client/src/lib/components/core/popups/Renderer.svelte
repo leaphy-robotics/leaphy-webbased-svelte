@@ -20,7 +20,9 @@ onMount(async () => {
 	{/each}
 
 	{#if AIState.visible}
-		<Explanation />
+		{#key AIState.block}
+			<Explanation />
+		{/key}
 	{/if}
 
 	{#if ColorPickerState.visible}

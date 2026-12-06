@@ -1,11 +1,13 @@
 <script lang="ts">
-import { autoPlacement, computePosition, size } from "@floating-ui/dom";
+import { computePosition, flip, shift, size } from "@floating-ui/dom";
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { layoutComponents } from "@leaphy-robotics/schemas";
 import { type Block, Events } from "blockly";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
 import SvelteMarkdown from "svelte-markdown";
+import SensorExplainer from "$components/app/sensors/SensorExplainer.svelte";
+import { findExplainer } from "$domain/blockly/explainers";
 import AIState from "$state/ai.svelte";
 import BlocklyState from "$state/blockly.svelte";
 import type { PopupState } from "$state/popup.svelte";
@@ -17,6 +19,14 @@ function click(event: MouseEvent) {
 	if (element.contains(event.target as HTMLElement)) return;
 	AIState.visible = false;
 }
+
+function keydown(event: KeyboardEvent) {
+	if (event.key === "Escape") AIState.visible = false;
+}
+
+// svelte-ignore state_referenced_locally
+const explainer = findExplainer(AIState.block);
+const sensorOnly = $derived(AIState.mode === "sensor" && !!explainer);
 
 let circuitCanvas = $state<HTMLCanvasElement>();
 let showCircuit = $state(false);
@@ -32,8 +42,15 @@ async function calculatePosition() {
 		placement: "right-start",
 		strategy: "fixed",
 		middleware: [
-			autoPlacement(),
+			// Beside the block, on whichever side has room (below it when neither
+			// does), and clear of the header.
+			flip({
+				padding: 16,
+				fallbackPlacements: ["left-start", "bottom-start", "top-start"],
+			}),
+			shift({ padding: { top: 76, right: 16, bottom: 16, left: 16 } }),
 			size({
+				padding: { top: 76, right: 16, bottom: 16, left: 16 },
 				apply({ availableWidth, availableHeight, elements }) {
 					Object.assign(elements.floating.style, {
 						maxWidth: `${Math.max(0, availableWidth)}px`,
@@ -48,6 +65,7 @@ async function calculatePosition() {
 $effect(() => {
 	track(AIState.loading);
 	track(AIState.content);
+	track(AIState.mode);
 
 	calculatePosition();
 });
@@ -67,17 +85,26 @@ onMount(async () => {
 </script>
 
 <svelte:body onclick={click} />
+<svelte:window onkeydown={keydown} />
 <div
 	bind:this={element}
 	class="fixed overflow-y-auto border border-line shadow-modal w-[400px] p-6 rounded-3xl bg-raised text-foreground"
 	style:top={`${position?.y}px`}
 	style:left={`${position?.x}px`}
 >
-	<h2 class="mt-0">{$_("EXPLANATION")}</h2>
+	<h2 class="mt-0 mb-4 text-lead">{$_(sensorOnly ? explainer.title : "EXPLANATION")}</h2>
 
-	<canvas bind:this={circuitCanvas} class="w-full {showCircuit ? 'block' : 'hidden'}"></canvas>
+	{#if explainer}
+		<div class={sensorOnly ? "" : "mb-4"}>
+			<SensorExplainer {explainer} compact={!sensorOnly} />
+		</div>
+	{/if}
 
-	{#if AIState.loading}
+	<canvas bind:this={circuitCanvas} class="w-full {showCircuit && !sensorOnly ? 'block' : 'hidden'}"></canvas>
+
+	{#if sensorOnly}
+		<!-- The animation and its steps are the whole explanation -->
+	{:else if AIState.loading}
 		<div class="flex flex-col gap-1.5 my-4">
 			{#each [0,1,2,3] as _}
 				<div class="h-3.5 w-full rounded" style="background: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.5) 50%, rgba(255,255,255,0) 60%) #a5a5a550; background-size: 200% 100%; animation: 1s loading ease-in-out infinite;"></div>

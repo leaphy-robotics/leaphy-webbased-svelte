@@ -16,6 +16,7 @@ import Prompt from "$components/core/popups/popups/Prompt.svelte";
 import TeachableMachine from "$components/core/popups/popups/teachable-machine/TeachableMachine.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
+import { explainSensorOption } from "$domain/blockly/explainers";
 import { explainBlockOption, PseudoSerializer } from "$domain/blockly/pseudo";
 import { inFilter, type RobotDevice } from "$domain/robots";
 import { RobotType } from "$domain/robots.types";
@@ -459,5 +460,6 @@ export function setupWorkspace(
 }
 
 ContextMenuRegistry.registry.register(explainBlockOption);
+ContextMenuRegistry.registry.register(explainSensorOption);
 
 export { getAllBlocks } from "$domain/blockly/category-ui/search";
