@@ -3,6 +3,8 @@ import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
 import Button from "$components/app/Button.svelte";
 import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
+import MLAnimation from "$components/app/explainers/MLAnimation.svelte";
+import SensorExplainer from "$components/app/explainers/SensorExplainer.svelte";
 import GuidePanel from "$components/app/GuidePanel.svelte";
 import Stepper from "$components/app/Stepper.svelte";
 import RobotStatus from "$components/workspace/ml/RobotStatus.svelte";
@@ -40,7 +42,16 @@ const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 				title={$_("ML_WHAT_TO_DO")}
 				items={guide.checklist.map((item) => ({ label: $_(item.key, { values: item.values }), done: item.done }))}
 				tip={{ title: $_(guide.tip.title), text: $_(guide.tip.text) }}
-			/>
+			>
+				{#snippet art()}
+					{#key guide.art}
+						<SensorExplainer
+							compact
+							explainer={{ title: guide.tip.title, component: MLAnimation, props: { kind: guide.art }, steps: [] }}
+						/>
+					{/key}
+				{/snippet}
+			</GuidePanel>
 			{#if MLState.connected}
 				<RobotStatus />
 			{/if}

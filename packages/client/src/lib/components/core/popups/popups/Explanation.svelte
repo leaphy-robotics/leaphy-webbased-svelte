@@ -6,7 +6,7 @@ import { type Block, Events } from "blockly";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
 import SvelteMarkdown from "svelte-markdown";
-import SensorExplainer from "$components/app/sensors/SensorExplainer.svelte";
+import SensorExplainer from "$components/app/explainers/SensorExplainer.svelte";
 import { findExplainer } from "$domain/blockly/explainers";
 import AIState from "$state/ai.svelte";
 import BlocklyState from "$state/blockly.svelte";

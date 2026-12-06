@@ -61,3 +61,10 @@ export function partAt(t: number, parts: number[]) {
 }
 
 export const sum = (parts: number[]) => parts.reduce((a, b) => a + b, 0);
+
+export const lerp = (from: number, to: number, k: number) =>
+	from + (to - from) * k;
+
+/** Drawn at 0,0: a tick for yes and a cross for no. */
+export const TICK = "M-6 0 l4 5 l8 -10";
+export const CROSS = "M-5 -5 l10 10 M5 -5 l-10 10";

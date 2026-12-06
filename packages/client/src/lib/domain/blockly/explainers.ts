@@ -2,17 +2,24 @@ import { type Block, type BlockSvg, ContextMenuRegistry } from "blockly";
 import type { Component } from "svelte";
 import { get } from "svelte/store";
 import { _ } from "svelte-i18n";
-import ClimateAnimation from "$components/app/sensors/ClimateAnimation.svelte";
-import ColorAnimation from "$components/app/sensors/ColorAnimation.svelte";
-import DistanceAnimation from "$components/app/sensors/DistanceAnimation.svelte";
-import GasAnimation from "$components/app/sensors/GasAnimation.svelte";
-import GestureAnimation from "$components/app/sensors/GestureAnimation.svelte";
-import I2CAnimation from "$components/app/sensors/I2CAnimation.svelte";
-import LineAnimation from "$components/app/sensors/LineAnimation.svelte";
-import MotionAnimation from "$components/app/sensors/MotionAnimation.svelte";
-import PressureAnimation from "$components/app/sensors/PressureAnimation.svelte";
-import PwmAnimation from "$components/app/sensors/PwmAnimation.svelte";
-import SignalAnimation from "$components/app/sensors/SignalAnimation.svelte";
+import BluetoothAnimation from "$components/app/explainers/BluetoothAnimation.svelte";
+import ClimateAnimation from "$components/app/explainers/ClimateAnimation.svelte";
+import ColorAnimation from "$components/app/explainers/ColorAnimation.svelte";
+import DistanceAnimation from "$components/app/explainers/DistanceAnimation.svelte";
+import GasAnimation from "$components/app/explainers/GasAnimation.svelte";
+import GestureAnimation from "$components/app/explainers/GestureAnimation.svelte";
+import I2CAnimation from "$components/app/explainers/I2CAnimation.svelte";
+import IfAnimation from "$components/app/explainers/IfAnimation.svelte";
+import LineAnimation from "$components/app/explainers/LineAnimation.svelte";
+import ListAnimation from "$components/app/explainers/ListAnimation.svelte";
+import LoopAnimation from "$components/app/explainers/LoopAnimation.svelte";
+import MeshAnimation from "$components/app/explainers/MeshAnimation.svelte";
+import MotionAnimation from "$components/app/explainers/MotionAnimation.svelte";
+import PressureAnimation from "$components/app/explainers/PressureAnimation.svelte";
+import PwmAnimation from "$components/app/explainers/PwmAnimation.svelte";
+import SignalAnimation from "$components/app/explainers/SignalAnimation.svelte";
+import VariableAnimation from "$components/app/explainers/VariableAnimation.svelte";
+import WaitAnimation from "$components/app/explainers/WaitAnimation.svelte";
 import AIState from "$state/ai.svelte";
 
 /** An animated explanation of how a sensor gets its reading. */
@@ -25,7 +32,21 @@ export interface Explainer {
 	steps: string[];
 }
 
-const steps = (name: string) => [1, 2, 3].map((n) => `SENSOR_${name}_${n}`);
+const steps = (name: string, prefix = "SENSOR") =>
+	[1, 2, 3].map((n) => `${prefix}_${name}_${n}`);
+
+/** An explanation of a programming idea, such as a loop or a variable. */
+function concept(
+	name: string,
+	component: Explainer["component"],
+	props: Record<string, unknown> = {},
+	texts: string[] = steps(name, "CONCEPT"),
+): Explainer {
+	return { title: `CONCEPT_${name}_TITLE`, component, props, steps: texts };
+}
+/** The name on a block's variable, list or signal field, as the student wrote it. */
+const nameOf = (block: Block, field: string) =>
+	block.getField(field)?.getText() || undefined;
 
 /** A block's explanation, or a function for blocks whose fields decide what they read. */
 type Entry = Explainer | ((block: Block) => Explainer | undefined);
@@ -36,8 +57,8 @@ const line: Explainer = {
 	steps: steps("LINE"),
 };
 
-/** Explanations by block type. To add a sensor, draw its animation and list it here. */
-export const explainers: Record<string, Entry> = {
+/** Sensors and pins, by block type. To add one, draw its animation and list it here. */
+const sensors: Record<string, Entry> = {
 	leaphy_sonar_read: {
 		title: "SENSOR_SONAR_TITLE",
 		component: DistanceAnimation,
@@ -125,19 +146,105 @@ export const explainers: Record<string, Entry> = {
 	}),
 };
 
+/** Programming ideas and ways of talking to other devices, by block type. */
+const concepts: Record<string, Entry> = {
+	controls_repeat_ext: concept("LOOP_TIMES", LoopAnimation, { kind: "times" }),
+	controls_repeat_forever: concept("LOOP_FOREVER", LoopAnimation, {
+		kind: "forever",
+	}),
+	controls_whileUntil: (block) =>
+		block.getFieldValue("MODE") === "UNTIL"
+			? concept("LOOP_UNTIL", LoopAnimation, { kind: "until" })
+			: concept("LOOP_WHILE", LoopAnimation, { kind: "while" }),
+	controls_for: (block) =>
+		concept("LOOP_COUNT", LoopAnimation, {
+			kind: "count",
+			name: nameOf(block, "VAR"),
+		}),
+	controls_if: (block) => {
+		const hasElse = !!block.getInput("ELSE");
+		return concept("IF", IfAnimation, { hasElse }, [
+			"CONCEPT_IF_1",
+			"CONCEPT_IF_2",
+			hasElse ? "CONCEPT_IF_ELSE_3" : "CONCEPT_IF_3",
+		]);
+	},
+	time_delay: concept("WAIT", WaitAnimation),
+
+	...Object.fromEntries(
+		[
+			["variables_set", "SET"],
+			["math_change", "CHANGE"],
+			["variables_get", "GET"],
+		].map(([type, name]) => [
+			type,
+			(block: Block) =>
+				concept(
+					`VAR_${name}`,
+					VariableAnimation,
+					{ kind: name.toLowerCase(), name: nameOf(block, "VAR") },
+					["CONCEPT_VAR_1", `CONCEPT_VAR_${name}_2`, `CONCEPT_VAR_${name}_3`],
+				),
+		]),
+	),
+	...Object.fromEntries(
+		["ADD", "INSERT", "DELETE", "REPLACE", "GET"].map((name) => [
+			`lists_${name.toLowerCase()}`,
+			(block: Block) =>
+				concept(
+					`LIST_${name}`,
+					ListAnimation,
+					{ kind: name.toLowerCase(), name: nameOf(block, "LIST") },
+					[
+						"CONCEPT_LIST_1",
+						`CONCEPT_LIST_${name}_2`,
+						`CONCEPT_LIST_${name}_3`,
+					],
+				),
+		]),
+	),
+
+	mesh_setup: concept("MESH_SETUP", MeshAnimation, { kind: "setup" }),
+	mesh_update: concept("MESH_UPDATE", MeshAnimation, { kind: "update" }),
+	mesh_broadcast_signal: concept("MESH_BROADCAST", MeshAnimation, {
+		kind: "broadcast",
+	}),
+	mesh_call_signal: concept("MESH_SEND", MeshAnimation, { kind: "send" }),
+	mesh_on_signal: concept("MESH_RECEIVE", MeshAnimation, { kind: "receive" }),
+
+	ble_setup: (block) =>
+		concept("BLE_SETUP", BluetoothAnimation, {
+			kind: "setup",
+			name: block.getFieldValue("NAME") || undefined,
+		}),
+	ble_update: concept("BLE_UPDATE", BluetoothAnimation, { kind: "update" }),
+	ble_is_pressed: (block) =>
+		concept("BLE_PRESSED", BluetoothAnimation, {
+			kind: "pressed",
+			key: nameOf(block, "KEY"),
+		}),
+};
+
+export const explainers: Record<string, Entry> = { ...sensors, ...concepts };
+
 /** The explanation of this very block, if it has one. */
 function explainerOf(block: Block): Explainer | undefined {
 	const entry = explainers[block.type];
 	return typeof entry === "function" ? entry(block) : entry;
 }
 
-/** The explanation for a block, or for the first sensor plugged into it. */
+/**
+ * The explanation for a block, or for the first sensor plugged into it. Only
+ * sensors count there: a number block isn't about the variable it happens to use.
+ */
 export function findExplainer(block: BlockSvg): Explainer | undefined {
 	const after = new Set(block.getNextBlock()?.getDescendants(false));
 	for (const child of block.getDescendants(true)) {
 		if (after.has(child)) continue;
 		// An I2C channel block around a sensor explains the sensor, not the switch.
 		if (child !== block && child.type === "i2c_use_channel") continue;
+
+		if (child !== block && !(child.type in sensors)) continue;
 
 		const explainer = explainerOf(child);
 		if (explainer) return explainer;
