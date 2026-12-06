@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { Snippet } from "svelte";
-import Fa from "svelte-fa";
+import { Icon } from "$lib/components/ui/icon/index.js";
 
 interface Props {
 	children: Snippet;
@@ -11,12 +11,12 @@ interface Props {
 let { children, title, icon }: Props = $props();
 </script>
 
-<div class="flex flex-col gap-2.5 p-2.5 bg-bg rounded-xl border border-secondary">
+<section class="flex flex-col gap-3 rounded-xl border border-line bg-raised p-4">
 	{#if title}
-		<div class="flex items-center gap-2.5 text-xl font-bold">
-			<Fa {icon} />
+		<h3 class="flex items-center gap-2 text-[18px]">
+			{#if icon}<Icon {icon} class="size-4 text-dominant" />{/if}
 			{title}
-		</div>
+		</h3>
 	{/if}
 	{@render children()}
-</div>
+</section>

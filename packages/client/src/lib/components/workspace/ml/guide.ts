@@ -11,6 +11,8 @@ export interface StepGuide {
 	lockedReason: string;
 	checklist: GuideItem[];
 	tip: { title: string; text: string };
+	/** Which animation of MLAnimation draws this step's analogy */
+	art: "prepare" | "collect" | "train" | "result";
 }
 
 // Describes what the user should do in every step of the ML flow, and the analogy that explains why
@@ -24,6 +26,7 @@ export function getGuides(): StepGuide[] {
 				{ key: "ML_TODO_UPLOAD_COLLECTOR", done: MLState.collectorUploaded },
 			],
 			tip: { title: "ML_TIP_PREPARE_TITLE", text: "ML_TIP_PREPARE_TEXT" },
+			art: "prepare",
 		},
 		{
 			title: "ML_STEP_COLLECT",
@@ -45,6 +48,7 @@ export function getGuides(): StepGuide[] {
 				},
 			],
 			tip: { title: "ML_TIP_COLLECT_TITLE", text: "ML_TIP_COLLECT_TEXT" },
+			art: "collect",
 		},
 		{
 			title: "ML_STEP_TRAIN",
@@ -57,6 +61,7 @@ export function getGuides(): StepGuide[] {
 				{ key: "ML_TODO_TRAIN", done: MLState.isTrained },
 			],
 			tip: { title: "ML_TIP_TRAIN_TITLE", text: "ML_TIP_TRAIN_TEXT" },
+			art: "train",
 		},
 		{
 			title: "ML_STEP_RESULT",
@@ -70,6 +75,7 @@ export function getGuides(): StepGuide[] {
 				{ key: "ML_TODO_USE_BLOCKS", done: false },
 			],
 			tip: { title: "ML_TIP_RESULT_TITLE", text: "ML_TIP_RESULT_TEXT" },
+			art: "result",
 		},
 	];
 }

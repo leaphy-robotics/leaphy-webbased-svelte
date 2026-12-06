@@ -9,9 +9,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
-import Popup from "$components/core/popups/Popup.svelte";
 import Debugger from "$components/core/popups/popups/debugger/Debugger.svelte";
-import Button from "$components/ui/Button.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import Windowed from "../../Windowed.svelte";
 import Solver from "../solver/Solver.svelte";
@@ -48,23 +48,23 @@ function openDebugger() {
 </script>
 
 <Windowed title={$_("HELP_TOOLS")}>
-	<div class="grid grid-cols-[1fr_400px] gap-2.5 p-2.5 bg-bg-tint w-[80vw] max-w-[1000px]">
+	<div class="grid grid-cols-[1fr_400px] gap-4 bg-surface p-4 w-[80vw] max-w-[1000px]">
 		<Container title={$_("CIRCUIT")} icon={faProjectDiagram}>
 			<Circuit />
 		</Container>
-		<div class="grid grid-rows-[auto_1fr] gap-2.5">
+		<div class="grid grid-rows-[auto_1fr] gap-4">
 			<Container title={$_("SOLVER")} icon={faRobot}>
-				<div class="text-sm">{$_("SOLVER_DESCRIPTION")}</div>
-				<Button icon={faMessage} mode="primary" name={$_("ASK")} onclick={openSolver} />
+				<p class="text-[13px] text-muted-foreground">{$_("SOLVER_DESCRIPTION")}</p>
+				<Button class="self-start" onclick={openSolver}><Icon icon={faMessage} />{$_("ASK")}</Button>
 			</Container>
 			<Container title={$_("DEBUGGER")} icon={faBug}>
-				<div class="text-sm">{$_("DEBUGGER_DESCRIPTION")}</div>
-				<Button icon={faRobot} mode="primary" name={$_("DEBUG")} onclick={openDebugger} />
+				<p class="text-[13px] text-muted-foreground">{$_("DEBUGGER_DESCRIPTION")}</p>
+				<Button variant="outline" class="self-start" onclick={openDebugger}><Icon icon={faBug} />{$_("DEBUG")}</Button>
 			</Container>
 			<Container title={$_("TUTORIALS")} icon={faBook}>
-				<div class="text-sm">{$_("TUTORIALS_DESCRIPTION")}</div>
+				<p class="text-[13px] text-muted-foreground">{$_("TUTORIALS_DESCRIPTION")}</p>
 				<Videos />
-				<Button icon={faList} mode="primary" name={$_("SEE_ALL")} onclick={openTutorials} />
+				<Button variant="outline" class="self-start" onclick={openTutorials}><Icon icon={faList} />{$_("SEE_ALL")}</Button>
 			</Container>
 		</div>
 	</div>

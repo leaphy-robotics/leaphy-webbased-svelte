@@ -14,14 +14,16 @@ async function testCategories(
 }
 
 async function installExtension(page: Page, name: string) {
-	await page.locator(".blocklyToolboxCategoryGroup button").click();
+	await page
+		.locator(".blocklyToolboxCategoryGroup")
+		.getByRole("button", { name: "Add extension", exact: true })
+		.click();
 	await page.getByRole("button", { name: "Arduino Nano", exact: true }).click();
 
-	const extension = page
-		.locator("div[aria-label='extension']")
-		.filter({ hasText: name })
-		.first();
-	await extension.getByText("Add Extension").click();
+	await page
+		.getByRole("article", { name, exact: true })
+		.getByRole("button", { name: "Add extension" })
+		.click();
 }
 
 test("Categories - Leaphy Flitz", async ({ page }) => {

@@ -19,19 +19,19 @@ function motorState(left: number, right: number) {
 </script>
 
 {#if SerialState.log.debugger.debuggers?.length}
-	<div class="grid grid-cols-2 gap-2.5 p-2.5 content-center h-full w-full">
+	<div class="grid grid-cols-2 gap-3 p-3 content-center h-full w-full">
 		{#each SerialState.log.debugger.debuggers as sensor}
-			<div class="flex flex-col bg-bg-tint rounded-xl p-2 gap-2 w-full">
-				<div class="flex justify-between items-center font-bold text-base">
+			<div class="flex w-full flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+				<div class="flex justify-between items-center text-[15px] font-semibold">
 					<div>{sensor.type.name}</div>
 					<div class="pulse" style:opacity={`${Math.max(sensor.lastSignal - date + 1000, 0)}%`}></div>
 				</div>
-				<div class="flex-1 flex gap-1.5 items-center">
+				<div class="flex flex-1 items-center gap-2">
 					{#if sensor.type.type === "basic"}
 						<div class="text-base font-mono">{sensor.values[0].toFixed(2)} {sensor.type.unit}</div>
 					{/if}
 					{#if sensor.type.type === "rgb"}
-						<div class="rgb w-4 h-4 rounded-full scale-150 mr-1.5" style:--color={`rgb(${sensor.values.join(', ')})`}></div>
+						<div class="rgb w-4 h-4 rounded-full scale-150 mr-2" style:--color={`rgb(${sensor.values.join(', ')})`}></div>
 						<div class="text-base font-mono">{sensor.values.join(', ')}</div>
 					{/if}
 					{#if sensor.type.type === "servo"}
@@ -41,10 +41,10 @@ function motorState(left: number, right: number) {
 						<div class="text-base font-mono">{sensor.values[0]}°</div>
 					{/if}
 					{#if sensor.type.type === "motors"}
-						<div class="flex gap-1 text-sm">
-							<div class="bg-secondary p-1 rounded-lg">L: {sensor.values[0]}%</div>
-							<div class="bg-secondary p-1 rounded-lg">R: {sensor.values[1] * -1}%</div>
-							<div class="bg-secondary p-1 rounded-lg">{motorState(sensor.values[0], sensor.values[1]*-1)}</div>
+						<div class="flex flex-wrap gap-1 text-[13px]">
+							<div class="rounded-lg bg-surface-strong px-2 py-1">L: {sensor.values[0]}%</div>
+							<div class="rounded-lg bg-surface-strong px-2 py-1">R: {sensor.values[1] * -1}%</div>
+							<div class="rounded-lg bg-surface-strong px-2 py-1">{motorState(sensor.values[0], sensor.values[1]*-1)}</div>
 						</div>
 					{/if}
 				</div>
@@ -61,9 +61,9 @@ function motorState(left: number, right: number) {
 	}
 
 	.pulse {
-		background: radial-gradient(circle, dodgerblue 8%, rgba(0, 0, 0, 0) 100%);
-		width: 15px;
-		height: 15px;
+		background: radial-gradient(circle, var(--info) 8%, transparent 100%);
+		width: 16px;
+		height: 16px;
 		border-radius: 100%;
 		animation: pulse 2s infinite;
 		transition: .3s ease;
@@ -71,7 +71,7 @@ function motorState(left: number, right: number) {
 
 	.rgb {
 		--color: black;
-		background: radial-gradient(circle, var(--color) 8%, rgba(0, 0, 0, 0) 100%);
+		background: radial-gradient(circle, var(--color) 8%, transparent 100%);
 		transition: --color .3s ease;
 	}
 
@@ -88,7 +88,7 @@ function motorState(left: number, right: number) {
 		content: '';
 		position: absolute;
 		inset: 0;
-		border: 3px solid #ddd;
+		border: 3px solid var(--line);
 		border-radius: 50%;
 	}
 
@@ -97,7 +97,7 @@ function motorState(left: number, right: number) {
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
-		background: conic-gradient(var(--accent) 0deg, var(--accent) var(--angle), transparent var(--angle));
+		background: conic-gradient(var(--brand-accent) 0deg, var(--brand-accent) var(--angle), transparent var(--angle));
 		mask: radial-gradient(circle, transparent calc(var(--size) / 2 - 4px), black calc(var(--size) / 2 - 4px));
 		transition: background 0.3s ease-out;
 	}
@@ -108,7 +108,7 @@ function motorState(left: number, right: number) {
 		left: 50%;
 		width: 50%;
 		height: 4px;
-		background: #333;
+		background: var(--foreground);
 		transform-origin: left center;
 		transform: translateY(-50%) rotate(calc(var(--angle) - 90deg));
 		border-radius: 0 5px 5px 0;
@@ -124,7 +124,7 @@ function motorState(left: number, right: number) {
 		transform: translate(-50%, -50%);
 		width: 8px;
 		height: 8px;
-		background: #333;
+		background: var(--foreground);
 		border-radius: 50%;
 	}
 

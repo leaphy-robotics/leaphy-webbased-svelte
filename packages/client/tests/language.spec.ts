@@ -5,7 +5,7 @@ test.beforeEach(goToHomePage);
 
 test("Language", async ({ page }) => {
 	await page.getByRole("button", { name: "Leaphy MicroPython" }).click();
-	await page.getByRole("button", { name: "More..." }).click();
+	await page.getByRole("button", { name: "More" }).click();
 	await page.getByText("Language").click();
 	await page.getByText("Nederlands").click();
 	await page.getByRole("button", { name: "Mijn projecten" }).click();
@@ -18,7 +18,7 @@ test("Language", async ({ page }) => {
 	await expect(page.getByText("Lees luchtdruk")).toBeVisible();
 	await page.locator("#l_numbers").click();
 	await expect(page.getByText("willekeurig getal van")).toBeVisible();
-	await expect(page.getByText("niet")).toBeVisible();
+	await expect(page.getByText("niet", { exact: true })).toBeVisible();
 	await page.getByText("even", { exact: true }).click();
 	await page.getByText("priemgetal").click();
 	await page.getByRole("button", { name: "Opslaan" }).click();
@@ -30,5 +30,6 @@ test("Language", async ({ page }) => {
 		"navigator.serial.requestPort = function() { throw new TypeError('Connection failed') }",
 	);
 	await page.getByRole("button", { name: "Upload naar robot" }).click();
-	await page.getByRole("button", { name: "Ga terug naar code scherm" }).click();
+	// No port is chosen, so the upload fails and the dialog offers to close
+	await page.getByRole("button", { name: "Sluiten", exact: true }).click();
 });

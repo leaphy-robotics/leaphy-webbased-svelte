@@ -2,7 +2,7 @@ import "@xterm/xterm/css/xterm.css";
 import "overlayscrollbars/overlayscrollbars.css";
 import "./app.css";
 import { mount } from "svelte";
-import { addMessages, init } from "svelte-i18n";
+import { addMessages, init, locale } from "svelte-i18n";
 import "$domain/robots";
 
 import { Buffer } from "buffer";
@@ -24,6 +24,12 @@ addMessages("ua", uaTranslations);
 init({
 	fallbackLocale: "en",
 	initialLocale: localStorage.getItem("language"),
+});
+
+// Screen readers and hyphenation follow the chosen language ("ua" is Ukrainian: "uk").
+locale.subscribe((language) => {
+	if (language)
+		document.documentElement.lang = language === "ua" ? "uk" : language;
 });
 
 initMatomo();

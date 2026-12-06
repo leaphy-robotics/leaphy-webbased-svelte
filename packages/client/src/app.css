@@ -1,104 +1,383 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-* {
-	box-sizing: border-box;
-}
+/* Dark mode follows the app's own theme setting, not the OS. */
+@custom-variant dark (&:where(
+		[data-color-scheme="dark"],
+		[data-color-scheme="dark"] *
+	));
 
-body {
-	--shadow-el1:
-		0 5px 5px -3px #0003, 0 8px 10px 1px #00000024, 0 3px 14px 2px #0000001f;
-	--shadow-el2:
-		0px 11px 15px -7px rgba(0, 0, 0, 0.2),
-		0px 24px 38px 3px rgba(0, 0, 0, 0.14),
-		0px 9px 46px 8px rgba(0, 0, 0, 0.12);
+/*
+ * The shadcn components style their states with data-checked:, data-open: and
+ * friends, but bits-ui only sets data-state="…". Map one onto the other.
+ */
+@custom-variant data-checked (&:is([data-state="checked"], [data-checked]));
+@custom-variant data-unchecked (&:is(
+		[data-state="unchecked"],
+		[data-unchecked]
+	));
+@custom-variant data-open (&:is([data-state="open"], [data-open]));
+@custom-variant data-closed (&:is([data-state="closed"], [data-closed]));
+@custom-variant data-active (&:is([data-state="active"], [data-active]));
 
-	--full-height: calc(100vh - 64px);
+/* ------------------------------------------------------------------ */
+/* Design tokens (DESIGN.md sections 3 to 5)                          */
+/* ------------------------------------------------------------------ */
 
-	/* Light mode defaults — applied immediately before JS sets data-color-scheme */
-	--background: #fff;
-	--robot: #fff;
-	--on-background: #000;
-	--background-tint: #f1f1f1;
-	--primary: #06778f;
-	--primary-dark-tint: #035e72;
-	--on-primary: #fff;
-	--secondary: lightgray;
-	--on-secondary: black;
-	--on-secondary-muted: rgb(109, 109, 109);
-	--accent: #32a5a9;
-	--on-accent: #fff;
-	--text-muted: #d3d3d3;
-	--warning: #ffcc00;
+/* Declared on the theme element too, so derived tokens (--line, --surface,
+   --background…) are recomputed from the dark palette instead of inherited. */
+:root,
+[data-color-scheme] {
+	/* Brand palette */
+	--bg: #f1f1f1;
+	--ink: #1f3642;
+	--dominant: #06778f;
+	/* The solid "key" shadow under primary buttons: --dominant with 42% black */
+	--dominant-press: #034553;
+	/* DESIGN.md's --accent. Renamed so it never clashes with shadcn's --accent (a hover surface). */
+	--brand-accent: #32a5a9;
+	--muted-ink: color-mix(in srgb, var(--ink) 65%, var(--bg));
+	--line: color-mix(in srgb, var(--ink) 18%, var(--bg));
+	--surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
+	--surface-strong: color-mix(in srgb, var(--ink) 8%, var(--bg));
+	--raised: #ffffff; /* cards, dialogs and panels, one step lighter than the page */
+	--toolbox: #1f3642; /* the block category strip: brand ink, so it sits with the teal header */
+
+	/* Status colours, kept quieter than --dominant */
 	--success: #23845a;
-	--danger: #d43c3c;
+	--warning: #b7791f;
+	--warning-surface: color-mix(in srgb, #f2b43c 18%, var(--bg));
+	--danger: #c2412d;
+	--info: var(--dominant);
+	/* Brighter status tints for dots on the --dominant header band */
+	--success-on-dominant: #5ee0a0;
+	--warning-on-dominant: #f2b43c;
+
+	/* shadcn mapping */
+	--background: var(--bg);
+	--foreground: var(--ink);
+	--card: var(--raised);
+	--card-foreground: var(--ink);
+	--popover: var(--raised);
+	--popover-foreground: var(--ink);
+	--primary: var(--dominant);
+	--primary-foreground: #ffffff;
+	--secondary: var(--surface-strong);
+	--secondary-foreground: var(--ink);
+	--muted: var(--surface);
+	--muted-foreground: var(--muted-ink);
+	--accent: var(--surface-strong);
+	--accent-foreground: var(--ink);
+	--destructive: var(--danger);
+	--border: var(--line);
+	--input: var(--line);
+	--ring: var(--dominant);
+	--radius: 12px;
+	--chart-3: #d9a33f;
+
+	/* Backdrop behind dialogs and the colour of hard shadows */
+	--overlay: rgb(31 54 66 / 0.4);
+	--shadow-color: color-mix(in srgb, var(--ink) 18%, transparent);
+
+	/* Pressable keys and cards */
+	--key-depth: 2px;
+	--key-depth-lg: 3px;
+	--key-lift: 1px;
+	--key-edge: color-mix(in srgb, var(--ink) 26%, var(--bg));
+	--key-edge-hover: color-mix(in srgb, var(--ink) 38%, var(--bg));
+	--danger-press: color-mix(in srgb, var(--danger), black 42%);
+	--tile-depth: 2px;
+	--tile-lift: 1px;
+	--tile-edge: color-mix(in srgb, var(--ink) 20%, var(--bg));
+	/* Dialogs: a 12px icon tile + 24px padding + 2px border (nested corners) */
+	--radius-dialog: 38px;
+
+	--header-height: 60px;
+	--full-height: calc(100vh - var(--header-height));
 }
 
-body[data-color-scheme="dark"] {
-	--background: #24242b;
-	--robot: #303039;
-	--on-background: #fff;
-	--background-tint: #22222c;
-	--primary: #104d59;
-	--primary-dark-tint: #1c798b;
-	--on-primary: #fff;
-	--secondary: #303039;
-	--on-secondary: #fff;
-	--on-secondary-muted: rgb(190, 190, 190);
-	--accent: #32a5a9;
-	--on-accent: #fff;
-	--text-muted: #535361;
-	--warning: #ffcc00;
-	--success: #3fb47e;
-	--danger: #ef6464;
+[data-color-scheme="dark"] {
+	--bg: #13232b;
+	--ink: #f3ede1;
+	--dominant: #1a8ba5;
+	--dominant-press: #0f5160;
+	--brand-accent: #4cc0c3;
+	--raised: #203843;
+	--toolbox: #0e1b21;
+	--success: #45b883;
+	--warning: #e6b04a;
+	--warning-surface: color-mix(in srgb, #e6b04a 16%, var(--bg));
+	--danger: #f07a66;
+	--primary-foreground: #ffffff;
+	/* On dark, tints and hairlines are lighter than the page so they show on cards */
+	--line: color-mix(in srgb, var(--ink) 20%, var(--raised));
+	--surface: color-mix(in srgb, var(--ink) 5%, var(--raised));
+	--surface-strong: color-mix(in srgb, var(--ink) 11%, var(--raised));
+	--muted-ink: color-mix(in srgb, var(--ink) 70%, var(--raised));
+	--overlay: rgb(0 0 0 / 0.6);
+	--shadow-color: rgb(0 0 0 / 0.45);
+	color-scheme: dark;
 }
 
 @theme inline {
+	/* shadcn */
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
 	--color-primary: var(--primary);
-	--color-primary-dark: var(--primary-dark-tint);
-	--color-on-primary: var(--on-primary);
+	--color-primary-foreground: var(--primary-foreground);
 	--color-secondary: var(--secondary);
-	--color-on-secondary: var(--on-secondary);
-	--color-on-secondary-muted: var(--on-secondary-muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
 	--color-accent: var(--accent);
-	--color-on-accent: var(--on-accent);
-	--color-bg: var(--background);
-	--color-bg-tint: var(--background-tint);
-	--color-on-bg: var(--on-background);
-	--color-text-muted: var(--text-muted);
-	--color-warning: var(--warning);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+
+	/* Brand */
+	--color-dominant: var(--dominant);
+	--color-dominant-press: var(--dominant-press);
+	--color-brand-accent: var(--brand-accent);
+	--color-surface: var(--surface);
+	--color-surface-strong: var(--surface-strong);
+	--color-raised: var(--raised);
+	--color-line: var(--line);
 	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-warning-surface: var(--warning-surface);
 	--color-danger: var(--danger);
-	--color-robot: var(--robot);
 
-	--shadow-card: var(--shadow-el1);
-	--shadow-modal: var(--shadow-el2);
+	/* Type: Lexend, app scale (ratio 1.54 from a 15px body) */
+	--font-sans: "Lexend", ui-rounded, "Segoe UI", "Helvetica Neue", sans-serif;
+	--font-display:
+		"Lexend", ui-rounded, "Segoe UI", "Helvetica Neue", sans-serif;
+	--text-sm: 13px;
+	--text-sm--line-height: 1.4;
+	--text-base: 15px;
+	--text-base--line-height: 1.4;
+	--text-body: 15px;
+	--text-body--line-height: 1.4;
+	--text-lead: 23px;
+	--text-lead--line-height: 1.25;
+	--text-h2: 36px;
+	--text-h2--line-height: 1.05;
+	--text-h2--letter-spacing: -0.02em;
+	--text-display: 55px;
+	--text-display--line-height: 1;
+	--text-display--letter-spacing: -0.035em;
 
-	--radius-sm: 6px;
+	/* Radius: 12px base, pills for buttons, 20–24px for large surfaces */
+	--radius-sm: 8px;
 	--radius-md: 10px;
-	--radius-lg: 16px;
-	--radius-pill: 9999px;
+	--radius-lg: var(--radius);
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+	--radius-3xl: 24px;
+
+	/* Hard "key" shadows only: no soft drop shadows */
+	--shadow-key-neutral: 0 var(--key-depth) 0 0 var(--key-edge);
+	--shadow-card: 0 1px 0 0 var(--line);
+	/* Mixed with transparent so it also darkens the dimmed backdrop behind a dialog */
+	--shadow-modal: 0 3px 0 0 var(--shadow-color);
 }
 
-body {
-	margin: 0;
-	background: var(--background-tint);
-	color: var(--on-background);
-	font-family: sans-serif;
-	overflow: hidden;
+/* ------------------------------------------------------------------ */
+/* Base                                                               */
+/* ------------------------------------------------------------------ */
+
+@layer base {
+	* {
+		box-sizing: border-box;
+		@apply border-border outline-ring/50;
+	}
+
+	body {
+		margin: 0;
+		background: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		font-size: var(--text-body);
+		line-height: 1.4;
+		overflow: hidden;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-display);
+		font-weight: 700;
+		text-wrap: balance;
+		letter-spacing: -0.02em;
+	}
+	h1 {
+		font-size: var(--text-h2);
+		line-height: 1.05;
+	}
+	h2 {
+		font-size: var(--text-lead);
+		line-height: 1.2;
+	}
+	h3 {
+		font-size: 18px;
+		line-height: 1.3;
+	}
+
+	:focus-visible {
+		outline: 3px solid color-mix(in srgb, var(--ring) 55%, transparent);
+		outline-offset: 2px;
+	}
 }
 
-h1 {
-	font-size: 1.875rem;
-	font-weight: bold;
+/* ------------------------------------------------------------------ */
+/* Keys: the pressable buttons (DESIGN.md "chunky buttons")           */
+/* ------------------------------------------------------------------ */
+
+@layer components {
+	.key {
+		--depth: var(--key-depth);
+		--lift: var(--key-lift);
+		--face: var(--raised);
+		--face-hover: var(--surface);
+		--face-press: var(--face-hover);
+		--edge: transparent;
+		--edge-hover: var(--edge);
+		--under: transparent;
+		--under-hover: var(--under);
+		--fg: var(--foreground);
+
+		border: 1px solid var(--edge);
+		background: var(--face);
+		color: var(--fg);
+		box-shadow: 0 var(--depth) 0 0 var(--under);
+		transition:
+			transform 150ms ease-out,
+			box-shadow 150ms ease-out,
+			background-color 150ms ease-out,
+			border-color 150ms ease-out,
+			color 150ms ease-out;
+	}
+	/* Hover: the key rises and its shadow grows to match, so its base stays put. */
+	.key:hover:not(:disabled):not([aria-disabled="true"]) {
+		background: var(--face-hover);
+		border-color: var(--edge-hover);
+		transform: translateY(calc(var(--lift) * -1));
+		box-shadow: 0 calc(var(--depth) + var(--lift)) 0 0 var(--under-hover);
+	}
+	/* Pressed (or holding a menu open): it lands on its shadow and darkens a touch. */
+	.key:active:not(:disabled):not([aria-disabled="true"]),
+	.key[aria-expanded="true"] {
+		background: var(--face-press);
+		border-color: var(--edge-hover);
+		transform: translateY(var(--depth));
+		box-shadow: 0 0 0 0 var(--under);
+		transition-duration: 60ms;
+	}
+	.key:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+	}
+	/* Disabled keys can't be pressed: no shadow, no colour. */
+	.key:disabled:not([aria-busy="true"]),
+	.key[aria-disabled="true"] {
+		--face: var(--surface-strong);
+		--edge: transparent;
+		--fg: var(--muted-foreground);
+		box-shadow: none;
+		transform: translateY(calc(var(--depth) / 2));
+		cursor: not-allowed;
+	}
+	.key[aria-busy="true"] {
+		cursor: progress;
+	}
+
+	.key-primary {
+		--face: var(--primary);
+		--face-hover: color-mix(in srgb, var(--primary), white 7%);
+		--face-press: color-mix(in srgb, var(--primary), black 8%);
+		--under: var(--dominant-press);
+		--fg: var(--primary-foreground);
+	}
+	/* Border and shadow share one tone, so the key reads as one solid object. */
+	.key-outline {
+		--face: var(--raised);
+		--face-hover: var(--surface);
+		--face-press: var(--surface-strong);
+		--edge: var(--key-edge);
+		--edge-hover: var(--key-edge-hover);
+		--under: var(--key-edge);
+		--under-hover: var(--key-edge-hover);
+	}
+	.key-danger {
+		--face: var(--danger);
+		--face-hover: color-mix(in srgb, var(--danger), white 7%);
+		--face-press: color-mix(in srgb, var(--danger), black 8%);
+		--under: var(--danger-press);
+		--fg: #fff;
+	}
+	.key-danger:focus-visible {
+		outline-color: var(--danger);
+	}
+	/* Flat keys: no shadow and no lift, just a tint. */
+	.key-secondary,
+	.key-ghost,
+	.key-link {
+		--depth: 0px;
+		--lift: 0px;
+	}
+	/* Tints mix from the text colour, so they stay readable on the teal header
+	   (white text, white tint) as well as on the page (ink text, ink tint). */
+	.key-secondary {
+		--face: var(--surface-strong);
+		--face-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
+		--face-press: color-mix(in srgb, var(--foreground) 18%, transparent);
+	}
+	.key-ghost {
+		--face: transparent;
+		--face-hover: var(--surface-strong);
+		--face-press: color-mix(in srgb, var(--foreground) 16%, transparent);
+	}
+	.key-ghost:disabled:not([aria-busy="true"]),
+	.key-link:disabled:not([aria-busy="true"]) {
+		--face: transparent;
+	}
+	.key-ghost[data-active="true"] {
+		--face: color-mix(in srgb, var(--dominant) 12%, var(--bg));
+		--fg: var(--dominant);
+	}
+	.key-secondary:active:not(:disabled),
+	.key-ghost:active:not(:disabled) {
+		transform: scale(0.96);
+	}
+	.key-link {
+		--face: transparent;
+		--face-hover: transparent;
+		--face-press: transparent;
+		--fg: var(--primary);
+		text-decoration: underline;
+		text-decoration-color: var(--brand-accent);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+	.key-link:hover {
+		text-decoration-color: currentColor;
+	}
+	.key-lg {
+		--depth: var(--key-depth-lg);
+		--lift: var(--key-lift);
+	}
 }
-h2 {
-	font-size: 1.5rem;
-	font-weight: bold;
-}
-h3 {
-	font-size: 1.25rem;
-	font-weight: bold;
-}
+
+/* ------------------------------------------------------------------ */
+/* Blockly                                                            */
+/* ------------------------------------------------------------------ */
 
 .blocklyToolboxCategory {
 	margin: 3px 0;
@@ -109,6 +388,8 @@ h3 {
 
 .injectionDiv > .blocklyFlyout {
 	transform: translate(80px, 0) !important;
+	border-right: 1px solid var(--line);
+	box-sizing: content-box;
 }
 
 table,
@@ -128,6 +409,20 @@ svg[display="none"] {
 	display: none;
 }
 
+/* Blockly's own UI outside the blocks (menus, field editors, tooltips) uses the app
+   typeface too. The text on blocks comes from the theme's fontStyle (theme.ts). */
+.blocklyWidgetDiv,
+.blocklyWidgetDiv .blocklyMenu,
+.blocklyDropDownDiv,
+.blocklyDropDownDiv .blocklyMenu,
+.blocklyMenuItem,
+.blocklyHtmlInput,
+.blocklyTooltipDiv,
+.blocklyFlyoutButton .blocklyText,
+.blocklyToolboxCategoryLabel {
+	font-family: var(--font-sans);
+}
+
 .blocklyFlyoutLabel .blocklyFlyoutLabelBackground {
 	width: 400% !important;
 	transform: translateX(-16px) translateY(-8px);
@@ -138,6 +433,15 @@ svg[display="none"] {
 	display: none;
 }
 
-body:has(.search-input-label) .search-input {
+/* Only while the search category is open: a closed flyout keeps its old contents around */
+body.toolbox-search:has(.search-input-label) .search-input {
 	display: block;
+}
+
+.search-input:focus-visible {
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 30%, transparent);
+	border-color: var(--ring) !important;
+}
+.search-input::placeholder {
+	color: var(--muted-foreground);
 }

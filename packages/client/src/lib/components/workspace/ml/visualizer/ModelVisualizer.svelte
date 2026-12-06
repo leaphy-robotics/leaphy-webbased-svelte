@@ -27,7 +27,7 @@ onMount(() => {
 </script>
 
 <Windowed title={$_("ML_PLAYGROUND")}>
-	<div class="flex flex-col items-center gap-2.5 p-8">
+	<div class="flex flex-col items-center gap-3 p-8">
 		<div class="flex-1" bind:this={visualizationContainer}></div>
 		<div class="flex flex-col items-center" bind:this={controlsContainer}></div>
 		<div bind:this={outputContainer}></div>

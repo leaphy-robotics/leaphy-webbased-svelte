@@ -1,8 +1,9 @@
 <script lang="ts">
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import KeyboardAnimation from "$components/ui/KeyboardAnimation.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
+import KeyboardAnimation from "$components/app/KeyboardAnimation.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
 import BluetoothState from "$state/bluetooth.svelte";
 import type { PopupState } from "$state/popup.svelte";
 
@@ -30,11 +31,13 @@ function close() {
 }
 </script>
 
-<svelte:body on:keyup={onKeyUp} on:keydown={onKeyDown} />
+<svelte:body onkeyup={onKeyUp} onkeydown={onKeyDown} />
 
-<div class="flex flex-col items-center w-[800px] p-5 gap-5 text-center">
-	<h2 class="m-0 mb-0">{$_("BLUETOOTH_CONTROL")}</h2>
-	<div>{$_("BLUETOOTH_CONTROL_DESCRIPTION")}</div>
-	<KeyboardAnimation pressedKeys={pressed} />
-	<Button name={$_("CLOSE")} mode={"accent"} onclick={close} bold={true} />
-</div>
+<DialogLayout title={$_("BLUETOOTH_CONTROL")} description={$_("BLUETOOTH_CONTROL_DESCRIPTION")} width="w-[720px]">
+	<div class="flex justify-center rounded-2xl bg-surface p-6">
+		<KeyboardAnimation pressedKeys={pressed} />
+	</div>
+	{#snippet footer()}
+		<Button onclick={close}>{$_("CLOSE")}</Button>
+	{/snippet}
+</DialogLayout>

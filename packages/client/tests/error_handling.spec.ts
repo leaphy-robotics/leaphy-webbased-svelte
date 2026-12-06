@@ -52,10 +52,27 @@ test("new project in C++ mode", async ({ page }) => {
 
 test("switching from C++ to blocks without saved blocks", async ({ page }) => {
 	await selectRobot(page, "Leaphy C++");
+	// Nothing was typed, so there is nothing to warn about
 	await page.getByRole("button", { name: "Blocks", exact: true }).click();
 
-	await page.getByRole("button", { name: "Ok", exact: true }).click();
+	await expect(page.locator(".injectionDiv")).toBeVisible();
+});
 
+test("switching from edited C++ to blocks asks before discarding the code", async ({
+	page,
+}) => {
+	await selectRobot(page, "Leaphy C++");
+	const editorContent = page.locator(".view-lines");
+	await editorContent.click();
+	await page.keyboard.type("testing");
+
+	await page.getByRole("button", { name: "Blocks", exact: true }).click();
+	await expect(page.getByText("Go back to blocks?")).toBeVisible();
+	await page.getByRole("button", { name: "Stay in code" }).click();
+	await expect(page.getByText("testing")).toBeVisible();
+
+	await page.getByRole("button", { name: "Blocks", exact: true }).click();
+	await page.getByRole("button", { name: "Discard code" }).click();
 	await expect(page.locator(".injectionDiv")).toBeVisible();
 });
 
@@ -86,7 +103,7 @@ test("cancelling the serial port chooser", async ({ page }) => {
 			throw new DOMException("No port selected by the user.", "NotFoundError");
 		};
 	});
-	await page.getByRole("button", { name: "Connect", exact: true }).click();
+	await page.getByRole("button", { name: "Connect robot" }).click();
 
 	await expect
 		.poll(() =>
@@ -361,11 +378,11 @@ test("denying access to a saved file keeps the restore popup open", async ({
 
 	await page.reload();
 	await page.getByText("project.l_original").click();
-	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByRole("button", { name: "Open project" }).click();
 
 	await expect(page.getByText("No access to file")).toBeVisible();
 	await expect(
-		page.getByRole("heading", { name: "Continue working" }),
+		page.getByRole("heading", { name: "Welcome back" }),
 	).toBeVisible();
 });
 
@@ -384,7 +401,7 @@ test("refusing write access offers Save as", async ({ page }) => {
 	await openProjectFile(page);
 
 	await page.getByRole("button", { name: "My projects" }).click();
-	await page.getByText("Save", { exact: true }).first().click();
+	await page.getByRole("menuitem", { name: "Save", exact: true }).click();
 
 	await expect(page.getByText("No access to file")).toBeVisible();
 	await page.getByRole("button", { name: "Ok", exact: true }).click();
@@ -413,7 +430,7 @@ for (const [name, replace] of [
 			.press("Delete");
 		await expect(page.getByText("repeat forever")).toBeHidden();
 
-		const undo = page.locator("div:nth-child(2) > button").first();
+		const undo = page.getByRole("button", { name: "Undo" });
 		await expect(undo).toBeEnabled();
 
 		await replace(page);
@@ -459,7 +476,7 @@ test("code hints without iterator helpers", async ({ page }) => {
 		delete Object.getPrototypeOf(iterator).forEach;
 	});
 	await page.reload();
-	await page.getByRole("button", { name: "Cancel" }).click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	await selectRobot(page, "Leaphy Original");
 	await expect(page.locator(".injectionDiv")).toBeVisible();
 	await page.waitForTimeout(500);
@@ -532,14 +549,13 @@ test("sending feedback without a connection keeps the form open", async ({
 	await selectRobot(page, "Leaphy Starling");
 	await page.getByRole("button", { name: "Tips" }).click();
 	await page.getByText("Suggestion / Feedback").click();
-	await page.getByPlaceholder("Your name...").fill("test");
-	await page.getByPlaceholder("Email").fill("test@ing");
+	await page.getByLabel("Your name").fill("test");
+	await page.getByLabel("Your email").fill("test@ing");
 	await page.locator("textarea").fill("test123");
 
 	await page.route("**/feedback", (route) => route.abort());
 	await page.getByRole("button", { name: "Send" }).click();
 
-	await expect(page.getByText("No internet")).toBeVisible();
-	await page.getByRole("button", { name: "Ok", exact: true }).click();
+	await expect(page.getByText(/couldn.t send that/)).toBeVisible();
 	await expect(page.locator("textarea")).toHaveValue("test123");
 });

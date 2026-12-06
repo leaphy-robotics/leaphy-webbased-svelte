@@ -1,10 +1,10 @@
 <script lang="ts">
-import { faExclamationTriangle } from "@fortawesome/free-solid-svg-icons";
+import { faCircleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
+import DialogLayout from "$components/app/DialogLayout.svelte";
 import Feedback from "$components/core/popups/popups/Feedback.svelte";
-import Button from "$components/ui/Button.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 
 interface Props {
@@ -29,14 +29,11 @@ function feedback() {
 }
 </script>
 
-<div class="p-5 flex flex-col min-w-[400px] text-center gap-4">
-	<h2 class="m-0 text-[salmon] flex items-center justify-center gap-2">
-		<Fa icon={faExclamationTriangle} />
-		{$_(title)}
-	</h2>
-	<div>{$_(message)}</div>
-	<div class="flex justify-center gap-2.5 mt-2">
-		<Button name={$_("SEND_FEEDBACK")} mode="secondary" onclick={feedback} />
-		<Button name={$_("OK")} mode={"primary"} onclick={ok}/>
-	</div>
+<div role="alert" class="contents">
+	<DialogLayout title={$_(title)} description={$_(message)} icon={faCircleExclamation} tone="danger">
+		{#snippet footer()}
+			<Button variant="ghost" onclick={feedback}>{$_("SEND_FEEDBACK")}</Button>
+			<Button onclick={ok}>{$_("OK")}</Button>
+		{/snippet}
+	</DialogLayout>
 </div>

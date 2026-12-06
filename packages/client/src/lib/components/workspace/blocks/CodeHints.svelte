@@ -2,10 +2,10 @@
 import { faCaretSquareLeft } from "@fortawesome/free-solid-svg-icons";
 import { arduino, python } from "@leaphy-robotics/leaphy-blocks";
 import * as monaco from "monaco-editor";
-import Fa from "svelte-fa";
 import { findStatementPositions } from "$components/workspace/blocks/statementPositions";
 import Code from "$components/workspace/panels/Code.svelte";
 import { RobotType } from "$domain/robots.types";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import BlocklyState from "$state/blockly.svelte";
 import SerialState from "$state/serial.svelte";
 import WorkspaceState from "$state/workspace.svelte";
@@ -163,7 +163,7 @@ function highlightStatement(lines: [number, number]) {
 			</div>
 			<div class="whitespace-nowrap text-ellipsis overflow-hidden max-w-[500px] [--webkit-text-stroke:0.3px_black]">
 				{#if hint.code === '' && WorkspaceState.robot.type === RobotType.L_MICROPYTHON && index === block.length - 1}
-					<Fa icon={faCaretSquareLeft} />
+					<Icon icon={faCaretSquareLeft} />
 				{/if}
 				{hint.code}
 			</div>

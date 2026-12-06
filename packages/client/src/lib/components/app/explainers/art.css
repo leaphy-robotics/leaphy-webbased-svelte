@@ -1,0 +1,124 @@
+/* The sticker style shared by the sensor drawings (DESIGN.md section 10):
+   flat fills, one ink outline, rounded joins. */
+.sensor-art .line {
+	stroke: var(--ink);
+	stroke-width: 4;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.sensor-art .thin {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 3;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.sensor-art .open {
+	fill: none;
+}
+.sensor-art .white {
+	fill: #fff;
+}
+.sensor-art .board {
+	fill: var(--dominant);
+}
+.sensor-art .chip {
+	fill: #1f3642;
+}
+.sensor-art .ground {
+	fill: var(--surface-strong);
+}
+.sensor-art .label {
+	font-size: 13px;
+	font-weight: 600;
+	fill: var(--muted-ink);
+}
+/* A dash of light or a wire: a coloured core inside an ink outline */
+.sensor-art .bead-outline,
+.sensor-art .bead {
+	fill: none;
+	stroke-linecap: round;
+}
+.sensor-art .bead-outline {
+	stroke: var(--ink);
+	stroke-width: 10;
+}
+.sensor-art .bead {
+	stroke-width: 4;
+}
+.sensor-art .dominant {
+	stroke: var(--dominant);
+}
+.sensor-art .accent {
+	stroke: var(--brand-accent);
+}
+.sensor-art .infrared {
+	stroke: var(--danger);
+}
+
+/* Program blocks, drawn small: the block being explained in the brand colour,
+   the blocks around it as white bars. */
+.sensor-art .on-block {
+	font-size: 13px;
+	font-weight: 600;
+	fill: #fff;
+}
+.sensor-art .value {
+	font-size: 18px;
+	font-weight: 700;
+	fill: #1f3642;
+	text-anchor: middle;
+}
+.sensor-art .small {
+	font-size: 13px;
+	font-weight: 600;
+	fill: #1f3642;
+	text-anchor: middle;
+}
+.sensor-art .glow {
+	fill: var(--chart-3);
+}
+.sensor-art .placeholder {
+	fill: var(--surface-strong);
+}
+.sensor-art .playhead {
+	fill: var(--brand-accent);
+	stroke: var(--brand-accent);
+	stroke-width: 3;
+	stroke-linejoin: round;
+}
+.sensor-art .mark {
+	fill: none;
+	stroke-width: 3.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+/* Blockly outlines, drawn scaled down. Like real blocks they have no ink
+   outline: a flat fill with a thin edge one shade darker, which keeps its own
+   weight whatever the scale. */
+.sensor-art .block-shape {
+	fill: #fff;
+	stroke: var(--key-edge);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.sensor-art .block-shape.explained {
+	fill: var(--dominant);
+	stroke: var(--dominant-press);
+}
+/* What a block does, as a dot on it: lamp on, lamp off. */
+.sensor-art .dot-on {
+	fill: var(--chart-3);
+}
+.sensor-art .dot-off {
+	fill: none;
+	stroke: var(--muted-ink);
+	stroke-width: 2;
+}
+/* The lamp the program switches: an object, so it keeps a (lighter) ink outline. */
+.sensor-art .lamp {
+	fill: #fff;
+	stroke: var(--ink);
+	stroke-width: 3;
+}

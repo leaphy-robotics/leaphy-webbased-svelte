@@ -1,5 +1,18 @@
 import { Theme } from "blockly";
 
+/**
+ * The typeface on blocks and flyout labels: Lexend, like the rest of the app (DESIGN.md
+ * section 3, same fallbacks as --font-sans). Blockly sizes blocks by measuring this text.
+ */
+export const fontStyle = {
+	family: '"Lexend", ui-rounded, "Segoe UI", "Helvetica Neue", sans-serif',
+	weight: "600",
+	size: 11.5,
+};
+
+/** The same font as a CSS font shorthand, for `document.fonts`. */
+export const blockFont = `${fontStyle.weight} ${fontStyle.size}pt "Lexend"`;
+
 const [blockStyles, categoryStyles] = [
 	{
 		leaphy_blocks: { colourPrimary: "#06778f", hat: "cap" },
@@ -34,12 +47,14 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 	name: "leaphy-dark",
 	blockStyles,
 	categoryStyles,
+	fontStyle,
 	componentStyles: {
-		toolboxBackgroundColour: "#343444",
+		// A shade deeper than the dark page, so the category strip still stands apart
+		toolboxBackgroundColour: "#0e1b21",
 		toolboxForegroundColour: "#fff",
-		flyoutBackgroundColour: "#1e1e1e",
-		flyoutForegroundColour: "#ccc",
-		scrollbarColour: "#9c9a9a",
+		flyoutBackgroundColour: "#203843",
+		flyoutForegroundColour: "#f3ede1",
+		scrollbarColour: "#4b6170",
 		flyoutOpacity: 1,
 	},
 });
@@ -47,13 +62,15 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 export const light = Theme.defineTheme("leaphy-light", {
 	blockStyles,
 	categoryStyles,
+	fontStyle,
 	componentStyles: {
-		toolboxBackgroundColour: "#343444",
+		// The brand ink (DESIGN.md --ink): sits with the teal header, white labels stay crisp
+		toolboxBackgroundColour: "#1f3642",
 		toolboxForegroundColour: "#fff",
-		flyoutBackgroundColour: "#FFFFFF",
-		flyoutForegroundColour: "#000",
-		insertionMarkerColour: "#000",
-		scrollbarColour: "#ccc",
+		flyoutBackgroundColour: "#ffffff",
+		flyoutForegroundColour: "#1f3642",
+		insertionMarkerColour: "#1f3642",
+		scrollbarColour: "#c9c6bd",
 		flyoutOpacity: 1,
 	},
 	name: "light",

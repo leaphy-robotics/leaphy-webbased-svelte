@@ -4,11 +4,11 @@ import { goToHomePage, openCode, openExample, selectRobot } from "./utils";
 test.beforeEach(goToHomePage);
 
 async function undo(page: Page) {
-	await page.locator("div:nth-child(2) > button").first().click(); // Click undo button
+	await page.getByRole("button", { name: "Undo" }).click();
 	await new Promise((resolve) => setTimeout(resolve, 10));
 }
 async function redo(page: Page) {
-	await page.locator("div:nth-child(2) > button:nth-child(2)").click(); // Click redo button
+	await page.getByRole("button", { name: "Redo" }).click();
 	await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
@@ -86,6 +86,10 @@ test("Undo redo - Dragging", async ({ page }) => {
 	await openExample(page, "Blink");
 	await openCode(page);
 
+	const repeat = page.getByText("repeat forever");
+	const original = await repeat.boundingBox();
+	if (!original) throw new Error("repeat forever block is not visible");
+
 	// Drag the repeat block somewhere to the left, disconnecting it
 	await page
 		.getByText("repeat forever")
@@ -104,16 +108,13 @@ test("Undo redo - Dragging", async ({ page }) => {
 	await redo(page);
 	await expect(page.locator(".view-lines")).not.toContainText("delay");
 
-	// Move it back to its original location, connecting it again
-	await page
-		.getByText("repeat forever")
-		.dragTo(page.getByText("Leaphy", { exact: true }), {
-			force: true,
-			targetPosition: {
-				x: 0,
-				y: 50,
-			},
-		});
+	// Move it back to exactly where it started, connecting it again
+	const moved = await repeat.boundingBox();
+	if (!moved) throw new Error("repeat forever block is not visible");
+	await page.mouse.move(moved.x + 5, moved.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(original.x + 5, original.y + 5, { steps: 10 });
+	await page.mouse.up();
 
 	await expect(page.locator(".view-lines")).toContainText("delay");
 	await undo(page);

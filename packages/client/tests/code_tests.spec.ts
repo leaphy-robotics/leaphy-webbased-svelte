@@ -122,7 +122,8 @@ async function testCppExtension(page: Page, extension: string) {
 		});
 
 		await page.getByRole("button", { name: "Upload to robot" }).click();
-		await page.getByRole("button", { name: "Go back to editor" }).click();
+		// The compile request is aborted, so the upload fails and the dialog offers to close
+		await page.getByRole("button", { name: "Close", exact: true }).click();
 
 		const uploadInfo = await uploadPromise;
 		const postData = JSON.parse(uploadInfo.postData() as string);

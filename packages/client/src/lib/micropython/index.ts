@@ -82,6 +82,7 @@ export default class MicroPythonIO {
 	async initialize() {
 		await PopupState.open({
 			component: PythonUploader,
+			dismissible: false,
 			data: { io: this },
 			allowInteraction: false,
 		});

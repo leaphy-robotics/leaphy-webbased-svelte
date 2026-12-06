@@ -8,9 +8,9 @@ import * as Blockly from "blockly";
 import type { CategoryInfo } from "blockly/core/utils/toolbox";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
 import ModelVisualizer from "$components/workspace/ml/ModelVisualizer.svelte";
 import { dark, light } from "$domain/blockly/theme";
+import { Button } from "$lib/components/ui/button/index.js";
 import AppState, { Theme } from "$state/app.svelte";
 import BlocklyState from "$state/blockly.svelte";
 import MLState from "$state/ml.svelte";
@@ -126,10 +126,10 @@ function close() {
 }
 </script>
 
-<div class="flex flex-col items-center w-[1200px] h-[800px] p-5 gap-5 text-center bg-bg-tint">
+<div class="flex flex-col items-center w-[1200px] h-[800px] gap-6 bg-surface p-6 text-center">
 	<div class="flex w-full flex-1">
 		<div bind:this={editor} class="flex-1 rounded-2xl h-full"></div>
 		<ModelVisualizer layers={layerStructure} />
 	</div>
-	<Button name={$_("DONE")} mode={"accent"} onclick={close} bold={true} />
+	<Button onclick={close}>{$_("DONE")}</Button>
 </div>

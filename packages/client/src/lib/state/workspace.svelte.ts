@@ -1,6 +1,8 @@
 import { serialization } from "blockly";
 import type * as monaco from "monaco-editor";
-import type { Component } from "svelte";
+import { type Component, untrack } from "svelte";
+import defaultCPP from "$assets/default-program.ino?raw";
+import defaultPython from "$assets/default-program.py?raw";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
 import Advanced from "$components/workspace/advanced/Advanced.svelte";
 import Blocks from "$components/workspace/blocks/Blocks.svelte";
@@ -55,11 +57,34 @@ const extensionMap = {
 	l_micropython: RobotType.L_MICROPYTHON,
 };
 
+type ModeID = NonNullable<ReturnType<typeof getModeID>>;
+
+/** The program a fresh project starts with in the code editors. */
+const defaultCode: Partial<Record<ModeID, string>> = {
+	ADVANCED: defaultCPP,
+	PYTHON: defaultPython,
+};
+
+function normalizeCode(code: string | undefined) {
+	return (code ?? "").replaceAll("\r\n", "\n").trim();
+}
+
 /** Owns UI-only state: current mode, side panel, code buffer, and code editor instance. */
 class WorkspaceUIState {
 	code = $state("");
 	codeEditor = $state<monaco.editor.IStandaloneCodeEditor>();
+	/**
+	 * Whether the project is the same as when it was loaded or last saved.
+	 * Derived by comparing the content with a baseline; call markSaved() to
+	 * move the baseline to what is on screen now.
+	 */
 	saveState = $state(true);
+
+	/** Per editor: the content as it was when loaded or last saved */
+	private baseline: Partial<Record<ModeID, string>> = {};
+	/** Whether the blocks matched their baseline the last time we looked */
+	private blocksClean = true;
+	private lastMode: ModeID | undefined;
 
 	SidePanel = $state<Component | undefined>();
 	Mode = $state<Component>(Mode.BLOCKS);
@@ -73,12 +98,122 @@ class WorkspaceUIState {
 				this.SidePanel = undefined;
 			});
 
+			// Code editors: unsaved when the code differs from the baseline
 			$effect(() => {
-				track(this.code);
+				const code = this.code ?? "";
+				const mode = this.mode;
 
-				this.saveState = false;
+				untrack(() => {
+					const entered = mode !== this.lastMode;
+					this.lastMode = mode;
+
+					if (mode === "BLOCKS") {
+						this.saveState = this.blocksClean;
+						return;
+					}
+
+					// Switching editors starts from what the other editor produced,
+					// so there is nothing typed here to lose yet
+					if (entered || this.baseline[mode] === undefined) {
+						this.baseline[mode] = code;
+					}
+					this.saveState = code === this.baseline[mode];
+				});
+			});
+
+			// Blocks: unsaved when the workspace differs from the baseline
+			$effect(() => {
+				const workspace = BlocklyState.workspace;
+				if (!workspace) return;
+
+				untrack(() => {
+					// A workspace that appears while the project counts as saved was
+					// just loaded (start screen, restore, open), so it is the baseline
+					if (this.blocksClean) {
+						const signature = this.blocksSignature();
+						if (signature !== undefined) this.baseline.BLOCKS = signature;
+					}
+					this.checkBlocks();
+				});
+
+				const listener = (event: { isUiEvent: boolean }) => {
+					// Selecting, scrolling and opening the toolbox change nothing
+					if (event.isUiEvent || workspace !== BlocklyState.workspace) return;
+
+					// One edit fires many events (a drag, a paste, loading a project):
+					// compare once per frame, not once per event
+					if (pending) return;
+					pending = requestAnimationFrame(() => {
+						pending = 0;
+						if (workspace === BlocklyState.workspace) this.checkBlocks();
+					});
+				};
+				let pending = 0;
+				workspace.addChangeListener(listener);
+				return () => {
+					cancelAnimationFrame(pending);
+					workspace.removeChangeListener(listener);
+				};
 			});
 		});
+	}
+
+	/**
+	 * The blocks, their fields and variables, without their position: dragging
+	 * a stack somewhere else is not a change worth saving.
+	 */
+	private blocksSignature() {
+		const workspace = BlocklyState.workspace;
+		if (!workspace) return undefined;
+
+		try {
+			const state = serialization.workspaces.save(workspace);
+			for (const block of state.blocks?.blocks ?? []) {
+				delete block.x;
+				delete block.y;
+			}
+			return JSON.stringify(state);
+		} catch {
+			return undefined;
+		}
+	}
+
+	private checkBlocks() {
+		const signature = this.blocksSignature();
+		if (signature === undefined) return;
+
+		this.baseline.BLOCKS ??= signature;
+		this.blocksClean = signature === this.baseline.BLOCKS;
+		if (this.mode === "BLOCKS") this.saveState = this.blocksClean;
+	}
+
+	/** The project on screen is now the saved one: loaded, opened, saved or new. */
+	markSaved() {
+		untrack(() => {
+			if (this.mode === "BLOCKS") {
+				// Before the workspace is created (start screen, restore) there is
+				// nothing to read yet: the baseline is taken when it appears
+				const signature = this.blocksSignature();
+				if (signature !== undefined) this.baseline.BLOCKS = signature;
+				this.blocksClean = true;
+			} else {
+				this.baseline[this.mode] = this.code ?? "";
+			}
+
+			this.saveState = true;
+		});
+	}
+
+	/** Nothing worth keeping: only the start block, or no code beyond the default program. */
+	isEmpty() {
+		const mode = this.mode;
+		if (mode === "BLOCKS") {
+			if (!BlocklyState.workspace) return true;
+			return BlocklyState.workspace.getAllBlocks(false).length <= 1;
+		}
+
+		const code = normalizeCode(this.code);
+		return code === "" || code === normalizeCode(defaultCode[mode]);
 	}
 
 	get mode() {
@@ -127,6 +262,12 @@ class WorkspacePersistenceState {
 				mode === "BLOCKS" ? save.robot === this.robotRef().id : true,
 			)
 			.first();
+
+		// An untouched project doesn't belong in the "continue working" list
+		if (this.ui.isEmpty()) {
+			if (existingSave) await projectDB.tempSaves.delete(existingSave.id);
+			return;
+		}
 
 		if (existingSave) {
 			projectDB.tempSaves.update(existingSave.id, {
@@ -251,8 +392,18 @@ class WorkspaceState {
 	get saveState() {
 		return this._ui.saveState;
 	}
+	/**
+	 * Setting this to true means "what is on screen is the saved project": it
+	 * becomes the baseline that later changes are compared with.
+	 */
 	set saveState(v) {
-		this._ui.saveState = v;
+		if (v) this._ui.markSaved();
+		else this._ui.saveState = false;
+	}
+
+	/** Whether there is nothing worth keeping: only the start block or the default program. */
+	isEmpty() {
+		return this._ui.isEmpty();
 	}
 
 	get SidePanel() {
@@ -303,6 +454,8 @@ class WorkspaceState {
 	}
 	set handle(v) {
 		this._file.handle = v;
+		// The code on screen was just read from this file
+		if (v) this._ui.markSaved();
 	}
 
 	async openFileHandle(file: FileSystemFileHandle) {
@@ -356,12 +509,14 @@ class WorkspaceState {
 					},
 					allowInteraction: false,
 				});
+				this._ui.markSaved();
 				return true;
 			}
 
 			this.robot = Object.values(robots).find((r) => r.type === robot);
 		}
 
+		this._ui.markSaved();
 		return true;
 	}
 }

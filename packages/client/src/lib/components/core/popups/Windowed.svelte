@@ -1,8 +1,9 @@
 <script lang="ts">
-import { faClose } from "@fortawesome/free-solid-svg-icons";
-import { getContext, onDestroy, onMount, type Snippet } from "svelte";
-import Fa from "svelte-fa";
-import WindowButton from "$components/ui/WindowButton.svelte";
+import { faGripVertical, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { getContext, type Snippet } from "svelte";
+import { _ } from "svelte-i18n";
+import IconButton from "$components/app/IconButton.svelte";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import type { PopupState } from "$state/popup.svelte";
 
 interface Props {
@@ -15,25 +16,86 @@ interface Props {
 const popupState = getContext<PopupState>("state");
 const { children, actions, title, onclose }: Props = $props();
 
-let x: number;
-let y: number;
-let moving: boolean;
-function ondown(e: MouseEvent) {
-	x = e.pageX - popupState.position.x;
-	y = e.pageY - popupState.position.y;
-	moving = true;
+let root: HTMLElement;
+let titleBar: HTMLElement;
+
+function clamp(value: number, a: number, b: number) {
+	return Math.min(Math.max(a, b), Math.max(Math.min(a, b), value));
 }
 
-function onmove(e: MouseEvent) {
-	if (!moving) return;
+/**
+ * Keeps the title bar inside the viewport, so the window can always be grabbed and closed.
+ * Takes the window's rectangle on screen and returns how far it has to move.
+ * A window wider than the viewport can still slide between its left and right edge.
+ */
+function correction(rect: DOMRect) {
+	const barHeight = titleBar.offsetHeight;
+	const left = clamp(rect.left, 0, window.innerWidth - rect.width);
+	const top = clamp(rect.top, 0, window.innerHeight - barHeight);
+	return { x: left - rect.left, y: top - rect.top };
+}
+
+/** The popup's box: it is placed with left/top plus a translate anchor, so we measure it. */
+function getWindowRect() {
+	const popup = root.closest<HTMLElement>("[role='dialog']") ?? root;
+	return popup.getBoundingClientRect();
+}
+
+let drag:
+	| {
+			pointer: { x: number; y: number };
+			position: { x: number; y: number };
+			rect: DOMRect;
+	  }
+	| undefined;
+
+function onpointerdown(event: PointerEvent) {
+	if (event.button !== 0) return;
+	// Buttons in the title bar shouldn't start a drag
+	if ((event.target as HTMLElement).closest("button")) return;
+
+	drag = {
+		pointer: { x: event.clientX, y: event.clientY },
+		position: { ...popupState.position },
+		rect: getWindowRect(),
+	};
+	// Capture keeps the drag going when the pointer runs over an iframe or leaves the window
+	titleBar.setPointerCapture(event.pointerId);
+}
+
+function onpointermove(event: PointerEvent) {
+	if (!drag) return;
+
+	const dx = event.clientX - drag.pointer.x;
+	const dy = event.clientY - drag.pointer.y;
+	const moved = new DOMRect(
+		drag.rect.x + dx,
+		drag.rect.y + dy,
+		drag.rect.width,
+		drag.rect.height,
+	);
+	const fix = correction(moved);
+
 	popupState.position = {
-		x: e.pageX - x,
-		y: e.pageY - y,
+		x: drag.position.x + dx + fix.x,
+		y: drag.position.y + dy + fix.y,
 	};
 }
 
-function onup() {
-	moving = false;
+function onpointerup() {
+	drag = undefined;
+}
+
+/** After the browser window shrinks, pull a window that fell outside back in. */
+function onresize() {
+	if (drag || !root) return;
+
+	const fix = correction(getWindowRect());
+	if (!fix.x && !fix.y) return;
+	popupState.position = {
+		x: popupState.position.x + fix.x,
+		y: popupState.position.y + fix.y,
+	};
 }
 
 async function close() {
@@ -43,27 +105,29 @@ async function close() {
 		popupState.close();
 	}
 }
-
-onMount(() => {
-	document.body.addEventListener("mousemove", onmove);
-	document.body.addEventListener("mouseup", onup);
-});
-onDestroy(() => {
-	document.body.removeEventListener("mousemove", onmove);
-	document.body.removeEventListener("mouseup", onup);
-});
 </script>
 
-<div class="flex flex-col">
+<svelte:window {onresize} />
+
+<div class="flex max-h-[calc(100vh-32px)] flex-col" bind:this={root}>
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
-		class="bg-primary justify-content-between items-center text-on-primary flex px-2.5 py-1.5 rounded-t-xl cursor-move select-none"
-		onmousedown={ondown}
+		bind:this={titleBar}
+		class="flex h-13 shrink-0 cursor-move touch-none items-center gap-3 border-b border-line pr-2 pl-4 select-none"
+		{onpointerdown}
+		{onpointermove}
+		{onpointerup}
+		onpointercancel={onpointerup}
+		onlostpointercapture={onpointerup}
 	>
-		<div class="text-lg flex-1">{title}</div>
-		<div class="flex gap-1.5 items-center">
+		<Icon icon={faGripVertical} class="size-3.5 text-muted-foreground" />
+		<h2 class="flex-1 truncate text-[16px]">{title}</h2>
+		<div class="flex items-center gap-1">
 			{#if actions}{@render actions()}{/if}
-			<WindowButton icon={faClose} onclick={close} />
+			<IconButton icon={faXmark} label={$_("CLOSE")} onclick={close} />
 		</div>
 	</div>
-	{@render children()}
+	<div class="min-h-0 flex-1 overflow-auto">
+		{@render children()}
+	</div>
 </div>

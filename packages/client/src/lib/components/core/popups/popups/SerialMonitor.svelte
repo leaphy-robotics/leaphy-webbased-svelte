@@ -1,20 +1,25 @@
 <script lang="ts">
 import {
-	faArrowDown,
-	faBars,
 	faChartLine,
 	faClock,
+	faDownload,
+	faList,
+	faPaperPlane,
+	faTerminal,
 	faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { format } from "date-fns";
 import { tick } from "svelte";
 import { _ } from "svelte-i18n";
+import Chart from "$components/app/Chart.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
+import IconButton from "$components/app/IconButton.svelte";
 import SensorState from "$components/core/popups/popups/debugger/SensorState.svelte";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
-import Button from "$components/ui/Button.svelte";
-import Chart from "$components/ui/Chart.svelte";
-import TextInput from "$components/ui/TextInput.svelte";
-import WindowButton from "$components/ui/WindowButton.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import * as Empty from "$lib/components/ui/empty/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
 import PopupsState from "$state/popup.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
 import { track } from "$state/utils";
@@ -26,7 +31,7 @@ const Mode = {
 };
 
 let mode = $state(Mode.TEXT);
-let input = $state<HTMLInputElement>();
+let input = $state<HTMLInputElement | null>(null);
 
 let element = $state<HTMLDivElement>();
 function formatDate(date: Date) {
@@ -100,41 +105,47 @@ function insertDate() {
 
 <Windowed title={$_("SERIAL_OUTPUT")}>
 	{#snippet actions()}
-		<WindowButton icon={faArrowDown} onclick={download} />
-		<WindowButton icon={mode === Mode.TEXT ? faChartLine : faBars} onclick={switchMode} />
-		<WindowButton icon={faTrash} onclick={SerialState.log.clear.bind(SerialState.log)} />
+		<IconButton icon={faList} label={$_("SERIAL_TEXT_VIEW")} active={mode === Mode.TEXT} aria-pressed={mode === Mode.TEXT} onclick={() => (mode = Mode.TEXT)} />
+		<IconButton icon={faChartLine} label={$_("SERIAL_CHART_VIEW")} active={mode === Mode.CHART} aria-pressed={mode === Mode.CHART} onclick={() => (mode = Mode.CHART)} />
+		<span class="mx-1 h-6 w-px bg-line" aria-hidden="true"></span>
+		<IconButton icon={faDownload} label={$_("SERIAL_DOWNLOAD")} disabled={SerialState.log.log.length === 0} onclick={download} />
+		<IconButton icon={faTrash} label={$_("SERIAL_CLEAR")} disabled={SerialState.log.log.length === 0} onclick={SerialState.log.clear.bind(SerialState.log)} />
 	{/snippet}
 
-	{#if !SerialState.port}
-		<div class="flex justify-between items-center bg-primary text-on-primary w-full px-2.5 py-1.5 pl-2.5">
-			<div>
-				<div class="text-lg font-bold">{$_("NOT_CONNECTED")}</div>
-				<div class="text-sm opacity-80">{$_("NOT_CONNECTED_DESC")}</div>
+	<div class="flex w-[800px] flex-col">
+		{#if !SerialState.port}
+			<ConnectBanner onconnect={connect} />
+		{/if}
+		<SensorState />
+		{#if mode === Mode.TEXT}
+			<div class="h-[30vh] min-h-48 overflow-y-auto" bind:this={element} aria-live="polite">
+				{#if SerialState.log.log.length === 0}
+					<Empty.Root class="h-full">
+						<Empty.Header>
+							<Empty.Media variant="icon"><Icon icon={faTerminal} /></Empty.Media>
+							<Empty.Description>{$_("SERIAL_EMPTY")}</Empty.Description>
+						</Empty.Header>
+					</Empty.Root>
+				{:else}
+					<ol class="py-2 font-mono text-[13px] leading-relaxed">
+						{#each SerialState.log.log as item (item.id)}
+							<li class="flex gap-4 px-4 py-0.5 hover:bg-surface">
+								<span class="shrink-0 tabular-nums text-muted-foreground">{formatDate(item.date)}</span>
+								<span class="break-all">{item.content}</span>
+							</li>
+						{/each}
+					</ol>
+				{/if}
 			</div>
-			<Button mode={"accent"} name={$_("CHOOSE_ROBOT")} onclick={connect} />
-		</div>
-	{/if}
-	<SensorState />
-	{#if mode === Mode.TEXT}
-		<div class="w-[800px] max-h-[30vh] overflow-y-auto bg-bg-tint" bind:this={element}>
-			{#each SerialState.log.log as item (item.id)}
-				<div class="flex p-1.5">
-					<div class="text-text-muted border-r border-text-muted mr-1.5 pr-1.5">{formatDate(item.date)}</div>
-					<div class="text-primary-dark font-mono">{item.content}</div>
-				</div>
-			{/each}
-		</div>
-	{:else if mode === Mode.CHART}
-		<Chart />
-	{/if}
-	{#if SerialState.port}
-		<div class="flex flex-col bg-primary text-on-primary">
-			<div class="flex gap-2.5 px-2.5 pt-2.5 pb-1.5">
-				<Button mode={"accent"} name={format(new Date(), 'yyMMddiHHmmss')} icon={faClock} inline onclick={insertDate} />
-			</div>
-			<form onsubmit={send}>
-				<TextInput placeholder={$_("SERIAL_PROMPT_PLACEHOLDER")} bind:value bind:input mode={"primary"} rounded={false} />
+		{:else if mode === Mode.CHART}
+			<Chart />
+		{/if}
+		{#if SerialState.port}
+			<form onsubmit={send} class="flex items-center gap-2 border-t border-line p-3">
+				<IconButton icon={faClock} label={$_("INSERT_TIMESTAMP")} side="top" variant="outline" onclick={insertDate} />
+				<Input bind:ref={input} bind:value placeholder={$_("SERIAL_PROMPT_PLACEHOLDER")} aria-label={$_("SERIAL_PROMPT_PLACEHOLDER")} class="flex-1" />
+				<Button type="submit" disabled={!value}><Icon icon={faPaperPlane} />{$_("SEND")}</Button>
 			</form>
-		</div>
-	{/if}
+		{/if}
+	</div>
 </Windowed>

@@ -1,9 +1,12 @@
 <script lang="ts">
 import { faWindows } from "@fortawesome/free-brands-svg-icons";
 import {
+	faChevronDown,
 	faCircleCheck,
+	faCode,
 	faComment,
 	faDownload,
+	faEllipsis,
 	faEnvelope,
 	faFile,
 	faFloppyDisk,
@@ -13,40 +16,45 @@ import {
 	faLightbulb,
 	faMoon,
 	faPen,
+	faPlay,
+	faPlug,
 	faProjectDiagram,
+	faPuzzlePiece,
 	faQuestionCircle,
 	faRedo,
 	faRobot,
 	faSave,
 	faSquarePollHorizontal,
 	faUndo,
+	faUpload,
 	faVolumeHigh,
-	faVolumeXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { serialization } from "blockly";
+import { tick } from "svelte";
 import { _, locale } from "svelte-i18n";
-import block from "$assets/block.svg";
 import defaultProgram from "$assets/default-program.json?raw";
 import leaphyLogo from "$assets/leaphy-logo.svg";
+import IconButton from "$components/app/IconButton.svelte";
 import Circuit from "$components/core/popups/popups/Circuit.svelte";
 import Connect from "$components/core/popups/popups/Connect.svelte";
 import DriverInstall from "$components/core/popups/popups/DriverInstall.svelte";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
-import Button from "$components/ui/Button.svelte";
-import ContextItem from "$components/ui/ContextItem.svelte";
 import { replaceWorkspace } from "$domain/blockly/blockly";
 import ExtensionState from "$domain/blockly/extensions.svelte";
 import { getMissingBlocks } from "$domain/blockly/requiredBlocks";
 import { PermissionDeniedError } from "$domain/handles";
 import { RobotType } from "$domain/robots.types";
+import { Button } from "$lib/components/ui/button/index.js";
+import * as DropdownMenu from "$lib/components/ui/dropdown-menu/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import AppState, { Screen, Theme } from "$state/app.svelte";
 import BlocklyState from "$state/blockly.svelte";
 import EmbedState from "$state/embed.svelte";
 import MLState from "$state/ml.svelte";
 import PopupState from "$state/popup.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
-import { isUserCancel } from "$state/utils";
+import { isUserCancel, track } from "$state/utils";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
 import { downloadDrivers } from "../../../drivers";
 import MicroPythonIO from "../../../micropython";
@@ -136,6 +144,7 @@ async function upload() {
 
 	PopupState.open({
 		component: Uploader,
+		dismissible: false,
 		data: {
 			getCode: async () => {
 				if (WorkspaceState.Mode !== Mode.BLOCKS) {
@@ -189,6 +198,22 @@ async function changeRobot() {
 async function newProject() {
 	PopupState.clear();
 
+	// Only ask when there's real work to lose: more than an empty project, not yet saved
+	if (!WorkspaceState.isEmpty() && !WorkspaceState.saveState) {
+		const ok = await PopupState.open({
+			component: Warning,
+			data: {
+				title: "NEW_PROJECT_TITLE",
+				message: isCodeMode
+					? "NEW_PROJECT_DESC_CODE"
+					: "NEW_PROJECT_DESC_BLOCKS",
+				confirm: "NEW_PROJECT_CONFIRM",
+			},
+			allowInteraction: false,
+		});
+		if (!ok) return;
+	}
+
 	WorkspaceState.handle = undefined;
 	WorkspaceState.handleSave = undefined;
 
@@ -197,6 +222,9 @@ async function newProject() {
 	if (BlocklyState.workspace) {
 		replaceWorkspace(JSON.parse(defaultProgram), BlocklyState.workspace);
 	}
+
+	// A fresh project has nothing to save yet
+	WorkspaceState.saveState = true;
 }
 
 async function saveProjectAs() {
@@ -287,7 +315,7 @@ async function saveProject() {
 function saveDynamic() {
 	if (WorkspaceState.handle) return saveProject();
 
-	saveProjectAs();
+	return saveProjectAs();
 }
 
 function examples() {
@@ -353,15 +381,20 @@ function redo() {
 async function blocks() {
 	PopupState.clear();
 	if (!WorkspaceState.saveState) {
-		const ok = await PopupState.open({
+		const choice = await PopupState.open({
 			component: Warning,
 			data: {
 				title: "CONFIRMEDITORCHANGE_TITLE",
 				message: "EDITORCHANGEINSTRUCTIONS",
+				cancelLabel: "EDITORCHANGE_CANCEL",
+				extra: "EDITORCHANGE_SAVE",
+				confirm: "EDITORCHANGE_CONFIRM",
 			},
 			allowInteraction: false,
 		});
-		if (!ok) return;
+		// "Save first" saves the code and stays in the code editor
+		if (choice === "extra") return saveDynamic();
+		if (!choice) return;
 	}
 
 	await WorkspaceState.tempSave();
@@ -416,97 +449,347 @@ function openESPProgrammerPopup() {
 		allowInteraction: true,
 	});
 }
+
+const inWorkspace = $derived(AppState.Screen === Screen.WORKSPACE);
+const isCodeMode = $derived(
+	WorkspaceState.Mode === Mode.ADVANCED || WorkspaceState.Mode === Mode.PYTHON,
+);
+const runsPython = $derived(
+	WorkspaceState.Mode === Mode.PYTHON ||
+		(WorkspaceState.Mode === Mode.BLOCKS &&
+			WorkspaceState.robot?.type === RobotType.L_MICROPYTHON),
+);
+const showEditorSwitch = $derived(
+	WorkspaceState.Mode === Mode.BLOCKS || isCodeMode,
+);
+let connecting = $state(false);
+let moreOpen = $state(false);
+
+// Show every label that fits. When the header overflows (narrow window, long
+// translations) collapse step by step: 1 chevrons + Save label, 2 Connect and
+// Blocks/Code labels, 3 Tips/More labels, 4 logo and the Project label.
+let headerEl = $state<HTMLElement>();
+let compact = $state(0);
+let fitting = false;
+
+async function fit() {
+	if (!headerEl || fitting) return;
+	fitting = true;
+	compact = 0;
+	await tick();
+	while (headerEl.scrollWidth > headerEl.clientWidth + 1 && compact < 4) {
+		compact++;
+		await tick();
+	}
+	fitting = false;
+}
+
+$effect(() => {
+	if (!headerEl) return;
+	const observer = new ResizeObserver(() => requestAnimationFrame(fit));
+	observer.observe(headerEl);
+	return () => observer.disconnect();
+});
+
+$effect(() => {
+	// Re-fit when the content of the header changes
+	track($locale);
+	track(AppState.Screen);
+	track(WorkspaceState.Mode);
+	track(SerialState.status);
+	track(MLState.enabled);
+	track(WorkspaceState.microPythonIO);
+	requestAnimationFrame(fit);
+});
+
+async function connectWithState() {
+	connecting = true;
+	try {
+		await connect();
+	} finally {
+		connecting = false;
+	}
+}
+
+function toCode() {
+	if (WorkspaceState.Mode !== Mode.BLOCKS) return;
+	return WorkspaceState.robot.type === RobotType.L_MICROPYTHON
+		? python()
+		: cpp();
+}
+
+function toBlocks() {
+	if (!isCodeMode) return;
+	return blocks();
+}
 </script>
 
-<header class="flex justify-between items-center bg-primary px-2.5 h-16">
-	<div class="flex items-center gap-2.5">
-		<img class="h-5 mr-2.5" src={leaphyLogo} alt="Leaphy" />
-		{#if AppState.Screen === Screen.WORKSPACE}
-			<Button name={$_("PROJECT")} mode={"outlined"}>
-				{#snippet context(open)}
-					<ContextItem icon={faFile} name={$_("NEW")} onclick={newProject} {open} />
-					<ContextItem icon={faFolder} name={$_("OPEN")} onclick={openProject} {open} />
-					<ContextItem icon={faFloppyDisk} name={$_("SAVE")} onclick={saveProject} disabled={!WorkspaceState.handle} {open} />
-					<ContextItem icon={faFloppyDisk} name={$_("SAVEAS")} onclick={saveProjectAs} {open} />
-					<ContextItem icon={faRobot} name={$_("CHANGE_ROBOT")} onclick={changeRobot} {open} disabled={EmbedState.isEmbedded} />
-				{/snippet}
-			</Button>
-			<Button name={$_("HELP")} mode={"outlined"}>
-				{#snippet context(open)}
-					{#if WorkspaceState.Mode === Mode.BLOCKS}
-						<ContextItem icon={faGraduationCap} name={$_("EXAMPLES")} onclick={examples} {open} />
-						{#if arduino.builder}
-							<ContextItem icon={faProjectDiagram} name={$_("CIRCUIT")} onclick={openCircuitPopup} {open} />
+<header
+	bind:this={headerEl}
+	class="app-header relative z-10 flex h-(--header-height) items-center justify-between gap-2 px-3"
+>
+	<div class="flex shrink-0 items-center gap-1">
+		<span
+			role="img"
+			aria-label="Leaphy EasyBloqs"
+			class="logo mr-2 h-4 shrink-0 bg-white {inWorkspace && compact >= 4 ? 'hidden' : 'block'}"
+			style:mask-image="url({leaphyLogo})"
+			style:-webkit-mask-image="url({leaphyLogo})"
+		></span>
+
+		{#if inWorkspace}
+			<nav class="flex items-center" aria-label={$_("PROJECT")}>
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("PROJECT")}>
+								<Icon icon={faFolder} class="size-3.5" />
+								{#if compact < 4}<span>{$_("PROJECT")}</span>{/if}
+								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start">
+						<DropdownMenu.Item onSelect={newProject}><Icon icon={faFile} />{$_("NEW")}</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={openProject}><Icon icon={faFolder} />{$_("OPEN")}</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onSelect={saveProject} disabled={!WorkspaceState.handle}><Icon icon={faFloppyDisk} />{$_("SAVE")}</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={saveProjectAs}><Icon icon={faDownload} />{$_("SAVEAS")}</DropdownMenu.Item>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onSelect={changeRobot} disabled={EmbedState.isEmbedded}><Icon icon={faRobot} />{$_("CHANGE_ROBOT")}</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("HELP")}>
+								<Icon icon={faLightbulb} class="size-3.5" />
+								{#if compact < 3}<span>{$_("HELP")}</span>{/if}
+								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
+							</Button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start">
+						{#if WorkspaceState.Mode === Mode.BLOCKS}
+							<DropdownMenu.Item onSelect={examples}><Icon icon={faGraduationCap} />{$_("EXAMPLES")}</DropdownMenu.Item>
+							{#if arduino.builder}
+								<DropdownMenu.Item onSelect={openCircuitPopup}><Icon icon={faProjectDiagram} />{$_("CIRCUIT")}</DropdownMenu.Item>
+							{/if}
+							<DropdownMenu.Separator />
 						{/if}
-					{/if}
-					<ContextItem icon={faWindows} name={$_("DRIVER_INSTALL_TITLE")} onclick={driverHelp} {open} />
-					<ContextItem icon={faQuestionCircle} name={$_("HELP_FORUM")} onclick={discord} {open} />
-					<ContextItem icon={faEnvelope} name="{$_('EMAIL')} (helpdesk@leaphy.org)" onclick={email} {open} />
-					<ContextItem icon={faComment} name={$_("FEEDBACK")} onclick={feedback} {open} />
-				{/snippet}
-			</Button>
-			<Button name={$_("MORE")} mode={"outlined"}>
-				{#snippet context(open)}
-					<ContextItem icon={faQuestionCircle} name={$_("MORE_ABOUT")} onclick={about} {open} />
-					<ContextItem icon={faGlobe} name={$_("LANGUAGE")} disabled={EmbedState.isEmbedded} {open}>
-						{#snippet context()}
-							<ContextItem selected={$locale === "en"} name={"English"} onclick={() => setLocale("en")} {open} />
-							<ContextItem selected={$locale === "nl"} name={"Nederlands"} onclick={() => setLocale("nl")} {open} />
-							<ContextItem selected={$locale === "ua"} name={"Yкраїнська"} onclick={() => setLocale("ua")} {open} />
+						<DropdownMenu.Item onSelect={driverHelp}><Icon icon={faWindows} />{$_("DRIVER_INSTALL_TITLE")}</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={discord}><Icon icon={faQuestionCircle} />{$_("HELP_FORUM")}</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={email}>
+							<Icon icon={faEnvelope} />
+							<span class="flex flex-col">
+								{$_("EMAIL")}
+								<span class="text-[13px] text-muted-foreground">helpdesk@leaphy.org</span>
+							</span>
+						</DropdownMenu.Item>
+						<DropdownMenu.Item onSelect={feedback}><Icon icon={faComment} />{$_("FEEDBACK")}</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+
+				<DropdownMenu.Root bind:open={moreOpen}>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("MORE")}>
+								<Icon icon={faEllipsis} class="size-3.5" />
+								{#if compact < 3}<span>{$_("MORE")}</span>{/if}
+								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
+							</Button>
 						{/snippet}
-					</ContextItem>
-					<ContextItem icon={AppState.theme === Theme.LIGHT ? faLightbulb : faMoon} name={$_("THEME")} {open}>
-						{#snippet context(open)}
-							<ContextItem selected={AppState.theme === Theme.LIGHT} name={$_("LIGHT_THEME")} onclick={() => AppState.theme = Theme.LIGHT} {open} />
-							<ContextItem selected={AppState.theme === Theme.DARK} name={$_("DARK_THEME")} onclick={() => AppState.theme = Theme.DARK} {open} />
-						{/snippet}
-					</ContextItem>
-					<ContextItem icon={BlocklyState.audio ? faVolumeXmark : faVolumeHigh} name={$_(BlocklyState.audio ? "SOUND_OFF" : "SOUND_ON")} onclick={() => BlocklyState.audio = !BlocklyState.audio} {open} />
-					<ContextItem icon={faSquarePollHorizontal} name={$_("VIEW_LOG")} onclick={log} {open} />
-					{#if navigator.platform.startsWith("Win")}
-						<ContextItem icon={faDownload} name={$_("DOWNLOAD_DRIVERS")} onclick={downloadDrivers} {open} />
-					{/if}
-					<ContextItem icon={faRobot} name={$_("ESP_PROGRAMMER")} onclick={openESPProgrammerPopup} {open} />
-				{/snippet}
-			</Button>
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start">
+						<DropdownMenu.Item onSelect={about}><Icon icon={faQuestionCircle} />{$_("MORE_ABOUT")}</DropdownMenu.Item>
+						<DropdownMenu.Sub>
+							<DropdownMenu.SubTrigger disabled={EmbedState.isEmbedded}><Icon icon={faGlobe} />{$_("LANGUAGE")}</DropdownMenu.SubTrigger>
+							<DropdownMenu.SubContent>
+								<DropdownMenu.RadioGroup value={$locale} onValueChange={(language) => { setLocale(language); moreOpen = false; }}>
+									<DropdownMenu.RadioItem value="en">English</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value="nl">Nederlands</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value="ua">Українська</DropdownMenu.RadioItem>
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.SubContent>
+						</DropdownMenu.Sub>
+						<DropdownMenu.Sub>
+							<DropdownMenu.SubTrigger><Icon icon={AppState.theme === Theme.LIGHT ? faLightbulb : faMoon} />{$_("THEME")}</DropdownMenu.SubTrigger>
+							<DropdownMenu.SubContent>
+								<DropdownMenu.RadioGroup value={AppState.theme} onValueChange={(theme) => { AppState.theme = theme as Theme; moreOpen = false; }}>
+									<DropdownMenu.RadioItem value={Theme.LIGHT}>{$_("LIGHT_THEME")}</DropdownMenu.RadioItem>
+									<DropdownMenu.RadioItem value={Theme.DARK}>{$_("DARK_THEME")}</DropdownMenu.RadioItem>
+								</DropdownMenu.RadioGroup>
+							</DropdownMenu.SubContent>
+						</DropdownMenu.Sub>
+						<DropdownMenu.CheckboxItem closeOnSelect={false} bind:checked={BlocklyState.audio}>
+							<Icon icon={faVolumeHigh} />{$_("SOUND")}
+						</DropdownMenu.CheckboxItem>
+						<DropdownMenu.Separator />
+						<DropdownMenu.Item onSelect={log}><Icon icon={faSquarePollHorizontal} />{$_("VIEW_LOG")}</DropdownMenu.Item>
+						{#if navigator.platform.startsWith("Win")}
+							<DropdownMenu.Item onSelect={downloadDrivers}><Icon icon={faDownload} />{$_("DOWNLOAD_DRIVERS")}</DropdownMenu.Item>
+						{/if}
+						<DropdownMenu.Item onSelect={openESPProgrammerPopup}><Icon icon={faRobot} />{$_("ESP_PROGRAMMER")}</DropdownMenu.Item>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			</nav>
+
 			{#if WorkspaceState.Mode !== Mode.PYTHON}
-				<Button name={$_("CHOOSE_ROBOT")} mode={"outlined"} onclick={connect} />
-			{/if}
-		{/if}
-	</div>
-
-	<div class="flex items-center gap-2.5">
-		{#if AppState.Screen === Screen.WORKSPACE && WorkspaceState.Mode === Mode.BLOCKS}
-			<Button mode={"outlined"} icon={faUndo} onclick={undo} disabled={!BlocklyState.canUndo} />
-			<Button mode={"outlined"} icon={faRedo} onclick={redo} disabled={!BlocklyState.canRedo} />
-		{/if}
-	</div>
-
-	<div class="flex items-center gap-2.5">
-		{#if AppState.Screen === Screen.WORKSPACE}
-			{#if WorkspaceState.Mode === Mode.BLOCKS}
-				<Button mode={"outlined"} icon={faPen} name={$_("CODE")} disabled={EmbedState.isEmbedded} onclick={WorkspaceState.robot.type === RobotType.L_MICROPYTHON ? python : cpp} />
-			{:else if WorkspaceState.Mode === Mode.ADVANCED || WorkspaceState.Mode === Mode.PYTHON}
-				<Button mode={"outlined"} icon={block} name={$_("BLOCKS")} disabled={EmbedState.isEmbedded} onclick={blocks} />
-			{/if}
-
-			<Button icon={faSave} name={$_("SAVE")} mode={"outlined"} onclick={saveDynamic} />
-
-			{#if WorkspaceState.Mode === Mode.PYTHON || (WorkspaceState.Mode === Mode.BLOCKS && WorkspaceState.robot.type === RobotType.L_MICROPYTHON)}
-				{#if WorkspaceState.microPythonIO}
-					<Button name={$_("RUN_CODE")} mode={"accent"} onclick={runPython} />
+								{#if SerialState.status === "ready"}
+					<Button variant="ghost" size="sm" onclick={connectWithState} class="px-3" aria-label={$_("ROBOT_CONNECTED")} title={$_("ROBOT_CONNECTED")}>
+						<span class="relative flex size-4 items-center justify-center">
+							<Icon icon={faPlug} class="size-3.5" />
+							<span class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-dominant bg-success"></span>
+						</span>
+						{#if compact < 2}<span>{$_("ROBOT_CONNECTED")}</span>{/if}
+					</Button>
 				{:else}
-					<Button name={$_("CONNECT_PYTHON_ROBOT")} mode={"accent"} onclick={connectPython} />
+					<Button variant="outline" size="sm" onclick={connectWithState} loading={connecting || SerialState.status === "connecting"} class="px-3" aria-label={$_("CONNECT_ROBOT")} title={$_("CONNECT_ROBOT")}>
+						<Icon icon={faPlug} class="size-3.5" />
+						{#if compact < 2}<span>{$_("CONNECT_ROBOT")}</span>{/if}
+					</Button>
+				{/if}
+			{/if}
+		{/if}
+	</div>
+
+	{#if inWorkspace}
+		<div class="flex shrink-0 items-center gap-1">
+			{#if WorkspaceState.Mode === Mode.BLOCKS}
+				<div class="flex items-center">
+					<IconButton icon={faUndo} label={$_("UNDO")} size="icon-xs" class="size-8" onclick={undo} disabled={!BlocklyState.canUndo} />
+					<IconButton icon={faRedo} label={$_("REDO")} size="icon-xs" class="size-8" onclick={redo} disabled={!BlocklyState.canRedo} />
+				</div>
+			{/if}
+
+			{#if showEditorSwitch}
+				<!-- Segmented control: 44px pills in a track with 4px padding and a 1px border -->
+				<div role="group" aria-label={$_("EDITOR_VIEW")} class="flex h-9 items-center gap-0.5 rounded-full border border-line bg-surface p-[2px]">
+					<button
+						type="button"
+						aria-pressed={WorkspaceState.Mode === Mode.BLOCKS}
+						disabled={EmbedState.isEmbedded}
+						onclick={toBlocks}
+						title={$_("BLOCKS")}
+						class="segment"
+					>
+						<Icon icon={faPuzzlePiece} class="size-3.5" />
+						<span class={compact >= 2 ? "sr-only" : ""}>{$_("BLOCKS")}</span>
+					</button>
+					<button
+						type="button"
+						aria-pressed={isCodeMode}
+						disabled={EmbedState.isEmbedded}
+						onclick={toCode}
+						title={$_("CODE")}
+						class="segment"
+					>
+						<Icon icon={faCode} class="size-3.5" />
+						<span class={compact >= 2 ? "sr-only" : ""}>{$_("CODE")}</span>
+					</button>
+				</div>
+			{/if}
+
+			<Button variant="outline" size="sm" onclick={saveDynamic} class="relative px-3" aria-label={$_("SAVE")} title={$_("SAVE")} aria-describedby="save-state">
+				<Icon icon={faSave} class="size-4" />
+				{#if compact < 1}<span>{$_("SAVE")}</span>{/if}
+				{#if !WorkspaceState.saveState}
+					<span class="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-dominant bg-warning" aria-hidden="true"></span>
+				{/if}
+				<span id="save-state" class="sr-only">{$_(WorkspaceState.saveState ? "ALL_SAVED" : "UNSAVED_CHANGES")}</span>
+			</Button>
+
+			{#if runsPython}
+				{#if WorkspaceState.microPythonIO}
+					<Button size="sm" onclick={runPython}><Icon icon={faPlay} />{$_("RUN_CODE")}</Button>
+				{:else}
+					<Button size="sm" onclick={connectPython}><Icon icon={faPlug} />{$_("CONNECT_PYTHON_ROBOT")}</Button>
 				{/if}
 			{:else if WorkspaceState.Mode === Mode.ML}
-				<Button name={$_("ML_CLOSE")} mode={"accent"} onclick={upload} />
+				<Button size="sm" onclick={upload}>{$_("ML_CLOSE")}</Button>
 			{:else}
-				<Button name={MLState.enabled ? $_("ML_OPEN") : $_("UPLOAD")} mode={"accent"} onclick={upload} />
+				<Button size="sm" onclick={upload}>
+					<Icon icon={MLState.enabled ? faRobot : faUpload} />
+					{MLState.enabled ? $_("ML_OPEN") : $_("UPLOAD")}
+				</Button>
 			{/if}
 
 			{#if EmbedState.action}
-				<Button icon={faCircleCheck} name={EmbedState.action} mode="tint" onclick={() => EmbedState.callAction()} />
+				<Button variant="secondary" size="sm" onclick={() => EmbedState.callAction()}>
+					<Icon icon={faCircleCheck} />{EmbedState.action}
+				</Button>
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 </header>
+
+<style>
+	/* The header is a dominant colour band: controls inside it read white-on-teal. */
+	.app-header {
+		background: var(--dominant);
+		--foreground: #ffffff;
+		--muted-foreground: rgb(255 255 255 / 0.78);
+		--line: rgb(255 255 255 / 0.32);
+		--surface: rgb(255 255 255 / 0.1);
+		--surface-strong: rgb(255 255 255 / 0.16);
+		--raised: rgb(255 255 255 / 0.06);
+		--primary: #ffffff;
+		--primary-foreground: var(--dominant);
+		--dominant-press: rgb(0 0 0 / 0.28);
+		--key-edge: rgb(255 255 255 / 0.32);
+		--key-edge-hover: rgb(255 255 255 / 0.5);
+		--ring: #ffffff;
+		/* Status dots need the brighter tints to show on the teal band */
+		--success: var(--success-on-dominant);
+		--warning: var(--warning-on-dominant);
+		color: #ffffff;
+	}
+	.app-header :global([data-slot="button"]) {
+		font-size: 13px;
+	}
+	.app-header :global([data-slot="button"]:not([class*="px-"])) {
+		padding-inline: 12px;
+	}
+
+	.logo {
+		aspect-ratio: 274 / 22;
+		mask-repeat: no-repeat;
+		mask-size: contain;
+		-webkit-mask-repeat: no-repeat;
+		-webkit-mask-size: contain;
+	}
+
+	.segment {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		height: 30px;
+		min-width: 30px;
+		padding: 0 12px;
+		border-radius: 9999px;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--muted-foreground);
+		cursor: pointer;
+		transition:
+			background-color 150ms ease-out,
+			color 150ms ease-out;
+	}
+	.segment:hover:not(:disabled):not([aria-pressed="true"]) {
+		color: var(--foreground);
+		background: var(--surface-strong);
+	}
+	.segment[aria-pressed="true"] {
+		background: var(--primary);
+		color: var(--primary-foreground);
+	}
+	.segment:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+	.segment[aria-pressed="true"]:disabled {
+		opacity: 1;
+	}
+</style>

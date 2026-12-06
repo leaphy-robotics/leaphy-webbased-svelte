@@ -23,7 +23,7 @@ test("Saving - Backpack", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	// Load a different robot type than before, cause why not
 	await selectRobot(page, "Leaphy Starling");
 
@@ -53,7 +53,7 @@ test("Saving - Blockly", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	await selectRobot(page, "Leaphy Original");
 	await expect(page.getByText("repeat forever")).toBeVisible();
 });
@@ -66,11 +66,9 @@ test("Saving - Blockly - Continue working", async ({ page }) => {
 	await page.reload();
 
 	await page
-		.getByRole("button", {
-			name: "Leaphy Original Leaphy Original Temporary save",
-		})
-		.click();
-	await page.getByText("Continue").and(page.getByRole("button")).click();
+		.getByRole("radio", { name: /^Leaphy Original/ })
+		.check({ force: true });
+	await page.getByRole("button", { name: "Open project" }).click();
 	await expect(page.getByText("repeat forever")).toBeVisible();
 });
 
@@ -91,7 +89,7 @@ test("Saving - C++", async ({ page }) => {
 
 	await page.reload();
 
-	await page.getByText("Cancel").click();
+	await page.getByRole("button", { name: "Start something new" }).click();
 	await selectRobot(page, "Leaphy C++");
 	await expect(page.getByText("setup")).toBeHidden();
 	await expect(page.getByText("testing")).toBeVisible();
@@ -115,7 +113,7 @@ test("Saving - C++ - Continue working", async ({ page }) => {
 	await page.reload();
 
 	await page.getByText("C++ - Arduino Uno").click();
-	await page.getByText("Continue").and(page.getByRole("button")).click();
+	await page.getByRole("button", { name: "Open project" }).click();
 	await expect(page.getByText("setup")).toBeHidden();
 	await expect(page.getByText("testing")).toBeVisible();
 });
@@ -127,6 +125,8 @@ test("Saving - New project", async ({ page }) => {
 	// Start a new project, should reset to the default
 	await page.getByRole("button", { name: "My projects" }).click();
 	await page.getByText("New").click();
+	// The example hasn't been saved, so we're asked before it's thrown away
+	await page.getByRole("button", { name: "Start new project" }).click();
 
 	// Its a new project, it should not be here!
 	await expect(page.getByText("repeat forever")).toBeHidden();

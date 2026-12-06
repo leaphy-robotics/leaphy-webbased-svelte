@@ -17,7 +17,7 @@ test("Arduino - Blockly upload", async ({ page }) => {
 		timeout: 30000,
 	});
 	await expect(
-		page.getByRole("heading", { name: "Robot update complete" }),
+		page.getByRole("heading", { name: "Your robot has the new program" }),
 	).toBeVisible({
 		timeout: 50, // It should already be visible
 	});
@@ -32,7 +32,7 @@ test("Arduino - C++ upload", async ({ page }) => {
 		timeout: 15000,
 	});
 	await expect(
-		page.getByRole("heading", { name: "Robot update complete" }),
+		page.getByRole("heading", { name: "Your robot has the new program" }),
 	).toBeVisible({
 		timeout: 50, // It should already be visible
 	});

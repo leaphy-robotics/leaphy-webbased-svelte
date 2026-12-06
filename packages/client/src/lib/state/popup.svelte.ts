@@ -10,6 +10,8 @@ import EmbedState from "./embed.svelte";
 export enum Anchor {
 	TopLeft = "0 0",
 	Center = "-50% -50%",
+	/** Position is the bottom-right corner, so the popup grows up and to the left */
+	BottomRight = "-100% -100%",
 }
 
 interface Popup {
@@ -17,6 +19,10 @@ interface Popup {
 	data: Record<string, any>;
 	allowInteraction: boolean;
 	allowOverflow?: boolean;
+	/** Whether Escape closes it. Turn off while something must not be interrupted (an upload). */
+	dismissible?: boolean;
+	/** Cover the whole window instead of floating as a dialog. */
+	fullscreen?: boolean;
 
 	position?: { x: number; y: number };
 	anchor?: Anchor;
@@ -47,6 +53,8 @@ function mapRobots<Type extends { robot: string }>(saves: Type[] = []): Type[] {
 	});
 }
 
+let activations = 0;
+
 export class PopupState {
 	id = $state<number>();
 
@@ -54,10 +62,15 @@ export class PopupState {
 	data = $state<Record<string, any>>();
 	allowInteraction = $state<boolean>();
 	allowOverflow = $state<boolean>();
+	dismissible = $state<boolean>(true);
+	fullscreen = $state<boolean>(false);
 
 	position = $state({ x: 0, y: 0 });
 	onclose: () => void = undefined;
 	anchor = $state<Anchor>(Anchor.Center);
+
+	/** Order in which popups were last opened or used; the highest one is on top for Escape. */
+	activation = 0;
 
 	constructor(
 		id: number,
@@ -70,9 +83,17 @@ export class PopupState {
 		this.data = props.data;
 		this.allowInteraction = props.allowInteraction;
 		this.allowOverflow = props.allowOverflow || false;
+		this.dismissible = props.dismissible ?? true;
+		this.fullscreen = props.fullscreen ?? false;
 
 		if (props.position) this.position = props.position;
 		if (props.anchor) this.anchor = props.anchor;
+		this.activate();
+	}
+
+	/** Marks this popup as the one most recently opened or used. */
+	activate() {
+		this.activation = ++activations;
 	}
 }
 
@@ -215,6 +236,20 @@ class PopupsState {
 			data: { saves },
 			allowInteraction: false,
 		});
+	}
+
+	/**
+	 * The popup that Escape applies to: the top-most modal if there is one (even when it
+	 * can't be dismissed, so nothing closes behind it), otherwise the tool window that was
+	 * opened or used last.
+	 */
+	get escapeTarget(): PopupState | undefined {
+		const modal = this.popups.findLast((popup) => !popup.allowInteraction);
+		if (modal) return modal;
+
+		return this.popups
+			.filter((popup) => popup.dismissible)
+			.sort((a, b) => b.activation - a.activation)[0];
 	}
 
 	clear() {

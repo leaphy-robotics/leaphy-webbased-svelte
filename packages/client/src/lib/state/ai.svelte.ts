@@ -9,8 +9,17 @@ class AIState {
 
 	visible = $state(false);
 	block = $state<BlockSvg>();
+	/** "sensor" shows only how the block's sensor works, without asking the AI */
+	mode = $state<"ai" | "sensor">("ai");
+
+	showSensor(block: BlockSvg) {
+		this.mode = "sensor";
+		this.block = block;
+		this.visible = true;
+	}
 
 	async explain(block: BlockSvg) {
+		this.mode = "ai";
 		this.loading = true;
 		this.block = block;
 		this.visible = true;

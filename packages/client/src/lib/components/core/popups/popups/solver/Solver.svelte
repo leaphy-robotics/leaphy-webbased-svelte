@@ -5,7 +5,7 @@ import { _ } from "svelte-i18n";
 import { Circle } from "svelte-loading-spinners";
 import SvelteMarkdown from "svelte-markdown";
 import Windowed from "$components/core/popups/Windowed.svelte";
-import Button from "$components/ui/Button.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
 import type { PopupState } from "$state/popup.svelte";
 import MultipleChoice from "./prompts/MultipleChoice.svelte";
 import PromptResult from "./prompts/PromptResult.svelte";
@@ -116,7 +116,7 @@ $effect(() => {
 </script>
 
 <Windowed title={$_("SOLVER")}>
-    <div class="p-5 flex flex-col gap-4 w-[800px] max-h-[80vh] overflow-y-auto" bind:this={contentElement}>
+    <div class="p-6 flex flex-col gap-4 w-[800px] max-h-[80vh] overflow-y-auto" bind:this={contentElement}>
         {#each messages as message}
             {#if message.type === "text"}
                 <div class="flex flex-col markdown-content">
@@ -134,13 +134,13 @@ $effect(() => {
                 <MultipleChoice question={question} />
             {/if}
         {:else if processing}
-            <div class="flex bg-bg-tint p-2.5 rounded-xl items-center gap-2.5">
+            <div class="flex items-center gap-3 rounded-xl bg-surface p-3">
                 <Circle size={20} color={"var(--primary)"} />
                 <span>{$_("THINKING")}</span>
             </div>
         {:else}
-            <div class="flex justify-center gap-2.5 mt-5">
-                <Button mode="secondary" onclick={close} name={$_("CLOSE")} />
+            <div class="mt-4 flex justify-center gap-3">
+                <Button variant="outline" onclick={close}>{$_("CLOSE")}</Button>
             </div>
         {/if}
     </div>

@@ -155,6 +155,6 @@ $effect(() => {
 });
 </script>
 
-<div class="p-2.5 bg-black">
+<div class="bg-[#13232b] p-3">
     <div class="h-[300px]" bind:this={element}></div>
 </div>

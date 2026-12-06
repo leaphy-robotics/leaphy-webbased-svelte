@@ -8,8 +8,8 @@ test("User Feedback", async ({ page }) => {
 
 	await page.getByRole("button", { name: "Tips" }).click();
 	await page.getByText("Suggestion / Feedback").click();
-	await page.getByPlaceholder("Your name...").fill("test");
-	await page.getByPlaceholder("Email").fill("test@ing");
+	await page.getByLabel("Your name").fill("test");
+	await page.getByLabel("Your email").fill("test@ing");
 	await page.locator("textarea").fill("test123");
 
 	await page.route("**/feedback", (route) => {

@@ -701,6 +701,7 @@ class TeachableMachineState implements ISerializer {
 		const firmware = new Uint8Array(await response.arrayBuffer());
 		const success = await PopupState.open({
 			component: Uploader,
+			dismissible: false,
 			data: {
 				program: { sketch: base64.fromByteArray(firmware) },
 				useReservedPort: true,

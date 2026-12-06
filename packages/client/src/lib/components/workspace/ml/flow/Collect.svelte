@@ -2,14 +2,17 @@
 import { faBluetooth } from "@fortawesome/free-brands-svg-icons";
 import { faRotateRight, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { ml } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/ui/Button.svelte";
-import Locked from "$components/ui/Locked.svelte";
-import StatusBanner from "$components/ui/StatusBanner.svelte";
-import Switch from "$components/ui/Switch.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
+import IconButton from "$components/app/IconButton.svelte";
+import Locked from "$components/app/Locked.svelte";
+import StatusBanner from "$components/app/StatusBanner.svelte";
 import AssignKey from "$components/workspace/ml/AssignKey.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import { Switch } from "$lib/components/ui/switch/index.js";
 import MLState, { MIN_SAMPLES_PER_CLASS } from "$state/ml.svelte";
 
 const hasKeys = $derived(MLState.classes.some((classData) => !!classData.key));
@@ -21,7 +24,7 @@ function count(index: number, classId: string) {
 }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-8">
 	<StepIntro title={$_("ML_COLLECT_TITLE")} description={$_("ML_COLLECT_DESC")} />
 
 	{#if MLState.connectionState === "connecting"}
@@ -29,43 +32,47 @@ function count(index: number, classId: string) {
 	{:else if MLState.connectionState === "lost"}
 		<StatusBanner kind="warning" title={$_("ML_CONNECTION_LOST")} message={$_("ML_CONNECTION_LOST_DESC")}>
 			{#snippet actions()}
-				<Button mode="secondary" icon={faBluetooth} name={$_("ML_RECONNECT")} onclick={() => MLState.connect()} />
+				<Button variant="outline" size="sm" onclick={() => MLState.connect()}><Icon icon={faBluetooth} />{$_("ML_RECONNECT")}</Button>
 			{/snippet}
 		</StatusBanner>
 	{:else if MLState.connectionState === "error"}
 		<StatusBanner kind="error" title={$_("ML_CONNECTION_FAILED")} message={MLState.connectionError ?? undefined}>
 			{#snippet actions()}
-				<Button mode="secondary" icon={faRotateRight} name={$_("TRY_AGAIN")} onclick={() => MLState.connect()} />
+				<Button variant="outline" size="sm" onclick={() => MLState.connect()}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 			{/snippet}
 		</StatusBanner>
 	{:else if MLState.connectionState === "disconnected"}
-		<StatusBanner kind="info" title={$_("ML_NOT_CONNECTED")} message={$_("ML_NOT_CONNECTED_DESC")}>
-			{#snippet actions()}
-				<Button mode="accent" icon={faBluetooth} name={$_("ML_CONNECT")} onclick={() => MLState.connect()} />
-			{/snippet}
-		</StatusBanner>
+		<!-- The banner is a full-width band; inside this card it gets its own frame -->
+		<div class="overflow-hidden rounded-2xl border border-line *:border-b-0">
+			<ConnectBanner
+				title={$_("ML_NOT_CONNECTED")}
+				description={$_("ML_NOT_CONNECTED_DESC")}
+				label={$_("ML_CONNECT")}
+				onconnect={() => MLState.connect()}
+			/>
+		</div>
 	{:else}
 		<StatusBanner kind="success" compact title={$_("ML_CONNECTED")} />
 	{/if}
 
 	<Locked locked={!MLState.connected} reason={$_("ML_LOCKED_NOT_CONNECTED")}>
-		<div class="flex flex-col gap-5">
+		<div class="flex flex-col gap-6">
 			<section class="flex flex-col gap-3 text-left">
 				<div class="flex flex-col">
-					<h2 class="m-0 text-base!">{$_("ML_YOUR_CLASSES")}</h2>
-					<span class="text-sm text-on-secondary-muted">{$_("ML_YOUR_CLASSES_DESC")}</span>
+					<h2 class="m-0 text-[18px]">{$_("ML_YOUR_CLASSES")}</h2>
+					<span class="text-sm text-muted-foreground">{$_("ML_YOUR_CLASSES_DESC")}</span>
 				</div>
-				<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
+				<div class="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
 					{#each MLState.classes as classData, index (classData.id)}
 						{@const examples = count(index, classData.id)}
-						<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(120px,200px)] items-center gap-4 border-b-2 border-secondary px-4 py-2 last:border-b-0
-							{MLState.classification === classData.id ? 'bg-primary/15' : ''}">
+						<div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(120px,200px)] items-center gap-4 border-b border-line px-4 py-2 last:border-b-0
+							{MLState.classification === classData.id ? 'bg-[color-mix(in_srgb,var(--dominant)_10%,var(--raised))]' : ''}">
 							<div class="truncate font-bold">{classData.name}</div>
 							<AssignKey {classData} />
 							<div class="flex flex-col gap-1">
-								<span class="text-right text-sm tabular-nums text-on-secondary-muted">{$_("ML_EXAMPLES", { values: { count: examples } })}</span>
-								<div class="h-1.5 overflow-hidden rounded-full bg-secondary">
-									<div class="h-full rounded-full transition-[width] {examples >= MIN_SAMPLES_PER_CLASS ? 'bg-success' : 'bg-accent'}" style:width={`${Math.min(100, (examples / MIN_SAMPLES_PER_CLASS) * 100)}%`}></div>
+								<span class="text-right text-sm tabular-nums text-muted-foreground">{$_("ML_EXAMPLES", { values: { count: examples } })}</span>
+								<div class="h-2 overflow-hidden rounded-full bg-surface-strong">
+									<div class="h-full rounded-full transition-[width] {examples >= MIN_SAMPLES_PER_CLASS ? 'bg-success' : 'bg-dominant'}" style:width={`${Math.min(100, (examples / MIN_SAMPLES_PER_CLASS) * 100)}%`}></div>
 								</div>
 							</div>
 						</div>
@@ -74,7 +81,7 @@ function count(index: number, classId: string) {
 			</section>
 
 			<section class="flex flex-col gap-3 text-left">
-				<div class="flex items-center gap-4 rounded-2xl bg-bg-tint p-4">
+				<div class="flex items-center gap-6 rounded-2xl border border-line bg-surface p-6">
 					<button
 						onclick={() => MLState.learn()}
 						disabled={!hasKeys && !MLState.learning}
@@ -82,7 +89,7 @@ function count(index: number, classId: string) {
 						aria-label={MLState.learning ? $_("ML_STOP_RECORDING") : $_("ML_RECORD")}
 					></button>
 					<div class="flex min-w-0 flex-1 flex-col gap-1" aria-live="polite">
-						<div class="text-base font-bold">
+						<div class="text-[17px] font-semibold">
 							{#if !MLState.learning}
 								{$_("ML_RECORD")}
 							{:else if MLState.classification}
@@ -91,7 +98,7 @@ function count(index: number, classId: string) {
 								<span class="inline-flex items-center gap-2"><span class="rec-dot"></span>{$_("ML_RECORDING")}</span>
 							{/if}
 						</div>
-						<div class="text-sm text-on-secondary-muted">
+						<div class="text-sm text-muted-foreground">
 							{#if !hasKeys}
 								{$_("ML_RECORD_NEEDS_KEYS")}
 							{:else if MLState.learning}
@@ -110,23 +117,27 @@ function count(index: number, classId: string) {
 					/>
 				{/if}
 				<div class="flex flex-col gap-1">
-					<Switch name={$_("ML_MANUAL")} bind:checked={MLState.manual} mode="secondary" />
-					<span class="text-sm text-on-secondary-muted">{$_("ML_MANUAL_HINT")}</span>
+					<div class="flex min-h-11 items-center gap-3">
+						<Switch id="ml-manual" bind:checked={MLState.manual} aria-describedby="ml-manual-hint" />
+						<Label for="ml-manual" class="font-medium">{$_("ML_MANUAL")}</Label>
+					</div>
+					<span id="ml-manual-hint" class="text-sm text-muted-foreground">{$_("ML_MANUAL_HINT")}</span>
 				</div>
 			</section>
 
 			{#if MLState.datasets.length > 0}
 				<section class="flex flex-col gap-3 text-left">
-					<h2 class="m-0 text-base!">{$_("ML_RECORDINGS")}</h2>
-					<div class="flex flex-col overflow-hidden rounded-2xl bg-bg-tint">
+					<h2 class="m-0 text-[18px]">{$_("ML_RECORDINGS")}</h2>
+					<div class="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
 						{#each MLState.datasets.toReversed() as dataset (dataset.id)}
-							<div class="flex items-center justify-between border-b-2 border-secondary px-5 py-2 last:border-b-0">
+							<div class="flex items-center justify-between gap-4 border-b border-line px-4 py-2 last:border-b-0">
 								<div>{$_("ML_RECORDING_ITEM", { values: { date: dataset.date.toLocaleString(), count: dataset.data.length } })}</div>
-								<button
+								<IconButton
+									icon={faTrash}
+									label={$_("ML_DELETE_RECORDING")}
+									class="text-danger"
 									onclick={() => ml.datasets.deleteItem(dataset.id)}
-									class="grid size-8 cursor-pointer place-items-center rounded-full border-none bg-transparent text-danger hover:bg-secondary"
-									aria-label={$_("ML_DELETE_RECORDING")}
-								><Fa icon={faTrash} /></button>
+								/>
 							</div>
 						{/each}
 					</div>
@@ -137,16 +148,33 @@ function count(index: number, classId: string) {
 </div>
 
 <style>
+	/* The record key: big, red and pressable, so it's the obvious thing to press. */
 	.record {
-		--size: 44px;
+		--size: 64px;
 		position: relative;
 		flex-shrink: 0;
-		border: none;
-		background: var(--background);
-		border-radius: 100%;
 		width: var(--size);
 		height: var(--size);
+		border-radius: 9999px;
+		border: 2px solid var(--key-edge);
+		background: var(--raised);
+		box-shadow: 0 var(--key-depth-lg) 0 0 var(--key-edge);
 		cursor: pointer;
+		transition:
+			transform 150ms ease-out,
+			box-shadow 150ms ease-out;
+	}
+	.record:hover:not(:disabled) {
+		transform: translateY(calc(var(--key-lift) * -1));
+		box-shadow: 0 calc(var(--key-depth-lg) + var(--key-lift)) 0 0 var(--key-edge);
+	}
+	.record:active:not(:disabled) {
+		transform: translateY(var(--key-depth-lg));
+		box-shadow: none;
+	}
+	.record:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 3px;
 	}
 	.record:before {
 		content: "";
@@ -154,20 +182,23 @@ function count(index: number, classId: string) {
 		top: 50%;
 		left: 50%;
 		transform: translate(-50%, -50%);
-		width: calc(var(--size) - 8px);
-		height: calc(var(--size) - 8px);
+		width: 36px;
+		height: 36px;
 		border-radius: 50%;
 		background: var(--danger);
-		transition: 0.2s ease;
+		transition:
+			width 200ms ease-out,
+			height 200ms ease-out,
+			border-radius 200ms ease-out;
 	}
 	.record.recording:before {
-		width: calc(var(--size) / 2);
-		height: calc(var(--size) / 2);
-		border-radius: 5px;
+		width: 22px;
+		height: 22px;
+		border-radius: 6px;
 	}
 	.rec-dot {
-		width: 10px;
-		height: 10px;
+		width: 12px;
+		height: 12px;
 		border-radius: 50%;
 		background: var(--danger);
 		animation: pulse 1s ease-in-out infinite;

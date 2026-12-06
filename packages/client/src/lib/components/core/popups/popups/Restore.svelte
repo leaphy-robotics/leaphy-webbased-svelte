@@ -1,14 +1,15 @@
 <script lang="ts">
-import { faXmark } from "@fortawesome/free-solid-svg-icons";
-import { getContext, onMount } from "svelte";
-import Fa from "svelte-fa";
-import { _ } from "svelte-i18n";
+import { faRotateLeft, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { getContext, onDestroy } from "svelte";
+import { _, locale } from "svelte-i18n";
+import IconButton from "$components/app/IconButton.svelte";
+import RobotRestore from "$components/app/RobotRestore.svelte";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
-import Button from "$components/ui/Button.svelte";
-import ListSelect from "$components/ui/ListSelect.svelte";
-import RobotRestore from "$components/ui/RobotRestore.svelte";
 import { robots } from "$domain/robots";
 import { projectDB, type SavedContent, type SavedFile } from "$domain/storage";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { relativeTime } from "$lib/format";
 import AppState, { Screen } from "$state/app.svelte";
 import BlocklyState from "$state/blockly.svelte";
 import PopupState, {
@@ -26,6 +27,13 @@ let { saves = $bindable() }: Props = $props();
 
 const popupState = getContext<PopupStateType>("state");
 let value = $state<SavedContent | SavedFile | "robot">("robot");
+// Once the student picks something, we stop pre-selecting for them
+let picked = false;
+
+function pick(option: SavedContent | SavedFile | "robot") {
+	picked = true;
+	value = option;
+}
 
 const saveOptions = $derived(
 	saves.map((save) => {
@@ -106,27 +114,61 @@ async function open() {
 	popupState.close();
 }
 
-async function deleteSave(
-	e: MouseEvent,
-	save: (SavedFile | SavedContent) & { type: string; saveID: number },
-) {
-	e.stopImmediatePropagation();
+type Save = (SavedFile | SavedContent) & { type: string; saveID: number };
 
-	saves = saves.filter((e) => e.id !== save.id);
-	if ("content" in save) {
-		await projectDB.tempSaves.delete(save.saveID);
-	} else {
-		await projectDB.saves.delete(save.saveID);
+// Removing a save can be undone until the popup closes; only then is it deleted.
+let removed = $state<Save[]>([]);
+
+function removeSave(save: Save) {
+	removed = [...removed, save];
+	if (value === save)
+		value =
+			saveOptions.find(([, s]) => !removed.includes(s as Save))?.[1] ?? "robot";
+}
+
+function undoRemove(save: Save) {
+	removed = removed.filter((s) => s !== save);
+}
+
+onDestroy(async () => {
+	for (const save of removed) {
+		if ("content" in save) await projectDB.tempSaves.delete(save.saveID);
+		else await projectDB.saves.delete(save.saveID);
+	}
+});
+
+let opening = $state(false);
+async function openSelected() {
+	opening = true;
+	try {
+		await open();
+	} finally {
+		opening = false;
 	}
 }
 
-async function updatePopup() {
-	const program = RobotRestoreState.program;
-	if (program === null) return;
-	if (await program) return;
-	if (saves.length === 0) popupState.close();
+// Pre-select the newest save, so "Open project" never opens the browser's port
+// picker by surprise. The robot only comes first when it really has a program
+// waiting, or when there is nothing else to pick.
+function preselect(option: SavedContent | SavedFile | "robot") {
+	if (!picked) value = option;
+}
 
-	value = saves[0];
+async function updatePopup() {
+	const newest = saves[0] ?? "robot";
+
+	const program = RobotRestoreState.program;
+	// No robot has been checked yet
+	if (program === null) return preselect(newest);
+
+	// Still reading the robot: show the newest save in the meantime
+	preselect(newest);
+	if (await program) return preselect("robot");
+
+	// The robot has no program, so with no saves there is nothing to restore
+	if (saves.length === 0) return popupState.close();
+	// Its row is gone now, so it can't stay selected either
+	if (value === "robot") value = saves[0];
 }
 
 $effect(() => {
@@ -137,36 +179,81 @@ $effect(() => {
 });
 </script>
 
-<div class="p-5 flex flex-col gap-5 min-w-[500px] text-center">
-	<div class="flex flex-col gap-2.5">
-		<h1 class="m-0">{$_("CONTINUE_WORKING")}</h1>
-		<span class="flex justify-center gap-1.5">{$_("CONTINUE_WORKING_DESC")}</span>
-	</div>
-
-	<RobotRestore selected={value === 'robot'} onselect={() => value = 'robot'} />
-
+<div class="flex w-[520px] max-w-full flex-col gap-5 p-6 text-center">
 	<div class="flex flex-col gap-1.5">
-		<ListSelect options={saveOptions} bind:value>
-			{#snippet render(name, save)}
-				{@const robot = robots[save.robot]}
-				<div class="flex justify-between w-full items-center text-left py-2">
-					<div class="flex gap-2.5 items-center">
-						<img src={robot.icon} alt={robot.name} class="h-10 w-10 object-contain">
-						<div class="flex flex-col gap-1.5">
-							<div class="text-normal">{name}</div>
-							<div class="text-sm text-on-secondary-muted">{'content' in save ? $_("TEMP_SAVE") : $_("LOCAL_SAVE")}</div>
-						</div>
-					</div>
-					<div onclick={(e) => deleteSave(e, save)} class="text-2xl text-[salmon] p-1.5 cursor-pointer">
-						<Fa icon={faXmark} />
-					</div>
-				</div>
-			{/snippet}
-		</ListSelect>
+		<h2 class="text-[26px]">{$_("RESTORE_TITLE")}</h2>
+		<p class="text-muted-foreground">{$_("RESTORE_DESC")}</p>
 	</div>
 
-	<div class="flex justify-center gap-2.5">
-		<Button onclick={cancel} mode="secondary" large center name={$_("CANCEL")} />
-		<Button onclick={open} disabled={!value} large center mode="primary" name={$_("CONTINUE_WORKING")} />
+	<fieldset class="flex flex-col gap-3 text-left">
+		<legend class="sr-only">{$_("RESTORE_CHOOSE")}</legend>
+		<RobotRestore name="restore" selected={value === 'robot'} onselect={() => pick('robot')} />
+
+		{#if saveOptions.length > 0}
+			<ul class="flex max-h-[min(46vh,340px)] flex-col gap-1 overflow-y-auto rounded-2xl bg-surface-strong p-1">
+				{#each saveOptions as [name, save] (save.id)}
+					{@const robot = robots[save.robot]}
+					{@const isRemoved = removed.includes(save as Save)}
+					<li>
+						{#if isRemoved}
+							<div class="flex h-14 items-center justify-between gap-3 rounded-[16px] px-3 text-[14px] text-muted-foreground" role="status">
+								<span class="truncate">{$_("SAVE_REMOVED", { values: { name } })}</span>
+								<Button variant="ghost" size="xs" onclick={() => undoRemove(save as Save)}><Icon icon={faRotateLeft} />{$_("UNDO")}</Button>
+							</div>
+						{:else}
+							<div class="save-row">
+								<label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch pl-3">
+									<input type="radio" name="restore" class="sr-only" value={name} checked={value === save} onchange={() => pick(save)} />
+									<img src={robot.icon} alt="" class="size-9 shrink-0 object-contain" />
+									<span class="flex min-w-0 flex-col">
+										<span class="save-name truncate">{name}</span>
+										<span class="truncate text-[13px] text-muted-foreground">
+											{'content' in save ? $_("TEMP_SAVE") : $_("LOCAL_SAVE")} · {relativeTime(save.date, $locale)}
+										</span>
+									</span>
+								</label>
+								<IconButton icon={faXmark} label={$_("REMOVE_SAVE", { values: { name } })} side="left" class="mr-1 text-muted-foreground hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:text-danger" onclick={() => removeSave(save as Save)} />
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</fieldset>
+
+	<div class="flex justify-center gap-3">
+		<Button variant="outline" onclick={cancel}>{$_("START_SOMETHING_NEW")}</Button>
+		<Button onclick={openSelected} loading={opening} disabled={!value}>{$_("RESTORE_OPEN")}</Button>
 	</div>
 </div>
+
+<style>
+	.save-row {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 56px;
+		/* The list is 20px round with 4px padding, so rows are 16px */
+		border-radius: 16px;
+		border: 2px solid transparent;
+		transition:
+			background-color 150ms ease-out,
+			border-color 150ms ease-out;
+	}
+	.save-row:hover {
+		background: color-mix(in srgb, var(--raised) 60%, transparent);
+	}
+	.save-row:has(input:checked) {
+		background: var(--raised);
+		border-color: var(--primary);
+	}
+	.save-row:has(input:checked) .save-name {
+		font-weight: 700;
+	}
+	.save-row:has(input:focus-visible) {
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 30%, transparent);
+	}
+	.save-name {
+		font-weight: 500;
+	}
+</style>

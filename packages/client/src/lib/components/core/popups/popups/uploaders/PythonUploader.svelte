@@ -1,10 +1,13 @@
 <script lang="ts">
+import { faPlug } from "@fortawesome/free-solid-svg-icons";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
-import { getRobotState } from "$components/core/popups/popups/uploaders/animationMapping";
-import StarlingRobot from "$components/core/popups/popups/uploaders/StarlingRobot.svelte";
-import Button from "$components/ui/Button.svelte";
-import ProgressBar from "$components/ui/ProgressBar.svelte";
+import UploadRobot, {
+	type UploadScene,
+} from "$components/core/popups/popups/uploaders/UploadRobot.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Progress } from "$lib/components/ui/progress/index.js";
 import type { PopupState } from "$state/popup.svelte.js";
 import SerialState, { SUPPORTED_VENDOR_IDS } from "$state/serial.svelte";
 import USBRequestState from "$state/upload.svelte";
@@ -66,7 +69,15 @@ onMount(async () => {
 	}
 });
 
-const robotState = $derived(getRobotState(!!error, done, currentState));
+const scene = $derived<UploadScene>(
+	error
+		? "error"
+		: done
+			? "done"
+			: currentState === "INSTALLING_LIBRARIES"
+				? "uploading"
+				: "connecting",
+);
 
 function close() {
 	popupState.close();
@@ -91,22 +102,48 @@ async function connectUSB() {
 }
 </script>
 
-<div class="flex flex-col p-5 gap-5 justify-center items-center min-w-[400px] max-w-[80vw] min-h-[200px] max-h-[80vh]">
-	{#if USBRequestState.respond}
-		<h2 class="m-0 font-bold">{$_("RECONNECT")}</h2>
-		<div>{$_("RECONNECT_INFO")}</div>
-		<Button name={"Reconnect"} mode={"primary"} onclick={connectUSB} />
-	{:else}
-		<StarlingRobot state={robotState} />
-		<h2 class="m-0 font-bold {error ? 'text-red-500' : ''}">{$_(currentState)}</h2>
+{#if USBRequestState.respond}
+	<div class="flex w-[480px] max-w-full flex-col gap-6 p-8">
+		<div class="flex size-14 items-center justify-center rounded-2xl bg-surface-strong text-dominant"><Icon icon={faPlug} class="size-6" /></div>
+		<div class="flex flex-col gap-2">
+			<h2>{$_("RECONNECT")}</h2>
+			<p class="text-muted-foreground">{$_("RECONNECT_INFO")}</p>
+		</div>
+		<div class="flex justify-end"><Button onclick={connectUSB}>{$_("RECONNECT")}</Button></div>
+	</div>
+{:else}
+	<div class="w-[480px] max-w-full">
+		<div class="stage" class:failed={!!error}>
+			<UploadRobot {scene} />
+		</div>
+		<div class="flex flex-col gap-6 px-8 pt-6 pb-8">
+			<div class="flex flex-col gap-3" role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"}>
+				<h2>{$_(currentState)}</h2>
+				{#if !(done || error)}<Progress value={progress} aria-label={$_(currentState)} />{/if}
+			</div>
+			{#if error}
+				<pre class="max-h-48 overflow-auto rounded-xl border border-line bg-surface px-4 py-3 font-mono text-[13px] whitespace-pre-wrap">{error}</pre>
+			{/if}
+			{#if done || error}
+				<div class="flex justify-end"><Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button></div>
+			{/if}
+		</div>
+	</div>
+{/if}
 
-		{#if error}
-			<code class="bg-secondary rounded-lg px-2.5 py-2.5 text-red-500 w-full">{error}</code>
-		{/if}
-		{#if done || error}
-			<Button name={$_("LEAVE_UPLOADING")} mode={"primary"} onclick={close} />
-		{:else}
-			<ProgressBar {progress} />
-		{/if}
-	{/if}
-</div>
+<style>
+	.stage {
+		padding: 32px 48px 16px;
+		background: color-mix(in srgb, var(--dominant) 7%, var(--raised));
+		border-bottom: 1px solid var(--line);
+		display: flex;
+		justify-content: center;
+	}
+	.stage.failed {
+		background: color-mix(in srgb, var(--danger) 7%, var(--raised));
+	}
+	/* On short screens the robot shrinks so the title and buttons stay in view. */
+	.stage :global(svg) {
+		max-height: max(120px, 30vh);
+	}
+</style>
