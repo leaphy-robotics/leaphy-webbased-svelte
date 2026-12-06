@@ -31,11 +31,6 @@ interface Props {
 }
 const { scene, cause = "robot", class: className = "" }: Props = $props();
 
-// SMIL motion doesn't follow the CSS reduced-motion rule, so check it here.
-const reduceMotion =
-	typeof matchMedia !== "undefined" &&
-	matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const CABLE = "M146 146 C 178 146, 166 176, 190 172 C 204 170, 202 147, 214 147";
 </script>
 
@@ -80,7 +75,7 @@ const CABLE = "M146 146 C 178 146, 166 176, 190 172 C 204 170, 202 147, 214 147"
 	<!-- Cable and plug -->
 	<path d={CABLE} class="cable-outline" />
 	<path d={CABLE} class="cable" />
-	{#if scene === "uploading" && !reduceMotion}
+	{#if scene === "uploading"}
 		{#each [0, 1, 2] as i}
 			<rect x="-5" y="-5" width="10" height="10" rx="3" class="packet" class:fill-accent={i === 1} class:fill-dominant={i !== 1}>
 				<animateMotion dur="1.5s" repeatCount="indefinite" begin="{i * 0.5}s" path={CABLE} rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear" />

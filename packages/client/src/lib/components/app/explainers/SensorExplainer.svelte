@@ -16,10 +16,7 @@ interface Props {
 }
 const { explainer, compact = false }: Props = $props();
 
-// People who asked for less motion get the finished measurement and a play button.
-let playing = $state(
-	!window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-);
+let playing = $state(true);
 let step = $state(0);
 </script>
 
