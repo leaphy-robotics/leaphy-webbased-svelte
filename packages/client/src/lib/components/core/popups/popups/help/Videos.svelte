@@ -1,7 +1,5 @@
 <script lang="ts">
-import { faList, faPlay, faVideo } from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
-import FontAwesomeIcon from "svelte-fa";
 import { _, locale } from "svelte-i18n";
 import { getTutorials, type Tutorial } from "$education/tutorials";
 import type { PopupState } from "$state/popup.svelte";
@@ -29,7 +27,7 @@ function openTutorial(tutorial: Tutorial) {
 }
 </script>
 
-<div class="flex flex-nowrap gap-2.5 overflow-x-auto w-[378px]">
+<div class="flex flex-nowrap gap-3 overflow-x-auto w-[366px]">
 	{#each getTutorials($locale, WorkspaceState.robot) as tutorial}
 		<div class="w-[218px] shrink-0">
 			<Thumbnail name={tutorial.name} item={tutorial.item} onclick={() => openTutorial(tutorial)} />

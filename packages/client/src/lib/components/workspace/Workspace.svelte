@@ -79,11 +79,12 @@ function openAssignment() {
 }
 </script>
 
-<div class="relative flex-1 overflow-x-clip">
-	<ComponentRenderer component={WorkspaceState.Mode} />
-	<div class="pointer-events-none absolute top-0 right-0 z-[99] flex h-full">
+<!-- The side panel is a column next to the editor, so the editor (and Blockly's trash can and zoom buttons) shrinks instead of being covered -->
+<div class="flex h-[var(--full-height)] overflow-clip">
+	<div class="relative min-w-0 flex-1">
+		<ComponentRenderer component={WorkspaceState.Mode} />
 		<!-- The ML screen has no workspace tools, so the empty toolbar stays hidden there -->
-		<div class="p-4" class:hidden={WorkspaceState.Mode === Mode.ML && !EmbedSvelte.sidebar}>
+		<div class="pointer-events-none absolute top-0 right-0 z-[99] p-4" class:hidden={WorkspaceState.Mode === Mode.ML && !EmbedSvelte.sidebar}>
 			<div
 				role="toolbar"
 				aria-orientation="vertical"
@@ -110,8 +111,8 @@ function openAssignment() {
 				{/if}
 			</div>
 		</div>
-		{#if WorkspaceState.SidePanel}
-			<SidePanel />
-		{/if}
 	</div>
+	{#if WorkspaceState.SidePanel}
+		<SidePanel />
+	{/if}
 </div>

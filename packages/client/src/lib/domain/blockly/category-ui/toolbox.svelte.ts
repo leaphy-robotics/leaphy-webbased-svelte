@@ -12,12 +12,38 @@ export default class LeaphyToolbox extends Blockly.Toolbox {
 		selected: string;
 	}>({ toolboxDef: undefined, workspace: undefined, selected: null });
 
+	init() {
+		super.init();
+		// Blockly makes its focus element a tab stop. People tab through the category
+		// buttons instead, so an empty, invisible stop would only be in the way.
+		this.getFocusableElement().tabIndex = -1;
+	}
+
 	getRestoredFocusableNode() {
 		return this;
 	}
 
-	getFocusableElement(): HTMLElement | SVGElement {
-		return this.contentsDiv_.querySelector('div[id="focusable"]');
+	/**
+	 * Blockly clears the selection when the toolbox itself gets focus. Our categories are
+	 * ordinary buttons that are tabbed through, so tabbing in shouldn't close the flyout.
+	 */
+	onTreeFocus() {}
+
+	/**
+	 * Blockly closes an auto-closing flyout when focus leaves the toolbox. Focus also leaves
+	 * it when you click a category button or the search field, which would close the flyout
+	 * the moment it opens. It still closes after a block is dragged out and on a click on
+	 * the workspace (see `syncFlyoutMode` in blockly.ts).
+	 */
+	onTreeBlur() {}
+
+	/** Opens a category from the keyboard (pointer presses are handled by Blockly itself). */
+	activate(id: string) {
+		const item = this.getToolboxItemById(id);
+		if (!item?.isSelectable()) return;
+
+		// Like a click: the open category closes again
+		this.setSelectedItem(item);
 	}
 
 	renderContents_(toolboxDef: Blockly.utils.toolbox.ToolboxItemInfo[]) {
@@ -43,11 +69,21 @@ export default class LeaphyToolbox extends Blockly.Toolbox {
 	) {
 		super.selectItem_(oldItem, newItem);
 		this.props.selected = newItem.getId();
+		document.body.classList.toggle(
+			"toolbox-search",
+			newItem.getId() === "l_search",
+		);
 	}
 
 	deselectItem_(item: ISelectableToolboxItem) {
 		super.deselectItem_(item);
 		this.props.selected = null;
+		document.body.classList.remove("toolbox-search");
+	}
+
+	dispose() {
+		document.body.classList.remove("toolbox-search");
+		super.dispose();
 	}
 }
 

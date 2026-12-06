@@ -2,7 +2,8 @@
 import { faMagicWandSparkles } from "@fortawesome/free-solid-svg-icons";
 import type * as Blockly from "blockly";
 import { onDestroy, onMount } from "svelte";
-import Fa from "svelte-fa";
+import { _ } from "svelte-i18n";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import AIState from "$state/ai.svelte";
 import BlocklyState from "$state/blockly.svelte";
 
@@ -61,11 +62,15 @@ onDestroy(() => {
 </script>
 
 <button
-	class="fixed bottom-9 right-[116px] text-5xl cursor-pointer bg-transparent border-none p-0
-		{selecting ? 'text-[rgba(84,93,149,0.5)]' : 'text-[rgba(136,136,136,0.5)]'}"
+	type="button"
+	aria-label={$_("EXPLAIN_PICK")}
+	title={$_("EXPLAIN_PICK")}
+	aria-pressed={selecting}
+	class="absolute right-[116px] bottom-9 cursor-pointer rounded-xl border-none bg-transparent p-0 transition-colors duration-150 outline-none hover:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring/30
+		{selecting ? 'text-dominant' : 'text-[color-mix(in_srgb,var(--ink)_35%,var(--bg))]'}"
 	{onclick}
 >
-	<Fa icon="{faMagicWandSparkles}" />
+	<Icon icon={faMagicWandSparkles} class="size-12" />
 </button>
 {#if selecting}
 	<div class="fixed left-0 top-0 w-screen h-screen z-[9999999999] cursor-crosshair"></div>

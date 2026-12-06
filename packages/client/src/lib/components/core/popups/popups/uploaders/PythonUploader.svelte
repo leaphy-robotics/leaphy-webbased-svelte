@@ -2,12 +2,12 @@
 import { faPlug } from "@fortawesome/free-solid-svg-icons";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
-import ProgressBar from "$components/app/ProgressBar.svelte";
 import UploadRobot, {
 	type UploadScene,
 } from "$components/core/popups/popups/uploaders/UploadRobot.svelte";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
+import { Progress } from "$lib/components/ui/progress/index.js";
 import type { PopupState } from "$state/popup.svelte.js";
 import SerialState, { SUPPORTED_VENDOR_IDS } from "$state/serial.svelte";
 import USBRequestState from "$state/upload.svelte";
@@ -119,10 +119,10 @@ async function connectUSB() {
 		<div class="flex flex-col gap-6 px-8 pt-6 pb-8">
 			<div class="flex flex-col gap-3" role={error ? "alert" : "status"} aria-live={error ? "assertive" : "polite"}>
 				<h2>{$_(currentState)}</h2>
-				{#if !(done || error)}<ProgressBar {progress} />{/if}
+				{#if !(done || error)}<Progress value={progress} aria-label={$_(currentState)} />{/if}
 			</div>
 			{#if error}
-				<pre class="max-h-48 overflow-auto rounded-xl border border-line bg-surface px-4 py-3 font-mono text-[12px] whitespace-pre-wrap">{error}</pre>
+				<pre class="max-h-48 overflow-auto rounded-xl border border-line bg-surface px-4 py-3 font-mono text-[13px] whitespace-pre-wrap">{error}</pre>
 			{/if}
 			{#if done || error}
 				<div class="flex justify-end"><Button onclick={close}>{$_("LEAVE_UPLOADING")}</Button></div>

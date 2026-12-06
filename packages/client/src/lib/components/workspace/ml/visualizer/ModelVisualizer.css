@@ -1,7 +1,7 @@
 .slider-group {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 }
 
 .slider-group label {
@@ -9,6 +9,6 @@
 }
 
 .slider-group output {
-	font-family: monospace;
+	font-variant-numeric: tabular-nums;
 	min-width: 40px;
 }

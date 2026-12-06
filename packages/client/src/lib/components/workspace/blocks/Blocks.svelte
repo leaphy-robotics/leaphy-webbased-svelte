@@ -1,11 +1,12 @@
 <script lang="ts">
 import { arduino, python } from "@leaphy-robotics/leaphy-blocks";
-import { Events, serialization } from "blockly";
+import { Events, serialization, svgResize } from "blockly";
 import { onMount } from "svelte";
 import { locale } from "svelte-i18n";
 import Dropper from "$components/app/Dropper.svelte";
 import CodeHints from "$components/workspace/blocks/CodeHints.svelte";
 import {
+	isFlyoutOverlay,
 	loadToolbox,
 	setLocale,
 	setupWorkspace,
@@ -23,12 +24,18 @@ function getTheme(theme: Theme) {
 	return theme === Theme.DARK ? dark : light;
 }
 
+/** Puts the robot watermark in the middle of the canvas that is actually visible. */
 function updateSizing() {
+	if (!element) return;
+
 	const toolbox = BlocklyState.workspace.getToolbox();
-	backgroundX =
-		window.innerWidth / 2 +
-		(toolbox.getFlyout().isVisible() ? toolbox.getFlyout().getWidth() : 0) / 2 +
-		40;
+	const flyout = toolbox.getFlyout();
+	// The flyout only takes room away when it stays open next to the workspace
+	const flyoutWidth =
+		flyout.isVisible() && !flyout.autoClose ? flyout.getWidth() : 0;
+	const left = toolbox.getWidth() + flyoutWidth;
+
+	backgroundX = left + (element.clientWidth - left) / 2;
 }
 
 function getCodeGenerator(): typeof python | typeof arduino {
@@ -80,9 +87,23 @@ onMount(() => {
 
 	$effect(() => {
 		BlocklyState.workspace.updateToolbox(loadToolbox(WorkspaceState.robot));
-		BlocklyState.workspace.getToolbox().selectItemByPosition(1);
+		// In the narrow layout the flyout starts closed, so the start block is in view
+		if (!isFlyoutOverlay()) {
+			BlocklyState.workspace.getToolbox().selectItemByPosition(1);
+		}
 		BlocklyState.workspace.getToolbox().refreshTheme();
 	});
+
+	// Blockly only follows the browser window. The canvas also changes size when the side
+	// panel opens, closes or is resized, so tell Blockly: otherwise the trash can and zoom
+	// buttons stay where the old edge was.
+	const observer = new ResizeObserver(() => {
+		if (!BlocklyState.workspace) return;
+		svgResize(BlocklyState.workspace);
+		updateSizing();
+	});
+	observer.observe(element);
+	return () => observer.disconnect();
 });
 
 locale.subscribe((locale) => {

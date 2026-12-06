@@ -2,14 +2,17 @@
 import { faBluetooth } from "@fortawesome/free-brands-svg-icons";
 import { faRotateRight, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { ml } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
+import IconButton from "$components/app/IconButton.svelte";
 import Locked from "$components/app/Locked.svelte";
 import StatusBanner from "$components/app/StatusBanner.svelte";
-import Switch from "$components/app/Switch.svelte";
 import AssignKey from "$components/workspace/ml/AssignKey.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import { Switch } from "$lib/components/ui/switch/index.js";
 import MLState, { MIN_SAMPLES_PER_CLASS } from "$state/ml.svelte";
 
 const hasKeys = $derived(MLState.classes.some((classData) => !!classData.key));
@@ -29,27 +32,31 @@ function count(index: number, classId: string) {
 	{:else if MLState.connectionState === "lost"}
 		<StatusBanner kind="warning" title={$_("ML_CONNECTION_LOST")} message={$_("ML_CONNECTION_LOST_DESC")}>
 			{#snippet actions()}
-				<Button mode="secondary" icon={faBluetooth} name={$_("ML_RECONNECT")} onclick={() => MLState.connect()} />
+				<Button variant="outline" size="sm" onclick={() => MLState.connect()}><Icon icon={faBluetooth} />{$_("ML_RECONNECT")}</Button>
 			{/snippet}
 		</StatusBanner>
 	{:else if MLState.connectionState === "error"}
 		<StatusBanner kind="error" title={$_("ML_CONNECTION_FAILED")} message={MLState.connectionError ?? undefined}>
 			{#snippet actions()}
-				<Button mode="secondary" icon={faRotateRight} name={$_("TRY_AGAIN")} onclick={() => MLState.connect()} />
+				<Button variant="outline" size="sm" onclick={() => MLState.connect()}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 			{/snippet}
 		</StatusBanner>
 	{:else if MLState.connectionState === "disconnected"}
-		<StatusBanner kind="info" title={$_("ML_NOT_CONNECTED")} message={$_("ML_NOT_CONNECTED_DESC")}>
-			{#snippet actions()}
-				<Button mode="accent" icon={faBluetooth} name={$_("ML_CONNECT")} onclick={() => MLState.connect()} />
-			{/snippet}
-		</StatusBanner>
+		<!-- The banner is a full-width band; inside this card it gets its own frame -->
+		<div class="overflow-hidden rounded-2xl border border-line *:border-b-0">
+			<ConnectBanner
+				title={$_("ML_NOT_CONNECTED")}
+				description={$_("ML_NOT_CONNECTED_DESC")}
+				label={$_("ML_CONNECT")}
+				onconnect={() => MLState.connect()}
+			/>
+		</div>
 	{:else}
 		<StatusBanner kind="success" compact title={$_("ML_CONNECTED")} />
 	{/if}
 
 	<Locked locked={!MLState.connected} reason={$_("ML_LOCKED_NOT_CONNECTED")}>
-		<div class="flex flex-col gap-5">
+		<div class="flex flex-col gap-6">
 			<section class="flex flex-col gap-3 text-left">
 				<div class="flex flex-col">
 					<h2 class="m-0 text-[18px]">{$_("ML_YOUR_CLASSES")}</h2>
@@ -110,8 +117,11 @@ function count(index: number, classId: string) {
 					/>
 				{/if}
 				<div class="flex flex-col gap-1">
-					<Switch name={$_("ML_MANUAL")} bind:checked={MLState.manual} mode="secondary" />
-					<span class="text-sm text-muted-foreground">{$_("ML_MANUAL_HINT")}</span>
+					<div class="flex min-h-11 items-center gap-3">
+						<Switch id="ml-manual" bind:checked={MLState.manual} aria-describedby="ml-manual-hint" />
+						<Label for="ml-manual" class="font-medium">{$_("ML_MANUAL")}</Label>
+					</div>
+					<span id="ml-manual-hint" class="text-sm text-muted-foreground">{$_("ML_MANUAL_HINT")}</span>
 				</div>
 			</section>
 
@@ -120,13 +130,14 @@ function count(index: number, classId: string) {
 					<h2 class="m-0 text-[18px]">{$_("ML_RECORDINGS")}</h2>
 					<div class="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
 						{#each MLState.datasets.toReversed() as dataset (dataset.id)}
-							<div class="flex items-center justify-between border-b border-line px-5 py-2 last:border-b-0">
+							<div class="flex items-center justify-between gap-4 border-b border-line px-4 py-2 last:border-b-0">
 								<div>{$_("ML_RECORDING_ITEM", { values: { date: dataset.date.toLocaleString(), count: dataset.data.length } })}</div>
-								<button
+								<IconButton
+									icon={faTrash}
+									label={$_("ML_DELETE_RECORDING")}
+									class="text-danger"
 									onclick={() => ml.datasets.deleteItem(dataset.id)}
-									class="grid size-8 cursor-pointer place-items-center rounded-full border-none bg-transparent text-danger hover:bg-surface-strong"
-									aria-label={$_("ML_DELETE_RECORDING")}
-								><Fa icon={faTrash} /></button>
+								/>
 							</div>
 						{/each}
 					</div>
@@ -186,8 +197,8 @@ function count(index: number, classId: string) {
 		border-radius: 6px;
 	}
 	.rec-dot {
-		width: 10px;
-		height: 10px;
+		width: 12px;
+		height: 12px;
 		border-radius: 50%;
 		background: var(--danger);
 		animation: pulse 1s ease-in-out infinite;

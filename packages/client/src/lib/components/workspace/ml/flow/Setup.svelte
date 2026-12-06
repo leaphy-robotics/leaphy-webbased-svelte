@@ -6,15 +6,16 @@ import {
 	faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { ml } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
+import IconButton from "$components/app/IconButton.svelte";
 import StatusBanner from "$components/app/StatusBanner.svelte";
 import StickerStarling from "$components/app/StickerStarling.svelte";
 import AddSensor from "$components/core/popups/popups/AddSensor.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import { sensorGroupIcons } from "$components/workspace/ml/sensorIcons";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import MLState from "$state/ml.svelte";
 import PopupState from "$state/popup.svelte";
 
@@ -57,7 +58,7 @@ function deleteSensor(id: string) {
 				<svg viewBox="0 0 136 146" class="h-16 w-auto shrink-0" aria-hidden="true"><StickerStarling eyes="left" /></svg>
 				<div class="flex flex-col gap-1">
 					<div class="font-semibold">{$_("ML_NO_SENSORS")}</div>
-					<div class="text-[14px] text-muted-foreground">{$_("ML_NO_SENSORS_HINT")}</div>
+					<div class="text-sm text-muted-foreground">{$_("ML_NO_SENSORS_HINT")}</div>
 				</div>
 			</div>
 		{:else}
@@ -65,21 +66,22 @@ function deleteSensor(id: string) {
 				{#each MLState.sensors as sensor (sensor.id)}
 					{@const name = sensor.type.renderName(sensor.settings)}
 					<div class="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3">
-						<span class="mt-0.5 text-xl text-dominant"><Fa icon={sensorGroupIcons[sensor.type.group]} /></span>
+						<Icon icon={sensorGroupIcons[sensor.type.group]} class="mt-0.5 size-5 text-dominant" />
 						<div class="flex min-w-0 flex-1 flex-col gap-1">
 							<div class="font-bold">{$_(name.translation, { values: name.values })}</div>
 							<div class="text-sm text-muted-foreground">{$_(sensor.type.description)}</div>
 						</div>
-						<button
+						<IconButton
+							icon={faXmark}
+							label={$_("ML_REMOVE_SENSOR", { values: { name: $_(name.translation, { values: name.values }) } })}
+							class="shrink-0 text-danger"
 							onclick={() => deleteSensor(sensor.id)}
-							class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-none bg-transparent text-danger hover:bg-surface-strong"
-							aria-label={$_("ML_REMOVE_SENSOR", { values: { name: $_(name.translation, { values: name.values }) } })}
-						><Fa icon={faXmark} /></button>
+						/>
 					</div>
 				{/each}
 			</div>
 		{/if}
-		<div><Button onclick={addSensor} mode="secondary" icon={faPlus} name={$_("ML_ADD_SENSOR")} /></div>
+		<div><Button variant="outline" onclick={addSensor}><Icon icon={faPlus} />{$_("ML_ADD_SENSOR")}</Button></div>
 	</section>
 
 	<section class="flex flex-col gap-3 text-left">
@@ -89,13 +91,13 @@ function deleteSensor(id: string) {
 		{:else if MLState.collectorUpload === "error"}
 			<StatusBanner kind="error" title={$_("ML_UPLOAD_FAILED")} message={$_("ML_UPLOAD_FAILED_DESC")}>
 				{#snippet actions()}
-					<Button onclick={() => MLState.uploadCollector()} mode="secondary" icon={faRotateRight} name={$_("TRY_AGAIN")} />
+					<Button variant="outline" size="sm" onclick={() => MLState.uploadCollector()}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 				{/snippet}
 			</StatusBanner>
 		{:else if MLState.collectorUploaded}
 			<StatusBanner kind="success" title={$_("ML_COLLECTOR_UPLOADED")} message={$_("ML_COLLECTOR_UPLOADED_DESC")}>
 				{#snippet actions()}
-					<Button onclick={() => MLState.uploadCollector()} mode="secondary" icon={faUsb} name={$_("ML_UPLOAD_AGAIN")} />
+					<Button variant="outline" size="sm" onclick={() => MLState.uploadCollector()}><Icon icon={faUsb} />{$_("ML_UPLOAD_AGAIN")}</Button>
 				{/snippet}
 			</StatusBanner>
 		{:else if !MLState.hasSensors}
@@ -103,7 +105,7 @@ function deleteSensor(id: string) {
 		{:else}
 			<StatusBanner kind="info" title={$_("ML_READY_TO_UPLOAD")} message={$_("ML_UPLOAD_COLLECTOR_DESC")}>
 				{#snippet actions()}
-					<Button onclick={() => MLState.uploadCollector()} mode="accent" bold icon={faUsb} name={$_("UPLOAD")} />
+					<Button variant="outline" size="sm" onclick={() => MLState.uploadCollector()}><Icon icon={faUsb} />{$_("UPLOAD")}</Button>
 				{/snippet}
 			</StatusBanner>
 		{/if}

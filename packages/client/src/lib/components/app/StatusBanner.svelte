@@ -7,12 +7,11 @@ import {
 	faCircleCheck,
 	faCircleExclamation,
 	faCircleInfo,
+	faSpinner,
 	faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Snippet } from "svelte";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "$lib/components/ui/icon/index.js";
-
 
 interface Props {
 	kind: StatusKind;
@@ -53,7 +52,7 @@ const icons = {
 				<Icon icon={icons[kind]} class={compact ? 'size-4' : 'size-5'} />
 			{/if}
 		</span>
-		<div class="flex min-w-0 flex-col gap-0.5">
+		<div class="flex min-w-0 flex-col gap-1">
 			<div class="font-semibold">{title}</div>
 			{#if message}<div class="text-[13px] text-muted-foreground">{message}</div>{/if}
 		</div>

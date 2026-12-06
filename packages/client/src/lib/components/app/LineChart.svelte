@@ -30,11 +30,11 @@ const path = $derived.by(() => {
 
 <div class="relative">
 	<svg class="block w-full" viewBox="0 0 {width} {height}" role="img" aria-label={label}>
-		<line class="stroke-secondary stroke-1" x1={padding} y1={height - padding} x2={width - padding} y2={height - padding}></line>
-		<line class="stroke-secondary stroke-1" x1={padding} y1={padding} x2={padding} y2={height - padding}></line>
+		<line class="stroke-line stroke-1" x1={padding} y1={height - padding} x2={width - padding} y2={height - padding}></line>
+		<line class="stroke-line stroke-1" x1={padding} y1={padding} x2={padding} y2={height - padding}></line>
 		{#if path}<path class="fill-none stroke-brand-accent stroke-[3]" stroke-linecap="round" stroke-linejoin="round" d={path}></path>{/if}
 	</svg>
 	{#if !values.length && placeholder}
-		<span class="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs text-on-secondary-muted">{placeholder}</span>
+		<span class="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-muted-foreground">{placeholder}</span>
 	{/if}
 </div>

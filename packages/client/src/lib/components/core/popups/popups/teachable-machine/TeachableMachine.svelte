@@ -1,6 +1,6 @@
 <script lang="ts">
-import { faUsb } from "@fortawesome/free-brands-svg-icons";
 import {
+	faChevronDown,
 	faCircleStop,
 	faEarListen,
 	faGear,
@@ -12,20 +12,23 @@ import {
 	faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { onDestroy, onMount, tick } from "svelte";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
-import Disclosure from "$components/app/Disclosure.svelte";
-import Field from "$components/app/Field.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
+import IconButton from "$components/app/IconButton.svelte";
 import LineChart from "$components/app/LineChart.svelte";
 import Locked from "$components/app/Locked.svelte";
-import ProgressBar from "$components/app/ProgressBar.svelte";
 import StatusBanner from "$components/app/StatusBanner.svelte";
 import StepNumber from "$components/app/StepNumber.svelte";
-import Switch from "$components/app/Switch.svelte";
-import TextInput from "$components/app/TextInput.svelte";
 import TipCard from "$components/app/TipCard.svelte";
 import Windowed from "$components/core/popups/Windowed.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import * as Collapsible from "$lib/components/ui/collapsible/index.js";
+import * as Field from "$lib/components/ui/field/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import { Progress } from "$lib/components/ui/progress/index.js";
+import { Switch } from "$lib/components/ui/switch/index.js";
 import SerialState, { Prompt } from "$state/serial.svelte";
 import TeachableMachineState, {
 	type TeachableClass,
@@ -58,6 +61,15 @@ const recorded = $derived(
 		(item) => item.samples.length >= TeachableMachineState.minimumSamples(item),
 	),
 );
+
+// One primary button at a time: it follows the next thing to do
+const primaryAction = $derived.by(() => {
+	const needsSamples = TeachableMachineState.classes.find(
+		(item) => item.samples.length < TeachableMachineState.minimumSamples(item),
+	);
+	if (needsSamples) return needsSamples.id;
+	return TeachableMachineState.model ? "test" : "train";
+});
 
 const deviceMessages = {
 	connecting: [
@@ -197,7 +209,15 @@ onDestroy(() => {
 	onclose={() => TeachableMachineState.disposeDevice()}
 >
 	<div class="relative flex h-[min(820px,90vh)] w-[min(1480px,96vw)] flex-col overflow-auto bg-background text-foreground">
-		<div class="flex flex-col gap-3 px-8 pt-6">
+		{#if !TeachableMachineState.deviceBusy && !TeachableMachineState.connected && !TeachableMachineState.deviceError}
+			<ConnectBanner
+				title={$_("TEACHABLE_MACHINE_CONNECT_TITLE")}
+				description={$_("TEACHABLE_MACHINE_NOT_CONNECTED_DESC")}
+				label={$_("CHOOSE_ROBOT")}
+				onconnect={connect}
+			/>
+		{/if}
+		<div class="flex flex-col gap-3 px-8 pt-6 empty:hidden">
 			{#if TeachableMachineState.loadError}
 				<StatusBanner compact kind="warning" title={$_("TEACHABLE_MACHINE_LOAD_FAILED")} />
 			{/if}
@@ -205,9 +225,9 @@ onDestroy(() => {
 				<StatusBanner kind="error" title={TeachableMachineState.deviceError}>
 					{#snippet actions()}
 						{#if !TeachableMachineState.connected}
-							<Button mode="secondary" icon={faRotateRight} name={$_("TRY_AGAIN")} disabled={TeachableMachineState.deviceBusy} onclick={connect} />
+							<Button variant="outline" size="sm" loading={TeachableMachineState.deviceBusy} onclick={connect}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 						{:else}
-							<Button mode="secondary" icon={faXmark} name={$_("CLOSE")} onclick={() => TeachableMachineState.deviceError = null} />
+							<Button variant="outline" size="sm" onclick={() => TeachableMachineState.deviceError = null}><Icon icon={faXmark} />{$_("CLOSE")}</Button>
 						{/if}
 					{/snippet}
 				</StatusBanner>
@@ -215,15 +235,7 @@ onDestroy(() => {
 			{#if TeachableMachineState.deviceBusy}
 				{@const [title, message] = deviceMessages[TeachableMachineState.deviceStatus]}
 				<StatusBanner kind="loading" title={$_(title)} message={$_(message)} />
-			{:else if !TeachableMachineState.connected}
-				{#if !TeachableMachineState.deviceError}
-					<StatusBanner kind="info" title={$_("TEACHABLE_MACHINE_CONNECT_TITLE")} message={$_("TEACHABLE_MACHINE_NOT_CONNECTED_DESC")}>
-						{#snippet actions()}
-							<Button mode="accent" bold icon={faUsb} name={$_("CHOOSE_ROBOT")} onclick={connect} />
-						{/snippet}
-					</StatusBanner>
-				{/if}
-			{:else}
+			{:else if TeachableMachineState.connected}
 				<StatusBanner
 					kind={TeachableMachineState.recordingClassId || TeachableMachineState.training ? "loading" : "info"}
 					title={$_("TEACHABLE_MACHINE_NEXT_STEP")}
@@ -264,19 +276,22 @@ onDestroy(() => {
 								{#if item.isBackground}
 									<div class="flex h-9 items-center">{item.name}</div>
 								{:else}
-									<TextInput
+									<Input
+										class="h-9"
+										aria-label={$_("TEACHABLE_MACHINE_CLASS_NAME")}
 										bind:value={() => item.name, (name) => TeachableMachineState.renameClass(item.id, String(name))}
-										mode="background"
-										rounded={true}
 									/>
 								{/if}
 								</div>
 								{#if item.isBackground}
 									<span class="rounded-full bg-[color-mix(in_srgb,var(--dominant)_12%,var(--raised))] px-3 py-1 text-[13px] font-semibold text-dominant">{$_("TEACHABLE_MACHINE_REQUIRED")}</span>
 								{:else}
-									<button class="grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-danger transition-colors duration-150 hover:bg-surface-strong focus-visible:outline-3 focus-visible:outline-ring" aria-label={$_("TEACHABLE_MACHINE_DELETE_CLASS", { values: { name: item.name } })} onclick={() => TeachableMachineState.deleteClass(item.id)}>
-										<Fa icon={faTrash} />
-									</button>
+									<IconButton
+										icon={faTrash}
+										label={$_("TEACHABLE_MACHINE_DELETE_CLASS", { values: { name: item.name } })}
+										class="text-danger"
+										onclick={() => TeachableMachineState.deleteClass(item.id)}
+									/>
 								{/if}
 							</div>
 
@@ -296,9 +311,15 @@ onDestroy(() => {
 									{#each item.samples as sample, index (sample.id)}
 										<div class="relative shrink-0">
 											<Spectrogram logMel={sample.logMel} label={$_("TEACHABLE_MACHINE_SAMPLE_SPECTROGRAM", { values: { name: item.name, number: index + 1 } })} />
-											<button class="absolute right-1 top-1 grid size-6 cursor-pointer place-items-center rounded-full border-2 border-white bg-[#1f3642] text-[10px] text-white" aria-label={$_("TEACHABLE_MACHINE_DELETE_SAMPLE", { values: { number: index + 1 } })} onclick={() => TeachableMachineState.deleteSample(item.id, sample.id)}>
-												<Fa icon={faXmark} />
-											</button>
+											<IconButton
+												icon={faXmark}
+												label={$_("TEACHABLE_MACHINE_DELETE_SAMPLE", { values: { number: index + 1 } })}
+												variant="secondary"
+												size="icon-xs"
+												class="absolute right-1 top-1"
+												iconClass="size-3!"
+												onclick={() => TeachableMachineState.deleteSample(item.id, sample.id)}
+											/>
 										</div>
 									{/each}
 								</div>
@@ -315,34 +336,27 @@ onDestroy(() => {
 							{:else}
 								<div class="relative flex w-full items-center gap-2">
 									<Button
-										name={$_("TEACHABLE_MACHINE_RECORD")}
-										icon={faMicrophone}
-										mode="primary"
-										inline={true}
-										grow={true}
+										variant={primaryAction === item.id ? "default" : "outline"}
+										size="sm"
+										class="flex-1"
 										disabled={!TeachableMachineState.connected || TeachableMachineState.recordingClassId !== null}
 										onclick={() => record(item)}
-									/>
-									<Button
+									>
+										<Icon icon={faMicrophone} />
+										{$_("TEACHABLE_MACHINE_RECORD")}
+									</Button>
+									<IconButton
 										icon={faGear}
-										ariaLabel={$_("TEACHABLE_MACHINE_RECORDING_SETTINGS")}
-										mode="secondary"
-										inline={true}
+										label={$_("TEACHABLE_MACHINE_RECORDING_SETTINGS")}
+										variant="outline"
+										side="top"
+										aria-expanded={batchSettingsClassId === item.id}
 										onclick={() => toggleBatchSettings(item.id)}
 									/>
 									{#if batchSettingsClassId === item.id}
-										<div class="absolute bottom-12 right-0 z-20 flex items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-[13px] text-muted-foreground shadow-modal">
-											<span>{$_("TEACHABLE_MACHINE_SAMPLES_PER_RECORDING")}</span>
-											<span class="w-16">
-												<TextInput
-													type="number"
-													min={1}
-													max={12}
-													bind:value={batchCounts[item.id]}
-													mode="background"
-													rounded={true}
-												/>
-											</span>
+										<div class="absolute bottom-12 right-0 z-20 flex items-center gap-3 rounded-2xl border border-line bg-raised px-4 py-3 shadow-modal">
+											<Label for="tm-batch-{item.id}" class="text-[13px] font-medium text-muted-foreground">{$_("TEACHABLE_MACHINE_SAMPLES_PER_RECORDING")}</Label>
+											<Input id="tm-batch-{item.id}" class="h-9 w-16" type="number" min={1} max={12} bind:value={batchCounts[item.id]} />
 										</div>
 									{/if}
 								</div>
@@ -351,7 +365,7 @@ onDestroy(() => {
 					{/each}
 				</div>
 
-				<Button name={$_("TEACHABLE_MACHINE_ADD_CLASS")} icon={faPlus} mode="secondary" onclick={addClass} />
+				<Button variant="outline" onclick={addClass}><Icon icon={faPlus} />{$_("TEACHABLE_MACHINE_ADD_CLASS")}</Button>
 			</section>
 
 			<section class="relative z-10 flex max-h-full min-w-0 flex-col items-stretch gap-4 overflow-y-auto rounded-3xl border border-line bg-raised p-6" data-stage="train">
@@ -365,18 +379,18 @@ onDestroy(() => {
 						<TipCard title={$_("TEACHABLE_MACHINE_TIP_TRAIN_TITLE")} text={$_("TEACHABLE_MACHINE_TIP_TRAIN_TEXT")} />
 
 						<Button
-							name={TeachableMachineState.training ? $_("TEACHABLE_MACHINE_TRAINING") : TeachableMachineState.model ? $_("TEACHABLE_MACHINE_TRAIN_AGAIN") : $_("TEACHABLE_MACHINE_TRAIN_MODEL")}
-							icon={faPlay}
-							mode="accent"
-							bold={true}
+							variant={primaryAction === "train" ? "default" : "outline"}
 							disabled={!TeachableMachineState.canTrain || TeachableMachineState.training || TeachableMachineState.recordingClassId !== null}
 							onclick={() => TeachableMachineState.train()}
-						/>
+						>
+							<Icon icon={faPlay} />
+							{TeachableMachineState.training ? $_("TEACHABLE_MACHINE_TRAINING") : TeachableMachineState.model ? $_("TEACHABLE_MACHINE_TRAIN_AGAIN") : $_("TEACHABLE_MACHINE_TRAIN_MODEL")}
+						</Button>
 
 						{#if TeachableMachineState.training}
 							<div class="flex flex-col gap-2 text-[13px] font-medium">
 								<span>{$_("TEACHABLE_MACHINE_TRAINING_PROGRESS", { values: { epoch: lastLoss?.epoch ?? 0, total: TeachableMachineState.settings.epochs } })}</span>
-								<ProgressBar progress={((lastLoss?.epoch ?? 0) / TeachableMachineState.settings.epochs) * 100} />
+								<Progress value={((lastLoss?.epoch ?? 0) / TeachableMachineState.settings.epochs) * 100} />
 							</div>
 						{/if}
 
@@ -401,28 +415,52 @@ onDestroy(() => {
 							</div>
 						{/if}
 
-						<Disclosure title={$_("TEACHABLE_MACHINE_ADVANCED_SETTINGS")} bind:open={advanced}>
-							<div class="flex flex-col gap-3 text-sm">
-								<Field label={$_("TEACHABLE_MACHINE_EPOCHS")} hint={$_("TEACHABLE_MACHINE_EPOCHS_HINT")}>
-									<TextInput type="number" min={1} max={1000} bind:value={TeachableMachineState.settings.epochs} mode="secondary" rounded={true} />
-								</Field>
-								<Field label={$_("TEACHABLE_MACHINE_LEARNING_RATE")} hint={$_("TEACHABLE_MACHINE_LEARNING_RATE_HINT")}>
-									<TextInput type="number" min={0.000001} max={1} step={0.001} bind:value={TeachableMachineState.settings.learningRate} mode="secondary" rounded={true} />
-								</Field>
-								<Field label={$_("TEACHABLE_MACHINE_BATCH_SIZE")} hint={$_("TEACHABLE_MACHINE_BATCH_SIZE_HINT")}>
-									<TextInput type="number" min={1} max={256} bind:value={TeachableMachineState.settings.batchSize} mode="secondary" rounded={true} />
-								</Field>
-								<Field label={$_("TEACHABLE_MACHINE_L2_REGULARIZATION")} hint={$_("TEACHABLE_MACHINE_L2_REGULARIZATION_HINT")}>
-									<TextInput type="number" min={0} max={1} step={0.0001} bind:value={TeachableMachineState.settings.l2} mode="secondary" rounded={true} />
-								</Field>
-								<Field label={$_("TEACHABLE_MACHINE_VARIATIONS_PER_SAMPLE")} hint={$_("TEACHABLE_MACHINE_VARIATIONS_PER_SAMPLE_HINT")}>
-									<TextInput type="number" min={0} max={12} bind:value={TeachableMachineState.settings.variationsPerSample} mode="secondary" rounded={true} />
-								</Field>
-								<Field label={$_("TEACHABLE_MACHINE_LAYER_BACKGROUND_NOISE")} hint={$_("TEACHABLE_MACHINE_LAYER_BACKGROUND_NOISE_HINT")}>
-									<Switch name="" mode="secondary" bind:checked={TeachableMachineState.settings.noiseLayering} />
-								</Field>
-							</div>
-						</Disclosure>
+						<Collapsible.Root bind:open={advanced} class="flex flex-col gap-4 border-t border-line pt-3 text-left">
+							<Collapsible.Trigger>
+								{#snippet child({ props })}
+									<Button {...props} variant="ghost" size="sm" class="self-start">
+										<Icon icon={faChevronDown} class="transition-transform duration-150 {advanced ? 'rotate-180' : ''}" />
+										{$_("TEACHABLE_MACHINE_ADVANCED_SETTINGS")}
+									</Button>
+								{/snippet}
+							</Collapsible.Trigger>
+							<Collapsible.Content>
+							<Field.Group class="gap-6">
+								<Field.Field>
+									<Field.Label for="tm-epochs">{$_("TEACHABLE_MACHINE_EPOCHS")}</Field.Label>
+									<Input id="tm-epochs" type="number" min={1} max={1000} bind:value={TeachableMachineState.settings.epochs} aria-describedby="tm-epochs-hint" />
+									<Field.Description id="tm-epochs-hint">{$_("TEACHABLE_MACHINE_EPOCHS_HINT")}</Field.Description>
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="tm-learning-rate">{$_("TEACHABLE_MACHINE_LEARNING_RATE")}</Field.Label>
+									<Input id="tm-learning-rate" type="number" min={0.000001} max={1} step={0.001} bind:value={TeachableMachineState.settings.learningRate} aria-describedby="tm-learning-rate-hint" />
+									<Field.Description id="tm-learning-rate-hint">{$_("TEACHABLE_MACHINE_LEARNING_RATE_HINT")}</Field.Description>
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="tm-batch-size">{$_("TEACHABLE_MACHINE_BATCH_SIZE")}</Field.Label>
+									<Input id="tm-batch-size" type="number" min={1} max={256} bind:value={TeachableMachineState.settings.batchSize} aria-describedby="tm-batch-size-hint" />
+									<Field.Description id="tm-batch-size-hint">{$_("TEACHABLE_MACHINE_BATCH_SIZE_HINT")}</Field.Description>
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="tm-l2">{$_("TEACHABLE_MACHINE_L2_REGULARIZATION")}</Field.Label>
+									<Input id="tm-l2" type="number" min={0} max={1} step={0.0001} bind:value={TeachableMachineState.settings.l2} aria-describedby="tm-l2-hint" />
+									<Field.Description id="tm-l2-hint">{$_("TEACHABLE_MACHINE_L2_REGULARIZATION_HINT")}</Field.Description>
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="tm-variations">{$_("TEACHABLE_MACHINE_VARIATIONS_PER_SAMPLE")}</Field.Label>
+									<Input id="tm-variations" type="number" min={0} max={12} bind:value={TeachableMachineState.settings.variationsPerSample} aria-describedby="tm-variations-hint" />
+									<Field.Description id="tm-variations-hint">{$_("TEACHABLE_MACHINE_VARIATIONS_PER_SAMPLE_HINT")}</Field.Description>
+								</Field.Field>
+								<Field.Field orientation="horizontal">
+									<Field.Content>
+										<Field.Label for="tm-noise-layering">{$_("TEACHABLE_MACHINE_LAYER_BACKGROUND_NOISE")}</Field.Label>
+										<Field.Description id="tm-noise-layering-hint">{$_("TEACHABLE_MACHINE_LAYER_BACKGROUND_NOISE_HINT")}</Field.Description>
+									</Field.Content>
+									<Switch id="tm-noise-layering" bind:checked={TeachableMachineState.settings.noiseLayering} aria-describedby="tm-noise-layering-hint" />
+								</Field.Field>
+							</Field.Group>
+							</Collapsible.Content>
+						</Collapsible.Root>
 					</div>
 				</Locked>
 			</section>
@@ -438,13 +476,13 @@ onDestroy(() => {
 						<TipCard icon={faEarListen} title={$_("TEACHABLE_MACHINE_TIP_TEST_TITLE")} text={$_("TEACHABLE_MACHINE_TIP_TEST_TEXT")} />
 
 						<Button
-							name={TeachableMachineState.listening ? $_("TEACHABLE_MACHINE_STOP_LISTENING") : $_("TEACHABLE_MACHINE_START_LISTENING")}
-							icon={TeachableMachineState.listening ? faCircleStop : faMicrophone}
-							mode={TeachableMachineState.listening ? "secondary" : "accent"}
-							bold={true}
+							variant={primaryAction === "test" && !TeachableMachineState.listening ? "default" : "outline"}
 							disabled={!TeachableMachineState.model || !TeachableMachineState.connected || TeachableMachineState.recordingClassId !== null}
 							onclick={() => TeachableMachineState.listening ? TeachableMachineState.stopListening() : TeachableMachineState.startListening()}
-						/>
+						>
+							<Icon icon={TeachableMachineState.listening ? faCircleStop : faMicrophone} />
+							{TeachableMachineState.listening ? $_("TEACHABLE_MACHINE_STOP_LISTENING") : $_("TEACHABLE_MACHINE_START_LISTENING")}
+						</Button>
 
 						<div class="flex max-h-80 flex-col gap-4 overflow-auto">
 							{#each TeachableMachineState.classes as item, index (item.id)}

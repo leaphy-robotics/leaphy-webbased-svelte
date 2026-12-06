@@ -7,6 +7,19 @@
 		[data-color-scheme="dark"] *
 	));
 
+/*
+ * The shadcn components style their states with data-checked:, data-open: and
+ * friends, but bits-ui only sets data-state="…". Map one onto the other.
+ */
+@custom-variant data-checked (&:is([data-state="checked"], [data-checked]));
+@custom-variant data-unchecked (&:is(
+		[data-state="unchecked"],
+		[data-unchecked]
+	));
+@custom-variant data-open (&:is([data-state="open"], [data-open]));
+@custom-variant data-closed (&:is([data-state="closed"], [data-closed]));
+@custom-variant data-active (&:is([data-state="active"], [data-active]));
+
 /* ------------------------------------------------------------------ */
 /* Design tokens (DESIGN.md sections 3 to 5)                          */
 /* ------------------------------------------------------------------ */
@@ -36,6 +49,9 @@
 	--warning-surface: color-mix(in srgb, #f2b43c 18%, var(--bg));
 	--danger: #c2412d;
 	--info: var(--dominant);
+	/* Brighter status tints for dots on the --dominant header band */
+	--success-on-dominant: #5ee0a0;
+	--warning-on-dominant: #f2b43c;
 
 	/* shadcn mapping */
 	--background: var(--bg);
@@ -461,6 +477,20 @@ svg[display="none"] {
 	display: none;
 }
 
+/* Blockly's own UI outside the blocks (menus, field editors, tooltips) uses the app
+   typeface too. The text on blocks comes from the theme's fontStyle (theme.ts). */
+.blocklyWidgetDiv,
+.blocklyWidgetDiv .blocklyMenu,
+.blocklyDropDownDiv,
+.blocklyDropDownDiv .blocklyMenu,
+.blocklyMenuItem,
+.blocklyHtmlInput,
+.blocklyTooltipDiv,
+.blocklyFlyoutButton .blocklyText,
+.blocklyToolboxCategoryLabel {
+	font-family: var(--font-sans);
+}
+
 .blocklyFlyoutLabel .blocklyFlyoutLabelBackground {
 	width: 400% !important;
 	transform: translateX(-16px) translateY(-8px);
@@ -471,7 +501,8 @@ svg[display="none"] {
 	display: none;
 }
 
-body:has(.search-input-label) .search-input {
+/* Only while the search category is open: a closed flyout keeps its old contents around */
+body.toolbox-search:has(.search-input-label) .search-input {
 	display: block;
 }
 
@@ -481,46 +512,4 @@ body:has(.search-input-label) .search-input {
 }
 .search-input::placeholder {
 	color: var(--muted-foreground);
-}
-
-/* Selectable rows with a radio (restore list, robot picker lists) */
-.restore-row {
-	display: flex;
-	align-items: center;
-	gap: 16px;
-	min-height: 52px;
-	padding: 0 14px;
-	border-radius: 12px;
-	border: 1px solid var(--line);
-	background: var(--raised);
-	cursor: pointer;
-	transition:
-		border-color 150ms ease-out,
-		background-color 150ms ease-out;
-}
-.restore-row:hover {
-	background: var(--surface);
-}
-.restore-row:has(input:checked) {
-	border-color: var(--primary);
-	background: color-mix(in srgb, var(--dominant) 7%, var(--raised));
-}
-.restore-row:has(input:focus-visible) {
-	box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 30%, transparent);
-}
-.restore-row .radio {
-	flex-shrink: 0;
-	width: 20px;
-	height: 20px;
-	border-radius: 9999px;
-	border: 2px solid var(--line);
-	transition:
-		border-color 150ms ease-out,
-		box-shadow 150ms ease-out;
-}
-.restore-row input:checked + .radio {
-	border-color: var(--primary);
-	box-shadow:
-		inset 0 0 0 4px var(--raised),
-		inset 0 0 0 10px var(--primary);
 }

@@ -1,17 +1,22 @@
 <script lang="ts">
 import { faUsb } from "@fortawesome/free-brands-svg-icons";
-import { faArrowRight, faCircleCheck } from "@fortawesome/free-solid-svg-icons";
+import {
+	faArrowRight,
+	faCircleCheck,
+	faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
 import defaultProgram from "$assets/default-program.json?raw";
-import ChipSelect from "$components/app/ChipSelect.svelte";
 import DialogLayout from "$components/app/DialogLayout.svelte";
-import ListSelect from "$components/app/ListSelect.svelte";
 import Warning from "$components/core/popups/popups/Warning.svelte";
 import { isCompatible, replaceWorkspace } from "$domain/blockly/blockly";
 import { getSelector, type RobotDevice, type Selector } from "$domain/robots";
+import * as Alert from "$lib/components/ui/alert/index.js";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
+import * as RadioGroup from "$lib/components/ui/radio-group/index.js";
+import * as ToggleGroup from "$lib/components/ui/toggle-group/index.js";
 import BlocklyState from "$state/blockly.svelte";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
@@ -24,17 +29,10 @@ interface Props {
 const { connectOverride }: Props = $props();
 
 const categories = getSelector() as Selector[];
-const categoriesFilter = $derived(
-	categories.map((cat) => [cat.name, cat] as [string, Selector]),
-);
 let category = $state(
 	categories.find((cat) =>
 		cat.robots.find((robot) => robot.id === WorkspaceState.robot.id),
 	),
-);
-
-const values = $derived(
-	category.robots.map((robot) => [robot.name, robot] as [string, RobotDevice]),
 );
 
 const popupState = getContext<PopupState>("state");
@@ -94,6 +92,28 @@ async function disabledSelect() {
 	WorkspaceState.handleSave = undefined;
 	return true;
 }
+
+// The compatibility check reads the Blockly workspace, which isn't reactive.
+let recheck = $state(0);
+
+async function selectRobot(id: string) {
+	const robot = category.robots.find((robot) => robot.id === id);
+	if (!robot) return;
+
+	if (!checkEnabled(robot)) {
+		// Keep the old choice until the student agrees to clear the project
+		if (!(await disabledSelect())) return;
+		recheck++;
+	}
+
+	WorkspaceState.robot = robot;
+}
+
+function selectCategory(id: string) {
+	// A segmented control always keeps one choice; ignore the "deselect" click.
+	const next = categories.find((cat) => cat.id === id);
+	if (next) category = next;
+}
 </script>
 
 <DialogLayout title={$_("WHICH_ROBOT")} width="w-[520px]">
@@ -113,9 +133,52 @@ async function disabledSelect() {
 			</span>
 		</button>
 		{#if categories.length > 1}
-			<ChipSelect options={categoriesFilter} bind:value={category} />
+			<ToggleGroup.Root
+				type="single"
+				spacing={1}
+				bind:value={() => category.id, selectCategory}
+				class="w-full rounded-full border border-line bg-surface p-1"
+			>
+				{#each categories as cat (cat.id)}
+					<ToggleGroup.Item
+						value={cat.id}
+						class="h-11 flex-1 cursor-pointer rounded-full px-4 text-[15px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-surface-strong data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground"
+					>{cat.name}</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
 		{/if}
-		<ListSelect {warning} options={values} {checkEnabled} disabledText={$_("INCOMPATIBLE_PROJECT")} {disabledSelect} bind:value={WorkspaceState.robot} />
+		{#if warning}
+			<Alert.Root class="border-warning/40 bg-warning-surface" role="alert">
+				<Icon icon={faTriangleExclamation} class="text-warning" />
+				<Alert.Description class="text-foreground">{warning}</Alert.Description>
+			</Alert.Root>
+		{/if}
+		<RadioGroup.Root
+			class="gap-2"
+			aria-label={$_("WHICH_ROBOT")}
+			bind:value={() => WorkspaceState.robot?.id ?? "", selectRobot}
+		>
+			{#key recheck}
+				{#each category.robots as robot (robot.id)}
+					{@const enabled = checkEnabled(robot)}
+					<label
+						class="flex min-h-14 cursor-pointer items-center gap-4 rounded-xl border border-line bg-raised px-4 transition-colors duration-150 hover:bg-surface has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-[color-mix(in_srgb,var(--dominant)_7%,var(--raised))] has-focus-visible:ring-4 has-focus-visible:ring-ring/30
+							{enabled ? '' : 'opacity-75'}"
+					>
+						<RadioGroup.Item
+							value={robot.id}
+							class="size-5 border-2 border-line focus-visible:ring-0 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+						/>
+						<span class="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+							<span class="font-semibold">{robot.name}</span>
+							{#if !enabled}
+								<span class="shrink-0 text-[13px] font-medium text-warning">{$_("INCOMPATIBLE_PROJECT")}</span>
+							{/if}
+						</span>
+					</label>
+				{/each}
+			{/key}
+		</RadioGroup.Root>
 	</div>
 	{#snippet footer()}
 		<Button onclick={start}>{$_("CONTINUE")}<Icon icon={faArrowRight} /></Button>

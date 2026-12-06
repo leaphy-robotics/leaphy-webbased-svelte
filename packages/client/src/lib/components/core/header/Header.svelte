@@ -28,7 +28,6 @@ import {
 	faUndo,
 	faUpload,
 	faVolumeHigh,
-	faVolumeXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { serialization } from "blockly";
@@ -199,6 +198,22 @@ async function changeRobot() {
 async function newProject() {
 	PopupState.clear();
 
+	// Only ask when there's real work to lose: more than an empty project, not yet saved
+	if (!WorkspaceState.isEmpty() && !WorkspaceState.saveState) {
+		const ok = await PopupState.open({
+			component: Warning,
+			data: {
+				title: "NEW_PROJECT_TITLE",
+				message: isCodeMode
+					? "NEW_PROJECT_DESC_CODE"
+					: "NEW_PROJECT_DESC_BLOCKS",
+				confirm: "NEW_PROJECT_CONFIRM",
+			},
+			allowInteraction: false,
+		});
+		if (!ok) return;
+	}
+
 	WorkspaceState.handle = undefined;
 	WorkspaceState.handleSave = undefined;
 
@@ -207,6 +222,9 @@ async function newProject() {
 	if (BlocklyState.workspace) {
 		replaceWorkspace(JSON.parse(defaultProgram), BlocklyState.workspace);
 	}
+
+	// A fresh project has nothing to save yet
+	WorkspaceState.saveState = true;
 }
 
 async function saveProjectAs() {
@@ -297,7 +315,7 @@ async function saveProject() {
 function saveDynamic() {
 	if (WorkspaceState.handle) return saveProject();
 
-	saveProjectAs();
+	return saveProjectAs();
 }
 
 function examples() {
@@ -363,15 +381,20 @@ function redo() {
 async function blocks() {
 	PopupState.clear();
 	if (!WorkspaceState.saveState) {
-		const ok = await PopupState.open({
+		const choice = await PopupState.open({
 			component: Warning,
 			data: {
 				title: "CONFIRMEDITORCHANGE_TITLE",
 				message: "EDITORCHANGEINSTRUCTIONS",
+				cancelLabel: "EDITORCHANGE_CANCEL",
+				extra: "EDITORCHANGE_SAVE",
+				confirm: "EDITORCHANGE_CONFIRM",
 			},
 			allowInteraction: false,
 		});
-		if (!ok) return;
+		// "Save first" saves the code and stays in the code editor
+		if (choice === "extra") return saveDynamic();
+		if (!choice) return;
 	}
 
 	await WorkspaceState.tempSave();
@@ -503,7 +526,7 @@ function toBlocks() {
 
 <header
 	bind:this={headerEl}
-	class="app-header relative z-10 flex h-(--header-height) items-center justify-between gap-2 px-2.5"
+	class="app-header relative z-10 flex h-(--header-height) items-center justify-between gap-2 px-3"
 >
 	<div class="flex shrink-0 items-center gap-1">
 		<span
@@ -519,7 +542,7 @@ function toBlocks() {
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="sm" class="gap-1.5 px-2" aria-label={$_("PROJECT")}>
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("PROJECT")}>
 								<Icon icon={faFolder} class="size-3.5" />
 								{#if compact < 4}<span>{$_("PROJECT")}</span>{/if}
 								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
@@ -540,7 +563,7 @@ function toBlocks() {
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="sm" class="gap-1.5 px-2" aria-label={$_("HELP")}>
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("HELP")}>
 								<Icon icon={faLightbulb} class="size-3.5" />
 								{#if compact < 3}<span>{$_("HELP")}</span>{/if}
 								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
@@ -571,7 +594,7 @@ function toBlocks() {
 				<DropdownMenu.Root bind:open={moreOpen}>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
-							<Button {...props} variant="ghost" size="sm" class="gap-1.5 px-2" aria-label={$_("MORE")}>
+							<Button {...props} variant="ghost" size="sm" class="gap-2 px-2" aria-label={$_("MORE")}>
 								<Icon icon={faEllipsis} class="size-3.5" />
 								{#if compact < 3}<span>{$_("MORE")}</span>{/if}
 								{#if compact < 1}<Icon icon={faChevronDown} class="size-2.5 opacity-70" />{/if}
@@ -599,9 +622,9 @@ function toBlocks() {
 								</DropdownMenu.RadioGroup>
 							</DropdownMenu.SubContent>
 						</DropdownMenu.Sub>
-						<DropdownMenu.Item closeOnSelect={false} onSelect={() => (BlocklyState.audio = !BlocklyState.audio)}>
-							<Icon icon={BlocklyState.audio ? faVolumeXmark : faVolumeHigh} />{$_(BlocklyState.audio ? "SOUND_OFF" : "SOUND_ON")}
-						</DropdownMenu.Item>
+						<DropdownMenu.CheckboxItem closeOnSelect={false} bind:checked={BlocklyState.audio}>
+							<Icon icon={faVolumeHigh} />{$_("SOUND")}
+						</DropdownMenu.CheckboxItem>
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item onSelect={log}><Icon icon={faSquarePollHorizontal} />{$_("VIEW_LOG")}</DropdownMenu.Item>
 						{#if navigator.platform.startsWith("Win")}
@@ -614,10 +637,10 @@ function toBlocks() {
 
 			{#if WorkspaceState.Mode !== Mode.PYTHON}
 								{#if SerialState.status === "ready"}
-					<Button variant="ghost" size="sm" onclick={connectWithState} class="px-2.5" aria-label={$_("ROBOT_CONNECTED")} title={$_("ROBOT_CONNECTED")}>
+					<Button variant="ghost" size="sm" onclick={connectWithState} class="px-3" aria-label={$_("ROBOT_CONNECTED")} title={$_("ROBOT_CONNECTED")}>
 						<span class="relative flex size-4 items-center justify-center">
 							<Icon icon={faPlug} class="size-3.5" />
-							<span class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-dominant bg-[#5ee0a0]"></span>
+							<span class="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-dominant bg-success"></span>
 						</span>
 						{#if compact < 2}<span>{$_("ROBOT_CONNECTED")}</span>{/if}
 					</Button>
@@ -668,11 +691,11 @@ function toBlocks() {
 				</div>
 			{/if}
 
-			<Button variant="outline" size="sm" onclick={saveDynamic} class="relative px-2.5" aria-label={$_("SAVE")} title={$_("SAVE")} aria-describedby="save-state">
+			<Button variant="outline" size="sm" onclick={saveDynamic} class="relative px-3" aria-label={$_("SAVE")} title={$_("SAVE")} aria-describedby="save-state">
 				<Icon icon={faSave} class="size-4" />
 				{#if compact < 1}<span>{$_("SAVE")}</span>{/if}
 				{#if !WorkspaceState.saveState}
-					<span class="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-dominant bg-[#f2b43c]" aria-hidden="true"></span>
+					<span class="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-dominant bg-warning" aria-hidden="true"></span>
 				{/if}
 				<span id="save-state" class="sr-only">{$_(WorkspaceState.saveState ? "ALL_SAVED" : "UNSAVED_CHANGES")}</span>
 			</Button>
@@ -717,6 +740,9 @@ function toBlocks() {
 		--key-edge: rgb(255 255 255 / 0.32);
 		--key-edge-hover: rgb(255 255 255 / 0.5);
 		--ring: #ffffff;
+		/* Status dots need the brighter tints to show on the teal band */
+		--success: var(--success-on-dominant);
+		--warning: var(--warning-on-dominant);
 		color: #ffffff;
 	}
 	.app-header :global([data-slot="button"]) {
@@ -738,10 +764,10 @@ function toBlocks() {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
+		gap: 8px;
 		height: 30px;
 		min-width: 30px;
-		padding: 0 10px;
+		padding: 0 12px;
 		border-radius: 9999px;
 		font-size: 13px;
 		font-weight: 600;

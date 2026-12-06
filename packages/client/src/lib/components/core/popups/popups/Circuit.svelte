@@ -29,7 +29,7 @@ $effect(() => {
 </script>
 
 <Windowed title={$_("CIRCUIT")}>
-	<div class="bg-bg-tint flex items-center justify-center" style="width: {cssWidth}; height: {cssHeight};">
+	<div class="bg-surface flex items-center justify-center" style="width: {cssWidth}; height: {cssHeight};">
 		<canvas bind:this={canvas} style="width: {cssWidth}; height: {cssHeight};"></canvas>
 	</div>
 </Windowed>

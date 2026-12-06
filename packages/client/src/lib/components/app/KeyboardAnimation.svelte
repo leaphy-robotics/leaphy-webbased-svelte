@@ -131,7 +131,7 @@ function getKeyWidth(code: string | null): string {
 {#snippet key(keyCode: string)}
 	<div
 		class="key relative flex items-center justify-center h-10 px-3 border-2 border-line border-b-4 border-b-black/30 rounded-md text-xs font-semibold transition-all duration-100 select-none cursor-default shadow-[0_2px_0_rgba(0,0,0,0.2),0_4px_4px_rgba(0,0,0,0.1)] before:content-[''] before:absolute before:inset-0 before:rounded before:bg-gradient-to-b before:from-white/10 before:to-transparent before:pointer-events-none
- 		{isPressed(keyCode) ? 'bg-brand-accent text-on-accent !border-brand-accent border-b-2 translate-y-0.5 shadow-[0_1px_0_rgba(0,0,0,0.2),0_2px_2px_rgba(0,0,0,0.1)]' : 'bg-bg text-on-bg'}
+ 		{isPressed(keyCode) ? 'bg-primary text-primary-foreground !border-primary border-b-2 translate-y-0.5 shadow-[0_1px_0_rgba(0,0,0,0.2),0_2px_2px_rgba(0,0,0,0.1)]' : 'bg-raised text-foreground'}
 			{keyCode === 'Space' ? 'min-w-[300px]' : ''}"
 		style="width: {getKeyWidth(keyCode)}"
 	>
@@ -139,19 +139,19 @@ function getKeyWidth(code: string | null): string {
 	</div>
 {/snippet}
 
-<div class="flex flex-row gap-5 items-start p-5 bg-bg-tint rounded-xl border border-line max-w-fit mx-auto">
+<div class="flex flex-row gap-6 items-start p-6 bg-surface rounded-xl border border-line max-w-fit mx-auto">
 	<div class="flex flex-col gap-2">
 		{#each displayKeys as row}
-			<div class="flex gap-1.5 justify-center items-center">
+			<div class="flex gap-2 justify-center items-center">
 				{#each row as keyCode}
 					{#if keyCode === null}
-						<div class="h-10 w-10 bg-bg border-2 border-line rounded-md"></div>
+						<div class="h-10 w-10 bg-raised border-2 border-line rounded-md"></div>
 					{:else if Array.isArray(keyCode)}
                         <div class="flex flex-col items-center h-10">
                             {#each keyCode as code}
                                 <div
                                     class="key relative flex flex-1 items-center justify-center w-10 px-3 border-2 border-line border-b-4 border-b-black/30 rounded-md text-xs font-semibold transition-all duration-100 select-none cursor-default shadow-[0_2px_0_rgba(0,0,0,0.2),0_4px_4px_rgba(0,0,0,0.1)] before:content-[''] before:absolute before:inset-0 before:rounded before:bg-gradient-to-b before:from-white/10 before:to-transparent before:pointer-events-none
-                                        {isPressed(code) ? 'bg-brand-accent text-on-accent !border-brand-accent border-b-2 translate-y-0.5' : 'bg-bg text-on-bg'}"
+                                        {isPressed(code) ? 'bg-primary text-primary-foreground !border-primary border-b-2 translate-y-0.5' : 'bg-raised text-foreground'}"
                                 >{getKeyLabel(code)}</div>
                             {/each}
                         </div>

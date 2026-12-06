@@ -10,13 +10,13 @@ import Lidar from "./sensors/Lidar.svelte";
 		<img class="h-9" src={WorkspaceState.robot.icon} alt="" />
 		<div class="flex flex-col">
 			<h2 class="m-0 text-[18px]">{$_("ML_LIVE_SENSES")}</h2>
-			<span class="text-xs text-muted-foreground">{$_("ML_LIVE_SENSES_DESC")}</span>
+			<span class="text-sm text-muted-foreground">{$_("ML_LIVE_SENSES_DESC")}</span>
 		</div>
 	</div>
 
 	{#each MLState.snapshot as sensor}
 		{@const name = sensor.type.renderName(sensor.settings)}
-		<div class="flex flex-col gap-1.5">
+		<div class="flex flex-col gap-2">
 			<div class="flex justify-between gap-2 text-sm">
 				<span>{$_(name.translation, { values: name.values })}</span>
 				{#if sensor.type.type !== "lidar"}

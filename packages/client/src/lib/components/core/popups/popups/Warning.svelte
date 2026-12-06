@@ -9,12 +9,26 @@ import type { PopupState } from "$state/popup.svelte";
 interface Props {
 	title: string;
 	message: string;
-	showCancel: boolean;
+	showCancel?: boolean;
 	/** Translation key of the confirm button */
 	confirm?: string;
+	/** Translation key of the cancel button */
+	cancelLabel?: string;
+	/**
+	 * Translation key of an optional third button, between cancel and confirm.
+	 * Choosing it closes the popup with the value "extra".
+	 */
+	extra?: string;
 }
 
-const { title, message, showCancel = true, confirm = "OK" }: Props = $props();
+const {
+	title,
+	message,
+	showCancel = true,
+	confirm = "OK",
+	cancelLabel = "CANCEL",
+	extra,
+}: Props = $props();
 
 const popupState = getContext<PopupState>("state");
 
@@ -27,10 +41,13 @@ function ok() {
 }
 </script>
 
-<DialogLayout title={$_(title)} description={$_(message)} icon={faTriangleExclamation} tone="warning">
+<DialogLayout title={$_(title)} description={$_(message)} icon={faTriangleExclamation} tone="warning" width={extra ? "w-[560px]" : undefined}>
 	{#snippet footer()}
 		{#if showCancel}
-			<Button variant="ghost" onclick={cancel}>{$_("CANCEL")}</Button>
+			<Button variant="ghost" onclick={cancel}>{$_(cancelLabel)}</Button>
+		{/if}
+		{#if extra}
+			<Button variant="outline" onclick={() => popupState.close("extra")}>{$_(extra)}</Button>
 		{/if}
 		<Button onclick={ok}>{$_(confirm)}</Button>
 	{/snippet}

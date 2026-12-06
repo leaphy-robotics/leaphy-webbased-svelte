@@ -160,9 +160,6 @@ importers:
       overlayscrollbars-svelte:
         specifier: ^0.5.5
         version: 0.5.5(overlayscrollbars@2.16.0)(svelte@5.56.3(@typescript-eslint/types@8.58.2))
-      svelte-fa:
-        specifier: ^4.0.4
-        version: 4.0.4(svelte@5.56.3(@typescript-eslint/types@8.58.2))
       svelte-i18n:
         specifier: ^4.0.1
         version: 4.0.1(svelte@5.56.3(@typescript-eslint/types@8.58.2))
@@ -4418,11 +4415,6 @@ packages:
     peerDependencies:
       svelte: ^4.0.0 || ^5.0.0-next.0
       typescript: '>=5.0.0'
-
-  svelte-fa@4.0.4:
-    resolution: {integrity: sha512-85BomCGkTrH8kPDGvb8JrVwq9CqR9foprbKjxemP4Dtg3zPR7OXj5hD0xVYK0C+UCzFI1zooLoK/ndIX6aYXAw==}
-    peerDependencies:
-      svelte: ^4.0.0 || ^5.0.0
 
   svelte-i18n@4.0.1:
     resolution: {integrity: sha512-jaykGlGT5PUaaq04JWbJREvivlCnALtT+m87Kbm0fxyYHynkQaxQMnIKHLm2WeIuBRoljzwgyvz0Z6/CMwfdmQ==}
@@ -8885,10 +8877,6 @@ snapshots:
       typescript: 6.0.3
     transitivePeerDependencies:
       - picomatch
-
-  svelte-fa@4.0.4(svelte@5.56.3(@typescript-eslint/types@8.58.2)):
-    dependencies:
-      svelte: 5.56.3(@typescript-eslint/types@8.58.2)
 
   svelte-i18n@4.0.1(svelte@5.56.3(@typescript-eslint/types@8.58.2)):
     dependencies:

@@ -6,7 +6,7 @@ class BlocklyState {
 	restore = $state<Record<string, any>>();
 	willRestore = $state<boolean>(true);
 
-	audio = $state<boolean>(JSON.parse(localStorage.getItem("audio")) || true);
+	audio = $state<boolean>(JSON.parse(localStorage.getItem("audio")) ?? true);
 
 	canUndo = $state<boolean>(false);
 	canRedo = $state<boolean>(false);

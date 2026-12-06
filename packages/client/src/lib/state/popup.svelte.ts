@@ -53,6 +53,8 @@ function mapRobots<Type extends { robot: string }>(saves: Type[] = []): Type[] {
 	});
 }
 
+let activations = 0;
+
 export class PopupState {
 	id = $state<number>();
 
@@ -66,6 +68,9 @@ export class PopupState {
 	position = $state({ x: 0, y: 0 });
 	onclose: () => void = undefined;
 	anchor = $state<Anchor>(Anchor.Center);
+
+	/** Order in which popups were last opened or used; the highest one is on top for Escape. */
+	activation = 0;
 
 	constructor(
 		id: number,
@@ -83,6 +88,12 @@ export class PopupState {
 
 		if (props.position) this.position = props.position;
 		if (props.anchor) this.anchor = props.anchor;
+		this.activate();
+	}
+
+	/** Marks this popup as the one most recently opened or used. */
+	activate() {
+		this.activation = ++activations;
 	}
 }
 
@@ -225,6 +236,20 @@ class PopupsState {
 			data: { saves },
 			allowInteraction: false,
 		});
+	}
+
+	/**
+	 * The popup that Escape applies to: the top-most modal if there is one (even when it
+	 * can't be dismissed, so nothing closes behind it), otherwise the tool window that was
+	 * opened or used last.
+	 */
+	get escapeTarget(): PopupState | undefined {
+		const modal = this.popups.findLast((popup) => !popup.allowInteraction);
+		if (modal) return modal;
+
+		return this.popups
+			.filter((popup) => popup.dismissible)
+			.sort((a, b) => b.activation - a.activation)[0];
 	}
 
 	clear() {

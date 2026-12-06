@@ -1,67 +1,79 @@
 <script lang="ts">
-import { onDestroy, onMount } from "svelte";
 import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
 import WorkspaceState from "$state/workspace.svelte";
 
 let width = $state(360);
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 900;
+/** The editor next to the panel always keeps at least this much room. */
+const EDITOR_MIN_WIDTH = 480;
+
+let viewportWidth = $state(window.innerWidth);
+
+const maxWidth = $derived(
+	Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, viewportWidth - EDITOR_MIN_WIDTH)),
+);
+/** The width on screen: what was asked for, as far as the window allows it. */
+const shownWidth = $derived(Math.min(width, maxWidth));
 
 function clamp(value: number) {
-	return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));
+	return Math.min(maxWidth, Math.max(MIN_WIDTH, value));
 }
 
 function onkeydown(event: KeyboardEvent) {
-	if (event.key === "ArrowLeft") width = clamp(width + 24);
-	else if (event.key === "ArrowRight") width = clamp(width - 24);
+	if (event.key === "ArrowLeft") width = clamp(shownWidth + 24);
+	else if (event.key === "ArrowRight") width = clamp(shownWidth - 24);
 	else return;
 	event.preventDefault();
 }
 
-let x: number;
-let dragging: boolean;
-let initial: number;
-function mousedown(event: MouseEvent) {
-	x = event.pageX;
-	initial = width;
+let startX = 0;
+let initial = 0;
+let dragging = $state(false);
+
+function onpointerdown(event: PointerEvent) {
+	if (event.button !== 0) return;
+	startX = event.clientX;
+	initial = shownWidth;
 	dragging = true;
+	// Capture keeps the drag going over the code editor and the embedded iframe
+	(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+	event.preventDefault();
 }
 
-function mousemove(event: MouseEvent) {
+function onpointermove(event: PointerEvent) {
 	if (!dragging) return;
-	width = clamp(initial - (event.pageX - x));
+	width = clamp(initial - (event.clientX - startX));
 }
 
-function mouseup() {
+function onpointerup() {
 	dragging = false;
 }
-
-onMount(() => {
-	document.body.addEventListener("mousemove", mousemove);
-	document.body.addEventListener("mouseup", mouseup);
-});
-onDestroy(() => {
-	document.body.removeEventListener("mousemove", mousemove);
-	document.body.removeEventListener("mouseup", mouseup);
-});
 </script>
 
-<div class="pointer-events-auto flex border-l border-line bg-raised" style:width={`${width}px`}>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<svelte:window onresize={() => (viewportWidth = window.innerWidth)} />
+
+<div class="relative z-10 flex shrink-0 border-l border-line bg-raised" style:width={`${shownWidth}px`}>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
 		role="separator"
 		aria-orientation="vertical"
-		aria-valuenow={width}
+		aria-valuenow={shownWidth}
 		aria-valuemin={MIN_WIDTH}
-		aria-valuemax={MAX_WIDTH}
+		aria-valuemax={maxWidth}
 		tabindex="0"
-		class="group relative -ml-2 flex w-4 shrink-0 cursor-col-resize items-center justify-center outline-none"
-		onmousedown={mousedown}
+		class="group relative -ml-2 flex w-4 shrink-0 cursor-col-resize touch-none items-center justify-center outline-none select-none"
+		{onpointerdown}
+		{onpointermove}
+		{onpointerup}
+		onpointercancel={onpointerup}
+		onlostpointercapture={onpointerup}
 		{onkeydown}
 	>
-		<span class="h-12 w-1.5 rounded-full bg-line transition-colors duration-150 group-hover:bg-muted-foreground group-focus-visible:bg-primary"></span>
+		<span class="h-12 w-1.5 rounded-full transition-colors duration-150 group-hover:bg-muted-foreground group-focus-visible:bg-primary {dragging ? 'bg-primary' : 'bg-line'}"></span>
 	</div>
-	<div class="min-w-0 flex-1">
+	<!-- While dragging, the panel's content (an iframe, the editor) must not swallow the pointer -->
+	<div class="min-w-0 flex-1" class:pointer-events-none={dragging}>
 		<ComponentRenderer component={WorkspaceState.SidePanel} />
 	</div>
 </div>

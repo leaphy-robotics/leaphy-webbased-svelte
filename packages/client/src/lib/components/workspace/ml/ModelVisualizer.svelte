@@ -7,10 +7,11 @@ let { layers = [] }: Props = $props();
 const nodeRadius = 15;
 const layerSpacing = 150;
 const nodeSpacing = 40;
-const inputColor = "#4CAF50";
-const outputColor = "#F44336";
-const hiddenColor = "#2196F3";
-const lineColor = "#9E9E9E";
+// Layer colours follow the theme: input, hidden and output
+const inputColor = "var(--success)";
+const outputColor = "var(--danger)";
+const hiddenColor = "var(--dominant)";
+const lineColor = "var(--line)";
 const strokeWidth = 1.5;
 
 let maxNodesInLayer = $derived(Math.max(...layers, 0));
@@ -44,14 +45,14 @@ function getNodeColor(layerIndex: number) {
 				{@const nextLayerNodes = layers[i + 1]}
 				{#each Array(currentLayerNodes) as _, j}
 					{#each Array(nextLayerNodes) as __, k}
-						<line x1={i * layerSpacing + nodeRadius + 25} y1={getNodeY(currentLayerNodes, j) + nodeRadius + 25} x2={(i + 1) * layerSpacing + nodeRadius + 25} y2={getNodeY(nextLayerNodes, k) + nodeRadius + 25} stroke={lineColor} stroke-width={strokeWidth} />
+						<line x1={i * layerSpacing + nodeRadius + 25} y1={getNodeY(currentLayerNodes, j) + nodeRadius + 25} x2={(i + 1) * layerSpacing + nodeRadius + 25} y2={getNodeY(nextLayerNodes, k) + nodeRadius + 25} style:stroke={lineColor} stroke-width={strokeWidth} />
 					{/each}
 				{/each}
 			{/if}
 		{/each}
 		{#each layers as numNodes, i}
 			{#each Array(numNodes) as _, j}
-				<circle cx={i * layerSpacing + nodeRadius + 25} cy={getNodeY(numNodes, j) + nodeRadius + 25} r={nodeRadius} fill={getNodeColor(i)} stroke="#333" stroke-width="1" />
+				<circle cx={i * layerSpacing + nodeRadius + 25} cy={getNodeY(numNodes, j) + nodeRadius + 25} r={nodeRadius} style:fill={getNodeColor(i)} style:stroke="var(--ink)" stroke-width="1" />
 			{/each}
 		{/each}
 	</svg>

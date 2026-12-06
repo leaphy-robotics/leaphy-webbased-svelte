@@ -6,7 +6,6 @@ export type StepState = "todo" | "active" | "done" | "locked";
 import { faCheck, faLock } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "$lib/components/ui/icon/index.js";
 
-
 interface Props {
 	number: number;
 	state: StepState;
@@ -24,7 +23,7 @@ const stateClasses: Record<StepState, string> = {
 
 <span class="grid shrink-0 place-items-center rounded-full font-bold tabular-nums transition-colors duration-150 {compact ? 'size-8 text-[13px]' : 'size-10 text-[15px]'} {stateClasses[state]}">
 	{#if state === "done"}
-		<Icon icon={faCheck} class={compact ? "size-3.5" : "size-4"} />
+		<Icon icon={faCheck} class={compact ? "size-3" : "size-4"} />
 	{:else if state === "locked"}
 		<Icon icon={faLock} class="size-3" />
 	{:else}

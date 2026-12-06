@@ -52,10 +52,27 @@ test("new project in C++ mode", async ({ page }) => {
 
 test("switching from C++ to blocks without saved blocks", async ({ page }) => {
 	await selectRobot(page, "Leaphy C++");
+	// Nothing was typed, so there is nothing to warn about
 	await page.getByRole("button", { name: "Blocks", exact: true }).click();
 
-	await page.getByRole("button", { name: "Ok", exact: true }).click();
+	await expect(page.locator(".injectionDiv")).toBeVisible();
+});
 
+test("switching from edited C++ to blocks asks before discarding the code", async ({
+	page,
+}) => {
+	await selectRobot(page, "Leaphy C++");
+	const editorContent = page.locator(".view-lines");
+	await editorContent.click();
+	await page.keyboard.type("testing");
+
+	await page.getByRole("button", { name: "Blocks", exact: true }).click();
+	await expect(page.getByText("Go back to blocks?")).toBeVisible();
+	await page.getByRole("button", { name: "Stay in code" }).click();
+	await expect(page.getByText("testing")).toBeVisible();
+
+	await page.getByRole("button", { name: "Blocks", exact: true }).click();
+	await page.getByRole("button", { name: "Discard code" }).click();
 	await expect(page.locator(".injectionDiv")).toBeVisible();
 });
 
@@ -361,11 +378,11 @@ test("denying access to a saved file keeps the restore popup open", async ({
 
 	await page.reload();
 	await page.getByText("project.l_original").click();
-	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByRole("button", { name: "Open project" }).click();
 
 	await expect(page.getByText("No access to file")).toBeVisible();
 	await expect(
-		page.getByRole("heading", { name: "Continue working" }),
+		page.getByRole("heading", { name: "Welcome back" }),
 	).toBeVisible();
 });
 

@@ -1,5 +1,18 @@
 import { Theme } from "blockly";
 
+/**
+ * The typeface on blocks and flyout labels: Lexend, like the rest of the app (DESIGN.md
+ * section 3, same fallbacks as --font-sans). Blockly sizes blocks by measuring this text.
+ */
+export const fontStyle = {
+	family: '"Lexend", ui-rounded, "Segoe UI", "Helvetica Neue", sans-serif',
+	weight: "600",
+	size: 11.5,
+};
+
+/** The same font as a CSS font shorthand, for `document.fonts`. */
+export const blockFont = `${fontStyle.weight} ${fontStyle.size}pt "Lexend"`;
+
 const [blockStyles, categoryStyles] = [
 	{
 		leaphy_blocks: { colourPrimary: "#06778f", hat: "cap" },
@@ -34,6 +47,7 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 	name: "leaphy-dark",
 	blockStyles,
 	categoryStyles,
+	fontStyle,
 	componentStyles: {
 		// A shade deeper than the dark page, so the category strip still stands apart
 		toolboxBackgroundColour: "#0e1b21",
@@ -48,6 +62,7 @@ export const dark = Theme.defineTheme("leaphy-dark", {
 export const light = Theme.defineTheme("leaphy-light", {
 	blockStyles,
 	categoryStyles,
+	fontStyle,
 	componentStyles: {
 		// The brand ink (DESIGN.md --ink): sits with the teal header, white labels stay crisp
 		toolboxBackgroundColour: "#1f3642",

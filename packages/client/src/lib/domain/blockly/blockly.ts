@@ -44,6 +44,7 @@ import { registerColorPickers } from "./fields/colorPicker";
 import { addDroppedSubprograms } from "./ledstrip";
 import { resolveMessages } from "./messages";
 import { warnMissingBlocks } from "./requiredBlocks";
+import { blockFont } from "./theme";
 
 Blockly.defineBlocksWithJsonArray(blocks);
 registerColorPickers();
@@ -373,6 +374,74 @@ Blockly.WorkspaceAudio.prototype.load = async function (filenames, name) {
 	}
 };
 
+/** Below this width the flyout no longer fits next to the workspace. */
+const narrowLayout = window.matchMedia("(max-width: 999px)");
+
+/** Whether the flyout lies over the workspace and closes by itself (narrow windows). */
+export function isFlyoutOverlay() {
+	return narrowLayout.matches;
+}
+
+/** An abort signal that fires when the workspace is disposed, to clean up listeners. */
+function untilDisposed(workspace: WorkspaceSvg) {
+	const controller = new AbortController();
+	const dispose = workspace.dispose.bind(workspace);
+	workspace.dispose = () => {
+		controller.abort();
+		dispose();
+	};
+	return controller.signal;
+}
+
+/**
+ * On wide windows the flyout stays open next to the workspace. On narrow ones (a small
+ * Chromebook, a window on half the screen) it would leave too little room to build in, so
+ * there it lies over the workspace and closes after a block is dragged out or the
+ * workspace is clicked. Clicking a category opens it again.
+ */
+export function syncFlyoutMode(workspace: WorkspaceSvg) {
+	const toolbox = workspace.getToolbox() as Blockly.Toolbox | null;
+	const flyout = toolbox?.getFlyout() as Blockly.Flyout | null;
+	if (!toolbox || !flyout) return;
+
+	const overlay = isFlyoutOverlay();
+	if (flyout.autoClose !== overlay) flyout.setAutoClose(overlay);
+
+	if (overlay) {
+		toolbox.clearSelection();
+	} else if (!toolbox.getSelectedItem()) {
+		// Back to the wide layout: reopen what was open, or the first category after search
+		const previous = toolbox.getPreviouslySelectedItem();
+		if (previous && previous.getId() !== "l_search") {
+			toolbox.setSelectedItem(previous);
+		} else {
+			toolbox.selectItemByPosition(1);
+		}
+	}
+	workspace.resize();
+}
+
+/**
+ * Blockly sizes blocks by measuring their text. The app loads Lexend long before a
+ * workspace exists, but if it isn't there yet (a slow connection, opening straight into a
+ * project) the blocks were measured with a fallback font: measure and draw them again once
+ * the real one arrives. If it never loads, the fallback stays and still fits.
+ */
+function rerenderWhenFontLoads(workspace: WorkspaceSvg, disposed: AbortSignal) {
+	if (!document.fonts || document.fonts.check(blockFont)) return;
+
+	document.fonts
+		.load(blockFont)
+		.then((faces) => {
+			if (!faces.length || disposed.aborted) return;
+
+			for (const block of workspace.getAllBlocks(false)) block.markDirty();
+			workspace.refreshTheme();
+			workspace.render();
+		})
+		.catch(() => {});
+}
+
 export function setupWorkspace(
 	robot: RobotDevice,
 	element: HTMLDivElement,
@@ -439,9 +508,19 @@ export function setupWorkspace(
 		"PYTHON_PROCEDURE",
 		pythonProcedureCategory,
 	);
+	// Focus leaving the flyout doesn't close it: that also happens on a click on a category
+	// or in the search field. In the narrow layout it closes after a block is dragged out
+	// and on a click on the workspace, which Blockly does by itself.
+	toolbox.getFlyout().getWorkspace().onTreeBlur = () => {};
 	toolbox.getFlyout().autoClose = false;
 	toolbox.selectItemByPosition(0);
 	toolbox.refreshTheme();
+	const disposed = untilDisposed(workspace);
+	syncFlyoutMode(workspace);
+	narrowLayout.addEventListener("change", () => syncFlyoutMode(workspace), {
+		signal: disposed,
+	});
+	rerenderWhenFontLoads(workspace, disposed);
 
 	const backpack = new Backpack(workspace);
 	Blockly.registry.unregister(Blockly.registry.Type.SERIALIZER, "backpack");

@@ -27,6 +27,13 @@ let { saves = $bindable() }: Props = $props();
 
 const popupState = getContext<PopupStateType>("state");
 let value = $state<SavedContent | SavedFile | "robot">("robot");
+// Once the student picks something, we stop pre-selecting for them
+let picked = false;
+
+function pick(option: SavedContent | SavedFile | "robot") {
+	picked = true;
+	value = option;
+}
 
 const saveOptions = $derived(
 	saves.map((save) => {
@@ -140,13 +147,28 @@ async function openSelected() {
 	}
 }
 
-async function updatePopup() {
-	const program = RobotRestoreState.program;
-	if (program === null) return;
-	if (await program) return;
-	if (saves.length === 0) popupState.close();
+// Pre-select the newest save, so "Open project" never opens the browser's port
+// picker by surprise. The robot only comes first when it really has a program
+// waiting, or when there is nothing else to pick.
+function preselect(option: SavedContent | SavedFile | "robot") {
+	if (!picked) value = option;
+}
 
-	value = saves[0];
+async function updatePopup() {
+	const newest = saves[0] ?? "robot";
+
+	const program = RobotRestoreState.program;
+	// No robot has been checked yet
+	if (program === null) return preselect(newest);
+
+	// Still reading the robot: show the newest save in the meantime
+	preselect(newest);
+	if (await program) return preselect("robot");
+
+	// The robot has no program, so with no saves there is nothing to restore
+	if (saves.length === 0) return popupState.close();
+	// Its row is gone now, so it can't stay selected either
+	if (value === "robot") value = saves[0];
 }
 
 $effect(() => {
@@ -159,13 +181,13 @@ $effect(() => {
 
 <div class="flex w-[520px] max-w-full flex-col gap-5 p-6 text-center">
 	<div class="flex flex-col gap-1.5">
-		<h2 class="text-[26px]">{$_("CONTINUE_WORKING")}</h2>
-		<p class="text-muted-foreground">{$_("CONTINUE_WORKING_DESC")}</p>
+		<h2 class="text-[26px]">{$_("RESTORE_TITLE")}</h2>
+		<p class="text-muted-foreground">{$_("RESTORE_DESC")}</p>
 	</div>
 
 	<fieldset class="flex flex-col gap-3 text-left">
-		<legend class="sr-only">{$_("CONTINUE_WORKING_DESC")}</legend>
-		<RobotRestore name="restore" selected={value === 'robot'} onselect={() => value = 'robot'} />
+		<legend class="sr-only">{$_("RESTORE_CHOOSE")}</legend>
+		<RobotRestore name="restore" selected={value === 'robot'} onselect={() => pick('robot')} />
 
 		{#if saveOptions.length > 0}
 			<ul class="flex max-h-[min(46vh,340px)] flex-col gap-1 overflow-y-auto rounded-2xl bg-surface-strong p-1">
@@ -181,7 +203,7 @@ $effect(() => {
 						{:else}
 							<div class="save-row">
 								<label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch pl-3">
-									<input type="radio" name="restore" class="sr-only" value={name} checked={value === save} onchange={() => (value = save)} />
+									<input type="radio" name="restore" class="sr-only" value={name} checked={value === save} onchange={() => pick(save)} />
 									<img src={robot.icon} alt="" class="size-9 shrink-0 object-contain" />
 									<span class="flex min-w-0 flex-col">
 										<span class="save-name truncate">{name}</span>
@@ -201,7 +223,7 @@ $effect(() => {
 
 	<div class="flex justify-center gap-3">
 		<Button variant="outline" onclick={cancel}>{$_("START_SOMETHING_NEW")}</Button>
-		<Button onclick={openSelected} loading={opening} disabled={!value}>{$_("CONTINUE_WORKING")}</Button>
+		<Button onclick={openSelected} loading={opening} disabled={!value}>{$_("RESTORE_OPEN")}</Button>
 	</div>
 </div>
 

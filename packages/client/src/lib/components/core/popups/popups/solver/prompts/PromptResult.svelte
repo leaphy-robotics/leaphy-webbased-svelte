@@ -86,7 +86,7 @@ onMount(() => {
 });
 </script>
 
-<div class="relative pl-10 my-5" bind:this={containerElement}>
+<div class="relative my-4 pl-12" bind:this={containerElement}>
     <div class="absolute left-0 top-0 w-8 h-full pointer-events-none">
         {#if pathData}
             <svg class="w-full h-full" viewBox="0 0 30 {containerHeight}" preserveAspectRatio="none">
@@ -101,8 +101,8 @@ onMount(() => {
             </svg>
         {/if}
     </div>
-    <div class="flex flex-col gap-5">
-        <div class="font-bold text-on-bg" bind:this={questionElement}>{question}</div>
-        <div class="text-on-bg opacity-80" bind:this={answerElement}>{answer}</div>
+    <div class="flex flex-col gap-4">
+        <div class="font-semibold text-foreground" bind:this={questionElement}>{question}</div>
+        <div class="text-muted-foreground" bind:this={answerElement}>{answer}</div>
     </div>
 </div>

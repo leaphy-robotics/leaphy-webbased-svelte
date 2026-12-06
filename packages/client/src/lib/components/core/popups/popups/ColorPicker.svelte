@@ -248,7 +248,7 @@ $effect(() => {
 		{#each SWATCHES as swatch}
 			<button
 				class="aspect-square rounded-md cursor-pointer border border-black/10 transition-transform hover:scale-110
-					{hex === swatch ? 'ring-2 ring-offset-2 ring-offset-bg ring-primary' : ''}"
+					{hex === swatch ? 'ring-2 ring-offset-2 ring-offset-raised ring-primary' : ''}"
 				style:background-color={swatch}
 				onclick={() => setHex(swatch)}
 				aria-label={swatch}
@@ -263,7 +263,7 @@ $effect(() => {
 			style:background-color={hex}
 		></div>
 		<input
-			class="min-w-0 flex-1 h-8 px-2.5 rounded-lg bg-bg-tint text-on-bg font-mono text-sm uppercase outline-none focus:ring-2 ring-primary"
+			class="min-w-0 flex-1 h-8 px-2 rounded-lg bg-surface text-foreground font-mono text-[13px] uppercase outline-none focus:ring-2 ring-primary"
 			bind:value={hexInput}
 			oninput={() => setHex(hexInput)}
 			onblur={() => (hexInput = hex)}

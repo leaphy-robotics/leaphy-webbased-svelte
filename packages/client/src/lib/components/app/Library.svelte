@@ -4,8 +4,8 @@ import { _ } from "svelte-i18n";
 import { Badge } from "$lib/components/ui/badge/index.js";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
+import * as Select from "$lib/components/ui/select/index.js";
 import AppState, { type Library } from "$state/app.svelte";
-import Select from "./Select.svelte";
 
 interface Props {
 	library: Library;
@@ -42,7 +42,16 @@ function interact() {
 	{/if}
 	<div class="flex flex-wrap items-center gap-2">
 		{#if !isInstalled}
-			<Select options={library.versions.map((e) => [e, e])} bind:value={version} ariaLabel={$_("LIBRARY_VERSION")} />
+			<Select.Root type="single" bind:value={version}>
+				<Select.Trigger size="sm" class="w-44" aria-label={$_("LIBRARY_VERSION")}>
+					<span class="truncate">{version}</span>
+				</Select.Trigger>
+				<Select.Content>
+					{#each library.versions as option (option)}
+						<Select.Item value={option} label={option} />
+					{/each}
+				</Select.Content>
+			</Select.Root>
 			<Button size="sm" variant="outline" onclick={interact}><Icon icon={faPlus} />{$_("INSTALL_LIBRARY")}</Button>
 		{:else}
 			<Button size="sm" variant="ghost" onclick={interact}><Icon icon={faTrash} />{$_("UNINSTALL_LIBRARY")}</Button>

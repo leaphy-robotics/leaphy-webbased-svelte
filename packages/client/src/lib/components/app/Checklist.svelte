@@ -9,7 +9,6 @@ export interface ChecklistItem {
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { Icon } from "$lib/components/ui/icon/index.js";
 
-
 interface Props {
 	items: ChecklistItem[];
 }
@@ -30,7 +29,7 @@ const currentIndex = $derived(items.findIndex((item) => !item.done));
 				class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2
 					{item.done ? 'border-success bg-success text-white' : index === currentIndex ? 'border-dominant' : 'border-line'}"
 			>
-				{#if item.done}<Icon icon={faCheck} class="size-2.5" />{/if}
+				{#if item.done}<Icon icon={faCheck} class="size-3" />{/if}
 			</span>
 			<span class={item.done ? "text-muted-foreground line-through" : ""}>{item.label}</span>
 		</li>

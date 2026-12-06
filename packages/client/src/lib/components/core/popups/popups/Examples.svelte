@@ -44,7 +44,9 @@ async function loadExample(example: Example) {
 		const ok = await PopupsState.open({
 			component: Warning,
 			data: {
-				title: $_("EXAMPLE_REPLACE_TITLE", { values: { name: example.name } }),
+				title: $_("EXAMPLE_REPLACE_TITLE", {
+					values: { name: $_(example.name) },
+				}),
 				message: "EXAMPLE_REPLACE_DESC",
 				confirm: "OPEN_EXAMPLE",
 			},
@@ -78,7 +80,7 @@ async function loadExample(example: Example) {
 							<span class="flex aspect-[4/3] w-full items-center justify-center bg-surface">
 								<img class="max-h-[70%] max-w-[70%] object-contain" src={example.icon} alt="" />
 							</span>
-							<span class="px-4 py-3 font-semibold">{example.name}</span>
+							<span class="px-4 py-3 font-semibold">{$_(example.name)}</span>
 						</button>
 					</li>
 				{/each}

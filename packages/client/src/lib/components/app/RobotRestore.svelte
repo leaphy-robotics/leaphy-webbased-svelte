@@ -21,11 +21,11 @@ onMount(async () => {
 
 {#snippet row(title: string, meta: string | null, media: Snippet)}
 	<label class="robot-row">
-		<input type="radio" {name} class="sr-only" value="robot" checked={selected} onchange={onselect} />
+		<input type="radio" {name} class="sr-only" value="robot" checked={selected} onchange={onselect} aria-labelledby="{name}-robot-title" aria-describedby={meta ? `${name}-robot-meta` : undefined} />
 		<span class="flex size-9 shrink-0 items-center justify-center">{@render media()}</span>
 		<span class="flex min-w-0 flex-1 flex-col">
-			<span class="title truncate">{title}</span>
-			{#if meta}<span class="truncate text-[13px] text-muted-foreground">{meta}</span>{/if}
+			<span id="{name}-robot-title" class="title truncate">{title}</span>
+			{#if meta}<span id="{name}-robot-meta" class="truncate text-[13px] text-muted-foreground">{meta}</span>{/if}
 		</span>
 	</label>
 {/snippet}

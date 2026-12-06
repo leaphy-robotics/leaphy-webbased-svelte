@@ -93,8 +93,8 @@ export class ModelVisualizer {
 		node.setAttribute("cx", `${cx}`);
 		node.setAttribute("cy", `${cy}`);
 		node.setAttribute("r", `${this.NODE_RADIUS}`);
-		node.setAttribute("fill", "#DDD");
-		node.setAttribute("stroke", "#333");
+		node.setAttribute("fill", "var(--surface-strong)");
+		node.setAttribute("stroke", "var(--ink)");
 		node.setAttribute("stroke-width", "2");
 		node.style.transition = "fill 0.3s ease";
 		group.appendChild(node);
@@ -108,9 +108,9 @@ export class ModelVisualizer {
 			text.setAttribute("x", `${cx}`);
 			text.setAttribute("y", `${cy + this.NODE_RADIUS + 15}`);
 			text.setAttribute("text-anchor", "middle");
-			text.setAttribute("font-size", "11");
-			text.setAttribute("font-family", "Arial, sans-serif");
-			text.setAttribute("fill", "#333");
+			text.setAttribute("font-size", "13");
+			text.setAttribute("font-family", "inherit");
+			text.setAttribute("fill", "var(--ink)");
 			text.textContent = label;
 			group.appendChild(text);
 		}
@@ -130,8 +130,8 @@ export class ModelVisualizer {
 		text.setAttribute("text-anchor", "middle");
 		text.setAttribute("font-size", "14");
 		text.setAttribute("font-weight", "bold");
-		text.setAttribute("font-family", "Arial, sans-serif");
-		text.setAttribute("fill", "#333");
+		text.setAttribute("font-family", "inherit");
+		text.setAttribute("fill", "var(--ink)");
 		text.textContent = title;
 		group.appendChild(text);
 	}
@@ -262,7 +262,7 @@ export class ModelVisualizer {
 					line.setAttribute("y1", `${prevPos.cy}`);
 					line.setAttribute("x2", `${cx}`);
 					line.setAttribute("y2", `${cy}`);
-					line.setAttribute("stroke", "#AAA");
+					line.setAttribute("stroke", "var(--line)");
 					line.setAttribute("stroke-width", "1");
 					line.style.transition = "stroke 0.2s ease, stroke-width 0.2s ease";
 					connectionsGroup.appendChild(line);
@@ -282,7 +282,7 @@ export class ModelVisualizer {
 		if (this.config.inputTitle) {
 			const title = document.createElement("h3");
 			title.innerText = this.config.inputTitle;
-			title.style.marginBottom = "10px";
+			title.style.marginBottom = "12px";
 			this.controlsContainer.appendChild(title);
 		}
 
@@ -332,10 +332,10 @@ export class ModelVisualizer {
 		// Reset styles
 		this.renderedLayers.forEach((layer) => {
 			layer.nodes.forEach((node) => {
-				node.setAttribute("fill", "#DDD");
+				node.setAttribute("fill", "var(--surface-strong)");
 			});
 			layer.connections.flat().forEach((conn) => {
-				conn.setAttribute("stroke", "#AAA");
+				conn.setAttribute("stroke", "var(--line)");
 				conn.setAttribute("stroke-width", "1");
 			});
 		});

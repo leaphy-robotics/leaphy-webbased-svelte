@@ -7,16 +7,17 @@ import {
 	sensors,
 } from "@leaphy-robotics/leaphy-blocks/src/categories/ml/sensors";
 import { getContext } from "svelte";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
-import Field from "$components/app/Field.svelte";
-import Select from "$components/app/Select.svelte";
-import TextInput from "$components/app/TextInput.svelte";
+import DialogLayout from "$components/app/DialogLayout.svelte";
 import {
 	sensorGroupIcons,
 	sensorGroupNames,
 } from "$components/workspace/ml/sensorIcons";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import * as Select from "$lib/components/ui/select/index.js";
 import MLState from "$state/ml.svelte";
 import type { PopupState } from "$state/popup.svelte";
 
@@ -65,7 +66,7 @@ function createSettings(sensor: Sensor) {
 	return settings;
 }
 
-let settings = $state({});
+let settings = $state<Record<string, any>>({});
 $effect(() => {
 	settings = createSettings(parsedSensor);
 });
@@ -85,15 +86,18 @@ function addSensor() {
 }
 </script>
 
-<div class="flex max-h-[85vh] w-[640px] max-w-[90vw] flex-col gap-6 overflow-auto p-5 text-center">
-	<div class="flex flex-col gap-1">
-		<h1 class="m-0">{$_("ML_ADD_SENSOR_TITLE")}</h1>
-		<div class="text-on-secondary-muted">{$_("ML_ADD_SENSOR_DESC")}</div>
-	</div>
-
+<DialogLayout
+	title={$_("ML_ADD_SENSOR_TITLE")}
+	description={$_("ML_ADD_SENSOR_DESC")}
+	width="w-[640px]"
+	class="max-h-[85vh] overflow-auto"
+>
 	{#each groups as { group, sensors: groupSensors }}
-		<section class="flex flex-col gap-2 text-left">
-			<h2 class="m-0 flex items-center gap-2 text-base!"><Fa icon={sensorGroupIcons[group]} /> {$_(sensorGroupNames[group])}</h2>
+		<section class="flex flex-col gap-2">
+			<h3 class="flex items-center gap-2 text-[15px]">
+				<Icon icon={sensorGroupIcons[group]} class="text-muted-foreground" />
+				{$_(sensorGroupNames[group])}
+			</h3>
 			<div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label={$_(sensorGroupNames[group])}>
 				{#each groupSensors as option}
 					<button
@@ -101,11 +105,11 @@ function addSensor() {
 						role="radio"
 						aria-checked={sensor === option}
 						onclick={() => sensor = option}
-						class="flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 text-left text-on-bg
-							{sensor === option ? 'border-primary bg-primary/10' : 'border-line bg-bg'}"
+						class="flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-4 focus-visible:ring-ring/30
+							{sensor === option ? 'border-primary bg-[color-mix(in_srgb,var(--dominant)_7%,var(--raised))]' : 'border-line bg-raised hover:bg-surface'}"
 					>
-						<span class="font-bold">{$_(option.name)}</span>
-						<span class="text-sm text-on-secondary-muted">{$_(option.description)}</span>
+						<span class="font-semibold">{$_(option.name)}</span>
+						<span class="text-[13px] text-muted-foreground">{$_(option.description)}</span>
 					</button>
 				{/each}
 			</div>
@@ -113,17 +117,37 @@ function addSensor() {
 	{/each}
 
 	{#each parsedSensor.settings as setting}
-		<Field label={$_(setting.name)} hint={setting.description ? $_(setting.description) : undefined}>
-			{#if setting.type === 'select'}
-				<Select mode="secondary" full options={setting.options} bind:value={settings[setting.id]} align="left" />
-			{:else if setting.type === 'text'}
-				<TextInput mode="secondary" rounded bind:value={settings[setting.id]} />
+		{@const fieldId = `sensor-setting-${setting.id}`}
+		<div class="flex flex-col gap-2">
+			<Label for={fieldId}>{$_(setting.name)}</Label>
+			{#if setting.description}
+				<p id="{fieldId}-hint" class="text-[13px] text-muted-foreground">{$_(setting.description)}</p>
 			{/if}
-		</Field>
+			{#if setting.type === 'select'}
+				{@const selected = setting.options.findIndex(([, data]) => data === settings[setting.id])}
+				<!-- bits-ui works with string values; the options can hold anything, so we select by index. -->
+				<Select.Root
+					type="single"
+					value={String(selected)}
+					onValueChange={(index) => (settings[setting.id] = setting.options[Number(index)]?.[1])}
+				>
+					<Select.Trigger id={fieldId} class="w-full" aria-describedby={setting.description ? `${fieldId}-hint` : undefined}>
+						<span class="truncate">{$_(setting.options[selected]?.[0] || "")}</span>
+					</Select.Trigger>
+					<Select.Content>
+						{#each setting.options as [name], index (index)}
+							<Select.Item value={String(index)} label={$_(name)} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			{:else if setting.type === 'text'}
+				<Input id={fieldId} bind:value={settings[setting.id]} aria-describedby={setting.description ? `${fieldId}-hint` : undefined} />
+			{/if}
+		</div>
 	{/each}
 
-	<div class="flex justify-center gap-2.5">
-		<Button onclick={cancel} mode="secondary" name={$_("CANCEL")} large center />
-		<Button onclick={addSensor} mode="primary" name={$_("ML_ADD_SENSOR")} large center bold />
-	</div>
-</div>
+	{#snippet footer()}
+		<Button variant="outline" onclick={cancel}>{$_("CANCEL")}</Button>
+		<Button onclick={addSensor}>{$_("ML_ADD_SENSOR")}</Button>
+	{/snippet}
+</DialogLayout>

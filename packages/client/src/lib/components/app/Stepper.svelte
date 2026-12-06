@@ -11,7 +11,6 @@ export interface StepperStep {
 <script lang="ts">
 import StepNumber, { type StepState } from "$components/app/StepNumber.svelte";
 
-
 interface Props {
 	steps: StepperStep[];
 	current: number;

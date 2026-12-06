@@ -74,7 +74,6 @@
 		"monaco-editor": "^0.55.1",
 		"overlayscrollbars": "^2.16.0",
 		"overlayscrollbars-svelte": "^0.5.5",
-		"svelte-fa": "^4.0.4",
 		"svelte-i18n": "^4.0.1",
 		"svelte-loading-spinners": "^0.3.6",
 		"svelte-markdown": "^0.4.1",

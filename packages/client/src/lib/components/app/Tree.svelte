@@ -1,12 +1,13 @@
 <script lang="ts">
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
 	faCaretDown,
 	faCaretRight,
 	faFile,
 	faFolder,
+	type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
-import Fa from "svelte-fa";
+import { _ } from "svelte-i18n";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import Tree from "./Tree.svelte";
 import type { Tree as TreeType } from "./Tree.types";
 
@@ -35,21 +36,22 @@ function createFolder() {
 <div class="flex flex-col">
 	<div class="relative">
 		<button
-			class="flex gap-1 border-none bg-bg-tint text-on-bg w-full text-left hover:bg-secondary transition-colors"
+			class="flex min-h-8 w-full cursor-pointer items-center gap-1 border-none bg-raised text-left text-foreground transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 			style:padding-left={`${indent}px`}
+			aria-expanded={open}
 			onclick={interact}
 		>
-			<Fa icon={open ? faCaretDown : faCaretRight} />
+			<Icon icon={open ? faCaretDown : faCaretRight} class="size-3.5 text-muted-foreground" />
 			<span>{tree.name}</span>
 		</button>
-		{#snippet treeAction(icon: IconDefinition, onclick: () => void)}
-			<button class="p-1 rounded-sm text-on-secondary border-none bg-transparent hover:bg-secondary transition-colors" {onclick}>
-				<Fa {icon} />
+		{#snippet treeAction(icon: IconDefinition, label: string, onclick: () => void)}
+			<button class="cursor-pointer rounded-sm border-none bg-transparent p-1 text-muted-foreground transition-colors duration-150 hover:bg-surface-strong hover:text-dominant focus-visible:outline-2 focus-visible:outline-ring" aria-label={label} title={label} {onclick}>
+				<Icon {icon} class="size-3.5" />
 			</button>
 		{/snippet}
 		<div class="flex absolute right-1.5 top-1/2 -translate-y-1/2 gap-1 text-xs">
-			{@render treeAction(faFile, createFile)}
-			{@render treeAction(faFolder, createFolder)}
+			{@render treeAction(faFile, $_("CREATE_FILE"), createFile)}
+			{@render treeAction(faFolder, $_("CREATE_FOLDER"), createFolder)}
 		</div>
 	</div>
 	{#if open}
@@ -57,8 +59,9 @@ function createFolder() {
 			{#each tree.contents as item (item)}
 				{#if typeof item === "string"}
 					<button
-						class="flex gap-1 border-none bg-bg-tint text-on-bg w-full text-left hover:bg-secondary transition-colors
-							{selected?.at(0) === item ? 'font-bold bg-secondary' : ''}"
+						class="flex min-h-8 w-full cursor-pointer items-center gap-1 border-none text-left transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring
+							{selected?.at(0) === item ? 'bg-surface-strong font-semibold text-dominant' : 'bg-raised text-foreground'}"
+						aria-current={selected?.at(0) === item ? 'true' : undefined}
 						style:padding-left={`${indent + 25}px`}
 						onclick={() => onselect([item])}
 					>{item}</button>

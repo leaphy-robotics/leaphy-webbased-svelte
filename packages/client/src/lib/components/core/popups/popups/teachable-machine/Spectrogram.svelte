@@ -17,6 +17,5 @@ $effect(() => {
 <canvas
 	bind:this={canvas}
 	aria-label={label}
-	title={label}
 	class="block h-12 w-[82px] rounded-lg"
 ></canvas>

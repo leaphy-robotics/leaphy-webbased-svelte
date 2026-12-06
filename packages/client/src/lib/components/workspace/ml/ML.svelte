@@ -1,13 +1,14 @@
 <script lang="ts">
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
 import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
 import MLAnimation from "$components/app/explainers/MLAnimation.svelte";
 import SensorExplainer from "$components/app/explainers/SensorExplainer.svelte";
 import GuidePanel from "$components/app/GuidePanel.svelte";
 import Stepper from "$components/app/Stepper.svelte";
 import RobotStatus from "$components/workspace/ml/RobotStatus.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import MLState, { steps } from "$state/ml.svelte.js";
 import { getGuides } from "./guide";
 
@@ -18,7 +19,7 @@ const isLast = $derived(MLState.stepIndex >= steps.length - 1);
 const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 </script>
 
-<div class="absolute top-0 left-0 flex h-[var(--full-height)] w-screen flex-col bg-background text-foreground">
+<div class="absolute top-0 left-0 flex h-[var(--full-height)] w-full flex-col bg-background text-foreground">
 	<header class="border-b border-line bg-raised px-8 py-3">
 		<Stepper
 			current={MLState.stepIndex}
@@ -59,7 +60,7 @@ const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 	</div>
 
 	<footer class="flex items-center justify-between gap-6 border-t border-line bg-raised px-8 py-3">
-		<Button onclick={() => MLState.previous()} disabled={MLState.stepIndex === 0} mode="secondary" name={$_("PREVIOUS")} icon={faArrowLeft} />
+		<Button variant="outline" onclick={() => MLState.previous()} disabled={MLState.stepIndex === 0}><Icon icon={faArrowLeft} />{$_("PREVIOUS")}</Button>
 		<span class="text-center text-[14px] text-muted-foreground">
 			{#if isLast}
 				{$_("ML_FINISH_HINT")}
@@ -69,6 +70,6 @@ const nextLocked = $derived(!isLast && MLState.stepIndex >= MLState.maxStep);
 				{$_("ML_STEP", { values: { step: MLState.stepIndex + 1, total: steps.length } })}
 			{/if}
 		</span>
-		<Button onclick={() => MLState.next()} disabled={isLast || nextLocked} mode="primary" name={$_("NEXT")} icon={faArrowRight} iconAlign="right" />
+		<Button onclick={() => MLState.next()} disabled={isLast || nextLocked}>{$_("NEXT")}<Icon icon={faArrowRight} /></Button>
 	</footer>
 </div>

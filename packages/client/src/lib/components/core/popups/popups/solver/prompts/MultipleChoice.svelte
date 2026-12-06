@@ -1,8 +1,9 @@
 <script lang="ts">
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
-import Fa from "svelte-fa";
 import { _ } from "svelte-i18n";
-import ListSelect from "$components/app/ListSelect.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Input } from "$lib/components/ui/input/index.js";
 import type { MultipleChoiceQuestion } from "../types";
 
 interface Props {
@@ -15,45 +16,32 @@ let otherAnswer = $state("");
 
 const hasOther = $derived(question.choices.includes("%SOMETHING_ELSE%"));
 const filteredChoices = $derived(
-	question.choices
-		.filter((c) => c !== "%SOMETHING_ELSE%")
-		.map((c) => [c, { id: c }] as [string, { id: string }]),
+	question.choices.filter((c) => c !== "%SOMETHING_ELSE%"),
 );
-
-let selected = $state<{ id: string } | undefined>(undefined);
-
-function onSelect(value: { id: string }) {
-	question.respond(value.id);
-}
-
-async function handleDisabledSelect(value: unknown): Promise<boolean> {
-	onSelect(value as { id: string });
-	return false;
-}
 </script>
 
-<div class="p-2.5 flex flex-col gap-2.5 min-w-[400px] bg-bg-tint rounded-xl">
-    <div class="font-bold">{question.question}</div>
-    <ListSelect
-        options={filteredChoices}
-        bind:value={selected}
-        disabledSelect={handleDisabledSelect}
-        checkEnabled={() => false}
-    >
-        {#snippet disabled()}
-            <span></span>
-        {/snippet}
-    </ListSelect>
-    {#if hasOther}
-        <form class="flex items-center rounded-3xl h-9 overflow-hidden" onsubmit={(e) => {
-            e.preventDefault();
-            question.respond(otherAnswer);
-        }}>
-            <input class="flex-1 border-none px-2.5 h-full text-sm bg-secondary text-on-secondary outline-none" bind:value={otherAnswer} placeholder={$_("OTHER_ANSWER")} />
-            <button class="flex items-center gap-2 border-none p-2.5 cursor-pointer bg-primary text-on-primary text-sm hover:bg-primary hover:text-on-primary" type="submit">
-				<Fa icon={faPaperPlane} />
-				{$_("SUBMIT_OTHER_ANSWER")}
-			</button>
-        </form>
-    {/if}
+<div class="flex min-w-[400px] flex-col gap-3 rounded-xl bg-surface p-4">
+	<div class="font-semibold">{question.question}</div>
+	<!-- Picking a choice answers straight away, so these are buttons, not radios. -->
+	<ul class="flex flex-col gap-2">
+		{#each filteredChoices as choice}
+			<li>
+				<button type="button" class="flex min-h-12 w-full cursor-pointer items-center rounded-xl border border-line bg-raised px-4 text-left font-semibold outline-none transition-colors duration-150 hover:bg-surface focus-visible:ring-4 focus-visible:ring-ring/30" onclick={() => question.respond(choice)}>
+					{choice}
+				</button>
+			</li>
+		{/each}
+	</ul>
+	{#if hasOther}
+		<form
+			class="flex items-center gap-2"
+			onsubmit={(e) => {
+				e.preventDefault();
+				question.respond(otherAnswer);
+			}}
+		>
+			<Input class="flex-1" bind:value={otherAnswer} placeholder={$_("OTHER_ANSWER")} aria-label={$_("OTHER_ANSWER")} />
+			<Button type="submit"><Icon icon={faPaperPlane} />{$_("SUBMIT_OTHER_ANSWER")}</Button>
+		</form>
+	{/if}
 </div>

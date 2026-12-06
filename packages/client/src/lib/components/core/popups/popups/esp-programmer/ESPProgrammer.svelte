@@ -12,8 +12,8 @@ import BlinkInoBootloaderBin from "$assets/esp-reset/blink.ino.bootloader.bin?ur
 import BlinkInoPartitionsBin from "$assets/esp-reset/blink.ino.partitions.bin?url";
 import BootApp0Bin from "$assets/esp-reset/boot_app0.bin?url";
 import NoraRecoveryBin from "$assets/esp-reset/nora_recovery.ino.bin?url";
-import Button from "$components/app/Button.svelte";
-import ProgressBar from "$components/app/ProgressBar.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Progress } from "$lib/components/ui/progress/index.js";
 import type { PopupState } from "$state/popup.svelte";
 import SerialState from "$state/serial.svelte";
 import { isUserCancel } from "$state/utils";
@@ -189,25 +189,27 @@ function retry() {
 </script>
 
 <Windowed title={$_("ESP_PROGRAMMER")}>
-	<div class="p-5 flex flex-col items-center text-center gap-5 w-[500px]">
-		<h1 class="m-0 text-2xl font-bold">{$_(`ESP_PROGRAMMER_${step}`)}</h1>
-		<span>{$_(`ESP_PROGRAMMER_${step}_DESCRIPTION`)}</span>
+	<div class="flex w-[500px] max-w-full flex-col items-center gap-6 p-6 text-center">
+		<div class="flex flex-col gap-2" role={step === "ERROR" ? "alert" : "status"}>
+			<h3 class="text-[23px]">{$_(`ESP_PROGRAMMER_${step}`)}</h3>
+			<p class="text-muted-foreground">{$_(`ESP_PROGRAMMER_${step}_DESCRIPTION`)}</p>
+		</div>
 		{#if step === "RESET_TWICE"}
 			<Visualization program="RESET_TWICE" />
-			<Button name={$_("CHOOSE_ROBOT")} mode="primary" disabled={busy} onclick={() => selectPort()} />
+			<Button loading={busy} onclick={() => selectPort()}>{$_("CHOOSE_ROBOT")}</Button>
 		{/if}
 		{#if step === "FLASHING"}
-			<ProgressBar {progress} />
+			<Progress value={progress} aria-label={$_("ESP_PROGRAMMER_FLASHING")} />
 		{/if}
 		{#if step === "RESET"}
 			<Visualization program="RESET" />
-			<Button name={$_("DONE")} mode="primary" onclick={() => popupState.close()} />
+			<Button onclick={() => popupState.close()}>{$_("DONE")}</Button>
 		{/if}
 		{#if step === "ERROR"}
 			{#if errorDetail}
-				<code class="text-sm text-danger break-words max-w-full">{errorDetail}</code>
+				<code class="max-w-full rounded-xl border border-line bg-surface px-4 py-3 text-left font-mono text-[13px] break-words text-danger">{errorDetail}</code>
 			{/if}
-			<Button name={$_("ESP_PROGRAMMER_TRY_AGAIN")} mode="primary" onclick={retry} />
+			<Button onclick={retry}>{$_("ESP_PROGRAMMER_TRY_AGAIN")}</Button>
 		{/if}
 	</div>
 </Windowed>

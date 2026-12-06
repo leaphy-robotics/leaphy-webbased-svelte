@@ -2,10 +2,11 @@
 import { faUsb } from "@fortawesome/free-brands-svg-icons";
 import { faPlay, faRotateRight } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
-import Button from "$components/app/Button.svelte";
 import StatusBanner from "$components/app/StatusBanner.svelte";
 import StepIntro from "$components/workspace/ml/StepIntro.svelte";
 import ModelVisualizer from "$components/workspace/ml/visualizer/ModelVisualizer.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
 import MLState from "$state/ml.svelte";
 import PopupState from "$state/popup.svelte";
 
@@ -77,23 +78,23 @@ async function playground() {
 			<table class="w-full border-collapse overflow-hidden rounded-2xl">
 				<thead>
 					<tr>
-						<th class="bg-surface px-3 py-1.5"></th>
-						<th colspan={MLState.classes.length} class="bg-surface px-3 py-1.5 text-center">{$_("ML_PREDICTED")}</th>
+						<th class="bg-surface px-3 py-2"></th>
+						<th colspan={MLState.classes.length} class="bg-surface px-3 py-2 text-center">{$_("ML_PREDICTED")}</th>
 					</tr>
 					<tr>
-						<th class="bg-surface px-3 py-1.5 text-left whitespace-nowrap">{$_("ML_ACTUAL")}</th>
+						<th class="bg-surface px-3 py-2 text-left whitespace-nowrap">{$_("ML_ACTUAL")}</th>
 						{#each MLState.classes as classData}
-							<th class="bg-surface px-3 py-1.5 text-center">{classData.name}</th>
+							<th class="bg-surface px-3 py-2 text-center">{classData.name}</th>
 						{/each}
 					</tr>
 				</thead>
 				<tbody>
 					{#each confusion as row, rowIndex}
 						<tr>
-							<th class="bg-surface px-3 py-1.5 text-left">{MLState.classes[rowIndex]?.name}</th>
+							<th class="bg-surface px-3 py-2 text-left">{MLState.classes[rowIndex]?.name}</th>
 							{#each row as value, valueIndex}
 								<td
-									class="matrix-value relative z-[1] border-2 border-bg px-3 py-1.5 text-center tabular-nums"
+									class="matrix-value relative z-[1] border-2 border-raised px-3 py-2 text-center tabular-nums"
 									style:--bg-color={valueIndex === rowIndex ? "var(--success)" : "var(--danger)"}
 									style:--bg-opacity={Number.isFinite(value) ? value * 0.6 : 0}
 								>
@@ -114,7 +115,7 @@ async function playground() {
 		{:else if MLState.modelUpload === "error"}
 			<StatusBanner kind="error" title={$_("ML_UPLOAD_FAILED")} message={$_("ML_UPLOAD_FAILED_DESC")}>
 				{#snippet actions()}
-					<Button onclick={() => MLState.uploadModel()} mode="secondary" icon={faRotateRight} name={$_("TRY_AGAIN")} />
+					<Button variant="outline" size="sm" onclick={() => MLState.uploadModel()}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 				{/snippet}
 			</StatusBanner>
 		{:else if MLState.modelUpload === "success"}
@@ -122,12 +123,12 @@ async function playground() {
 		{:else}
 			<StatusBanner kind="info" title={$_("ML_READY_TO_UPLOAD_MODEL")} message={$_("ML_READY_TO_UPLOAD_MODEL_DESC")}>
 				{#snippet actions()}
-					<Button onclick={() => MLState.uploadModel()} mode="accent" bold icon={faUsb} name={$_("UPLOAD")} />
+					<Button variant="outline" size="sm" onclick={() => MLState.uploadModel()}><Icon icon={faUsb} />{$_("UPLOAD")}</Button>
 				{/snippet}
 			</StatusBanner>
 		{/if}
 		<div class="flex flex-col gap-1">
-			<div><Button onclick={playground} disabled={!MLState.model} mode="secondary" icon={faPlay} name={$_("ML_OPEN_PLAYGROUND")} /></div>
+			<div><Button variant="outline" onclick={playground} disabled={!MLState.model}><Icon icon={faPlay} />{$_("ML_OPEN_PLAYGROUND")}</Button></div>
 			<span class="text-sm text-muted-foreground">{MLState.model ? $_("ML_PLAYGROUND_HINT") : $_("ML_PLAYGROUND_UNAVAILABLE")}</span>
 		</div>
 	</section>

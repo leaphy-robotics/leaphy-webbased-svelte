@@ -5,7 +5,6 @@ import {
 	faDownload,
 	faList,
 	faPaperPlane,
-	faPlug,
 	faTerminal,
 	faTrash,
 } from "@fortawesome/free-solid-svg-icons";
@@ -13,6 +12,7 @@ import { format } from "date-fns";
 import { tick } from "svelte";
 import { _ } from "svelte-i18n";
 import Chart from "$components/app/Chart.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
 import IconButton from "$components/app/IconButton.svelte";
 import SensorState from "$components/core/popups/popups/debugger/SensorState.svelte";
 import ErrorPopup from "$components/core/popups/popups/Error.svelte";
@@ -108,20 +108,13 @@ function insertDate() {
 		<IconButton icon={faList} label={$_("SERIAL_TEXT_VIEW")} active={mode === Mode.TEXT} aria-pressed={mode === Mode.TEXT} onclick={() => (mode = Mode.TEXT)} />
 		<IconButton icon={faChartLine} label={$_("SERIAL_CHART_VIEW")} active={mode === Mode.CHART} aria-pressed={mode === Mode.CHART} onclick={() => (mode = Mode.CHART)} />
 		<span class="mx-1 h-6 w-px bg-line" aria-hidden="true"></span>
-		<IconButton icon={faDownload} label={$_("SERIAL_DOWNLOAD")} onclick={download} />
-		<IconButton icon={faTrash} label={$_("SERIAL_CLEAR")} onclick={SerialState.log.clear.bind(SerialState.log)} />
+		<IconButton icon={faDownload} label={$_("SERIAL_DOWNLOAD")} disabled={SerialState.log.log.length === 0} onclick={download} />
+		<IconButton icon={faTrash} label={$_("SERIAL_CLEAR")} disabled={SerialState.log.log.length === 0} onclick={SerialState.log.clear.bind(SerialState.log)} />
 	{/snippet}
 
 	<div class="flex w-[800px] flex-col">
 		{#if !SerialState.port}
-			<div class="flex items-center gap-4 border-b border-line bg-surface px-4 py-3" role="status">
-				<span class="flex size-10 items-center justify-center rounded-xl bg-surface-strong text-dominant"><Icon icon={faPlug} class="size-5" /></span>
-				<div class="flex-1">
-					<div class="font-semibold">{$_("NOT_CONNECTED")}</div>
-					<div class="text-[13px] text-muted-foreground">{$_("NOT_CONNECTED_DESC")}</div>
-				</div>
-				<Button size="sm" onclick={connect}>{$_("CONNECT_ROBOT")}</Button>
-			</div>
+			<ConnectBanner onconnect={connect} />
 		{/if}
 		<SensorState />
 		{#if mode === Mode.TEXT}

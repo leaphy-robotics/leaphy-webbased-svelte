@@ -1,20 +1,33 @@
 <script lang="ts">
+import { faBug } from "@fortawesome/free-solid-svg-icons";
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { serialization } from "blockly";
 import { onMount, untrack } from "svelte";
 import { _ } from "svelte-i18n";
 import starling from "$assets/starling-svg.svg";
-import Button from "$components/app/Button.svelte";
-import Switch from "$components/app/Switch.svelte";
+import ConnectBanner from "$components/app/ConnectBanner.svelte";
 import SensorState from "$components/core/popups/popups/debugger/SensorState.svelte";
 import Uploader from "$components/core/popups/popups/uploaders/Uploader.svelte";
 import Windowed from "$components/core/popups/Windowed.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
+import { Button } from "$lib/components/ui/button/index.js";
+import { Icon } from "$lib/components/ui/icon/index.js";
+import { Label } from "$lib/components/ui/label/index.js";
+import { Switch } from "$lib/components/ui/switch/index.js";
 import BlocklyState from "$state/blockly.svelte";
 import PopupsState from "$state/popup.svelte";
 import SerialState, { Prompt } from "$state/serial.svelte";
 import { track } from "$state/utils";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
+
+let connected = $derived(
+	!!SerialState.port && !!SerialState.log.debugger.debuggers,
+);
+
+// Keeps the off state readable: a solid grey track instead of a faint one.
+// Written against bits-ui's data-state so it holds whatever the base switch does.
+const switchClass =
+	"data-[state=unchecked]:bg-muted-foreground data-[state=checked]:bg-primary [&[data-state=checked]>[data-slot=switch-thumb]]:translate-x-[calc(100%_-_4px)]";
 
 let motorDebugger = $derived(
 	SerialState.log.debugger.debuggers?.find((e) => e.type.type === "motors"),
@@ -146,25 +159,35 @@ onMount(() => {
 
 <Windowed title={$_("DEBUGGER")}>
 	{#snippet actions()}
-		<Switch name={$_("DEBUGGING")} bind:checked={DebuggingSerializer.debugging} />
-	{/snippet}
-	{#if !SerialState.port || !SerialState.log.debugger.debuggers}
-		<div class="flex justify-between items-center bg-primary text-on-primary w-full px-2.5 py-1.5 pl-2.5">
-			<div>
-				<div class="text-lg font-bold">{$_("NOT_CONNECTED")}</div>
-				<div class="text-sm opacity-80">{$_("NOT_CONNECTED_DESC")}</div>
-			</div>
-			<Button mode={"accent"} name={$_("CHOOSE_ROBOT")} onclick={connect} />
+		<div class="mr-2 flex items-center gap-2">
+			<Label for="debugger-toggle" class="text-[13px] font-medium">
+				{$_("DEBUGGING")}:
+				<span class={DebuggingSerializer.debugging ? "text-success" : "text-muted-foreground"}>
+					{DebuggingSerializer.debugging ? $_("SWITCH_ON") : $_("SWITCH_OFF")}
+				</span>
+			</Label>
+			<Switch
+				id="debugger-toggle"
+				size="sm"
+				class={switchClass}
+				bind:checked={DebuggingSerializer.debugging}
+			/>
 		</div>
+	{/snippet}
+	{#if !connected}
+		<ConnectBanner onconnect={connect} />
 	{/if}
 	<div class="viewport" class:near-mode={proximityFactor > 0}>
 		{#if !DebuggingSerializer.debugging}
 			<div class="debugging-off">
-				<div class="flex flex-col gap-1.5">
-					<div class="text-xl font-bold">{$_("DEBUGGING_OFF")}</div>
-					<div class="opacity-70">{$_("DEBUGGING_OFF_DESC")}</div>
+				<span class="flex size-12 items-center justify-center rounded-xl bg-surface-strong text-dominant" aria-hidden="true">
+					<Icon icon={faBug} class="size-6" />
+				</span>
+				<div class="flex max-w-[48ch] flex-col gap-2">
+					<h3 class="text-[20px]">{$_("DEBUGGING_OFF")}</h3>
+					<p class="text-muted-foreground">{$_("DEBUGGING_OFF_DESC")}</p>
 				</div>
-				<Button mode="accent" name={$_("ENABLE_DEBUGGING")} onclick={() => { DebuggingSerializer.debugging = true; }} />
+				<Button variant={connected ? "default" : "outline"} onclick={() => { DebuggingSerializer.debugging = true; }}>{$_("ENABLE_DEBUGGING")}</Button>
 			</div>
 		{/if}
 		<div
@@ -224,8 +247,8 @@ onMount(() => {
 		display: flex;
 		justify-content: center;
 		align-items: center;
-		gap: 30px;
-		padding: 40px;
+		gap: 32px;
+		padding: 32px;
 		width: min(1000px, 90vw);
 		height: min(600px, 70vh);
 		overflow: hidden;
@@ -245,8 +268,8 @@ onMount(() => {
 		inset: -2000px;
 		z-index: -1;
 		background-image:
-			linear-gradient(to right, #dcdcdc 1px, transparent 1px),
-			linear-gradient(to bottom, #dcdcdc 1px, transparent 1px);
+			linear-gradient(to right, var(--line) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--line) 1px, transparent 1px);
 		background-size: 40px 40px;
 	}
 
@@ -273,7 +296,7 @@ onMount(() => {
 		position: absolute;
 		bottom: 100%;
 		width: 100px;
-		background: linear-gradient(to top, rgba(0, 149, 255, 0.9), transparent);
+		background: linear-gradient(to top, color-mix(in srgb, var(--info) 90%, transparent), transparent);
 		translate: 0 10px;
 		z-index: 1;
 		transition: opacity 0.4s ease-out, height 0.1s linear;
@@ -287,7 +310,7 @@ onMount(() => {
 		top: 0;
 		width: 100px;
 		height: 3px;
-		background: #0095ff;
+		background: var(--info);
 		border-radius: 2px;
 	}
 
@@ -297,11 +320,11 @@ onMount(() => {
 		font-family: 'JetBrains Mono', monospace;
 		font-weight: bold;
 		font-size: 13px;
-		color: #0070c0;
-		background: rgba(255, 255, 255, 0.9);
-		padding: 2px 8px;
-		border-radius: 4px;
-		border: 1px solid #0095ff;
+		color: var(--info);
+		background: var(--raised);
+		padding: 4px 8px;
+		border-radius: 8px;
+		border: 1px solid var(--info);
 		white-space: nowrap;
 	}
 
@@ -314,7 +337,8 @@ onMount(() => {
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
-		gap: 20px;
+		gap: 24px;
+		padding: 32px;
 		text-align: center;
 	}
 </style>

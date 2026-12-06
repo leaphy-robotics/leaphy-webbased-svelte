@@ -7,7 +7,7 @@ let { values }: Props = $props();
 const size = 8;
 
 let canvas = $state<HTMLCanvasElement>();
-let ctx = $derived(canvas.getContext("2d"));
+let ctx = $derived(canvas?.getContext("2d"));
 
 $effect(() => {
 	if (!ctx) return;
@@ -30,4 +30,4 @@ $effect(() => {
 });
 </script>
 
-<canvas class="w-full aspect-square [image-rendering:pixelated] rounded-lg overflow-hidden" width={8} height={8} bind:this={canvas}></canvas>
+<canvas aria-hidden="true" class="w-full aspect-square [image-rendering:pixelated] rounded-lg overflow-hidden" width={8} height={8} bind:this={canvas}></canvas>
