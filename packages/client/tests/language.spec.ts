@@ -30,5 +30,6 @@ test("Language", async ({ page }) => {
 		"navigator.serial.requestPort = function() { throw new TypeError('Connection failed') }",
 	);
 	await page.getByRole("button", { name: "Upload naar robot" }).click();
-	await page.getByRole("button", { name: "Ga terug naar code scherm" }).click();
+	// No port is chosen, so the upload fails and the dialog offers to close
+	await page.getByRole("button", { name: "Sluiten", exact: true }).click();
 });

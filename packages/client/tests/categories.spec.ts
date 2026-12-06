@@ -20,11 +20,10 @@ async function installExtension(page: Page, name: string) {
 		.click();
 	await page.getByRole("button", { name: "Arduino Nano", exact: true }).click();
 
-	const extension = page
-		.locator("div[aria-label='extension']")
-		.filter({ hasText: name })
-		.first();
-	await extension.getByText("Add Extension").click();
+	await page
+		.getByRole("article", { name, exact: true })
+		.getByRole("button", { name: "Add extension" })
+		.click();
 }
 
 test("Categories - Leaphy Flitz", async ({ page }) => {
