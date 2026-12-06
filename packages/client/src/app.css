@@ -73,27 +73,13 @@
 	--input: var(--line);
 	--ring: var(--dominant);
 	--radius: 12px;
-
-	--chart-1: var(--dominant);
-	--chart-2: var(--brand-accent);
 	--chart-3: #d9a33f;
-	--chart-4: #c2412d;
-	--chart-5: var(--muted-ink);
-
-	--sidebar: var(--surface);
-	--sidebar-foreground: var(--ink);
-	--sidebar-primary: var(--dominant);
-	--sidebar-primary-foreground: #ffffff;
-	--sidebar-accent: var(--surface-strong);
-	--sidebar-accent-foreground: var(--ink);
-	--sidebar-border: var(--line);
-	--sidebar-ring: var(--dominant);
 
 	/* Backdrop behind dialogs and the colour of hard shadows */
 	--overlay: rgb(31 54 66 / 0.4);
 	--shadow-color: color-mix(in srgb, var(--ink) 18%, transparent);
 
-	/* Pressable keys and cards (tuned in the component lab) */
+	/* Pressable keys and cards */
 	--key-depth: 2px;
 	--key-depth-lg: 3px;
 	--key-lift: 1px;
@@ -123,7 +109,6 @@
 	--warning-surface: color-mix(in srgb, #e6b04a 16%, var(--bg));
 	--danger: #f07a66;
 	--primary-foreground: #ffffff;
-	--sidebar-primary-foreground: #ffffff;
 	/* On dark, tints and hairlines are lighter than the page so they show on cards */
 	--line: color-mix(in srgb, var(--ink) 20%, var(--raised));
 	--surface: color-mix(in srgb, var(--ink) 5%, var(--raised));
@@ -132,18 +117,6 @@
 	--overlay: rgb(0 0 0 / 0.6);
 	--shadow-color: rgb(0 0 0 / 0.45);
 	color-scheme: dark;
-}
-
-/* Legacy names used by screens that haven't moved to the shadcn names yet. */
-body {
-	--on-background: var(--ink);
-	--background-tint: var(--bg);
-	--robot: var(--raised);
-	--on-primary: var(--primary-foreground);
-	--on-secondary: var(--ink);
-	--on-secondary-muted: var(--muted-ink);
-	--text-muted: var(--line);
-	--primary-dark-tint: var(--dominant-press);
 }
 
 @theme inline {
@@ -166,19 +139,6 @@ body {
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
-	--color-chart-1: var(--chart-1);
-	--color-chart-2: var(--chart-2);
-	--color-chart-3: var(--chart-3);
-	--color-chart-4: var(--chart-4);
-	--color-chart-5: var(--chart-5);
-	--color-sidebar: var(--sidebar);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-ring: var(--sidebar-ring);
 
 	/* Brand */
 	--color-dominant: var(--dominant);
@@ -192,20 +152,6 @@ body {
 	--color-warning: var(--warning);
 	--color-warning-surface: var(--warning-surface);
 	--color-danger: var(--danger);
-	--color-info: var(--info);
-
-	/* Legacy aliases */
-	--color-primary-dark: var(--dominant-press);
-	--color-on-primary: var(--primary-foreground);
-	--color-on-secondary: var(--ink);
-	--color-on-secondary-muted: var(--muted-ink);
-	--color-on-accent: var(--bg);
-	/* Old names: "bg" was the white card colour, "bg-tint" the grey page. */
-	--color-bg: var(--raised);
-	--color-bg-tint: var(--bg);
-	--color-on-bg: var(--ink);
-	--color-text-muted: var(--line);
-	--color-robot: var(--raised);
 
 	/* Type: Lexend, app scale (ratio 1.54 from a 15px body) */
 	--font-sans: "Lexend", ui-rounded, "Segoe UI", "Helvetica Neue", sans-serif;
@@ -233,17 +179,12 @@ body {
 	--radius-xl: 16px;
 	--radius-2xl: 20px;
 	--radius-3xl: 24px;
-	--radius-4xl: 28px;
-	--radius-pill: 9999px;
 
 	/* Hard "key" shadows only: no soft drop shadows */
-	--shadow-key: 0 var(--key-depth) 0 0 var(--dominant-press);
 	--shadow-key-neutral: 0 var(--key-depth) 0 0 var(--key-edge);
 	--shadow-card: 0 1px 0 0 var(--line);
 	/* Mixed with transparent so it also darkens the dimmed backdrop behind a dialog */
 	--shadow-modal: 0 3px 0 0 var(--shadow-color);
-	--shadow-el1: var(--shadow-card);
-	--shadow-el2: var(--shadow-modal);
 }
 
 /* ------------------------------------------------------------------ */
