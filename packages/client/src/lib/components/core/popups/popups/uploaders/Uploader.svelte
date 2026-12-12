@@ -353,7 +353,8 @@ async function connectUSB() {
 
 <style>
 	.upload {
-		width: 480px;
+		min-width: 580px;
+		width: 35vw;
 		max-width: 100%;
 	}
 	.stage {
