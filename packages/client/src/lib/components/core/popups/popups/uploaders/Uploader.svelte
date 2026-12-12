@@ -315,7 +315,7 @@ async function connectUSB() {
 			{#if failed && cause === "robot" && navigator.platform.startsWith("Linux")}
 				{@const command = `curl ${new URL(`/fix-linux/${$_("COUNTRY_CODE")}.sh`, window.location.origin)} | bash`}
 				<div class="flex flex-col gap-2">
-					<div class="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-4">
+					<div class="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-4 scrollbar-track-transparent scrollbar-thumb-foreground">
 						<code class="flex-1 overflow-x-auto text-[13px] whitespace-nowrap">{command}</code>
 						<IconButton icon={faCopy} label={$_("COPY_COMMAND")} side="top" onclick={() => copy(command)} />
 					</div>
