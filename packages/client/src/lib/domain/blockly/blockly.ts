@@ -17,7 +17,7 @@ import TeachableMachine from "$components/core/popups/popups/teachable-machine/T
 import Warning from "$components/core/popups/popups/Warning.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
 import { explainSensorOption } from "$domain/blockly/explainers";
-import { explainBlockOption, PseudoSerializer } from "$domain/blockly/pseudo";
+import { helpRobotExplainOption } from "$domain/blockly/helpRobotMenu";
 import { inFilter, type RobotDevice } from "$domain/robots";
 import { RobotType } from "$domain/robots.types";
 import BlocklyState from "$state/blockly.svelte";
@@ -74,11 +74,6 @@ Blockly.registry.register(
 	Blockly.registry.Type.SERIALIZER,
 	"ml",
 	new CATEGORIES.MLSerializer(),
-);
-Blockly.registry.register(
-	Blockly.registry.Type.SERIALIZER,
-	"pseudo",
-	new PseudoSerializer(),
 );
 Blockly.registry.register(
 	Blockly.registry.Type.SERIALIZER,
@@ -538,7 +533,7 @@ export function setupWorkspace(
 	return workspace;
 }
 
-ContextMenuRegistry.registry.register(explainBlockOption);
+ContextMenuRegistry.registry.register(helpRobotExplainOption);
 ContextMenuRegistry.registry.register(explainSensorOption);
 
 export { getAllBlocks } from "$domain/blockly/category-ui/search";

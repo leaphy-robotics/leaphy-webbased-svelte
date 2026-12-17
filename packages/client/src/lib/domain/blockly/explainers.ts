@@ -20,7 +20,7 @@ import PwmAnimation from "$components/app/explainers/PwmAnimation.svelte";
 import SignalAnimation from "$components/app/explainers/SignalAnimation.svelte";
 import VariableAnimation from "$components/app/explainers/VariableAnimation.svelte";
 import WaitAnimation from "$components/app/explainers/WaitAnimation.svelte";
-import AIState from "$state/ai.svelte";
+import HowItWorks from "$state/howItWorks.svelte";
 
 /** An animated explanation of how a sensor gets its reading. */
 export interface Explainer {
@@ -227,8 +227,11 @@ const concepts: Record<string, Entry> = {
 
 export const explainers: Record<string, Entry> = { ...sensors, ...concepts };
 
+/** Whether a block's explanation is about a programming idea, not a sensor. */
+export const isConcept = (type: string) => type in concepts;
+
 /** The explanation of this very block, if it has one. */
-function explainerOf(block: Block): Explainer | undefined {
+export function explainerOf(block: Block): Explainer | undefined {
 	const entry = explainers[block.type];
 	return typeof entry === "function" ? entry(block) : entry;
 }
@@ -260,6 +263,6 @@ export const explainSensorOption: ContextMenuRegistry.RegistryItem = {
 		return explainerOf(scope.block) ? "enabled" : "hidden";
 	},
 	callback(scope) {
-		AIState.showSensor(scope.block);
+		HowItWorks.show(scope.block);
 	},
 };

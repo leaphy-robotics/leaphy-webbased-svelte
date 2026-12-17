@@ -206,23 +206,64 @@ export class Arduino extends Blockly.Generator {
 		if (!this.debugging) return;
 
 		this.addSetup("serial", "Serial.begin(115200);");
-		this.addSetup(
-			"debug",
-			`Serial.println("\\n_debug_start_${JSON.stringify(Object.values(this.debuggers_)).replaceAll('"', '\\"')}");`,
-		);
+		this.addSetup("debug", "debugStart();");
 
-		this.addDefinition(
-			"debug",
-			`#define DEBUG_VAL(id, idx, val) ([&](__typeof__(val) _v) { \\
-  Serial.print("_debug_log_"); \\
+		const descriptors = JSON.stringify(Object.values(this.debuggers_))
+			.replaceAll("\\", "\\\\")
+			.replaceAll('"', '\\"');
+		// F() keeps the (long) descriptor list in flash instead of RAM on AVR; on ESP32 it's a no-op
+		let code = `void debugStart() {\n  Serial.println(F("\\n_debug_start_${descriptors}"));\n}\n`;
+
+		// The Nano ESP32 has native USB and doesn't reset when the port opens, so the
+		// announcement from setup() is gone by the time the browser listens. Repeat it
+		// every second while values are logged so the debugger can pick it up.
+		const esp32 = this.boardType.includes("esp32");
+		if (esp32) {
+			code +=
+				"void debugAnnounce() {\n" +
+				"  static unsigned long lastAnnounce = 0;\n" +
+				"  if (millis() - lastAnnounce < 1000) return;\n" +
+				"  lastAnnounce = millis();\n" +
+				"  debugStart();\n" +
+				"}\n";
+		}
+
+		code += `#define DEBUG_VAL(id, idx, val) ([&](__typeof__(val) _v) { \\
+${esp32 ? "  debugAnnounce(); \\\n" : ""}  Serial.print(F("_debug_log_")); \\
   Serial.print(id); \\
-  Serial.print("_"); \\
+  Serial.print('_'); \\
   Serial.print(idx); \\
-  Serial.print("_"); \\
+  Serial.print('_'); \\
   Serial.println(_v); \\
   return _v; \\
-}(val))`,
+}(val))`;
+
+		this.addDefinition("debug", code);
+	}
+
+	/**
+	 * A debugger name in the language the blocks are shown in, from a block message.
+	 * %1, %2... are replaced by the given values.
+	 */
+	public debugName(key: string, ...values: (string | number)[]) {
+		return values.reduce<string>(
+			(name, value, index) => name.replace(`%${index + 1}`, `${value}`),
+			Msg[key] ?? key,
 		);
+	}
+
+	/**
+	 * Id and name for the debugger of an I2C sensor. A sensor behind a multiplexer
+	 * channel gets the channel in both, so the same sensor on two channels shows twice.
+	 */
+	public debugI2C(block: Block, id: string, name: string) {
+		const channel = this.getI2CChannel(block);
+		if (channel === null) return { id, name };
+
+		return {
+			id: `${id}-channel-${channel}`,
+			name: this.debugName("DEBUG_I2C_CHANNEL", name, channel),
+		};
 	}
 
 	public createDebug(

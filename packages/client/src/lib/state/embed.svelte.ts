@@ -2,7 +2,7 @@ import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { layoutComponents } from "@leaphy-robotics/schemas";
 import { locale } from "svelte-i18n";
 import EmbedSidePanel from "$components/core/sidepanel/EmbedSidePanel.svelte";
-import { pseudo } from "$domain/blockly/pseudo";
+import { describeProgram } from "$domain/helprobot/pseudocode/serialize";
 import AppState, { Screen } from "./app.svelte";
 import BlocklyState from "./blockly.svelte";
 import { track } from "./utils";
@@ -51,7 +51,8 @@ class EmbedState {
 			let data: Record<string, string | null> = {};
 
 			if (this.exports.workspace) data.workspace = WorkspaceState.serialize();
-			if (this.exports.pseudo) data.pseudo = pseudo(BlocklyState.workspace);
+			if (this.exports.pseudo)
+				data.pseudo = describeProgram(BlocklyState.workspace);
 			if (this.exports.workspaceSvg) {
 				const svg = BlocklyState.getSvg();
 				data.workspaceSvg = svg && encodeSvg(svg);

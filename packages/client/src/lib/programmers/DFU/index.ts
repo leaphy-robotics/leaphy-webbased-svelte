@@ -36,6 +36,8 @@ export default class DFU implements Programmer {
 
 		// Device is about to reset, if we reconnect immediately the esp will just disconnect again
 		await delay(100);
-		await SerialState.reconnect();
+		// The board comes back as a new serial port: use it, so the serial monitor and
+		// debugger keep listening without the student reconnecting by hand
+		SerialState.adopt(await SerialState.reconnect());
 	}
 }

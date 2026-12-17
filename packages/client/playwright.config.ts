@@ -82,9 +82,22 @@ export default defineConfig({
 	],
 
 	/* Run your local dev server before starting the tests */
-	webServer: {
-		command: "pnpm vite -m playwright",
-		url: "http://localhost:5173/",
-		reuseExistingServer: !process.env.CI,
-	},
+	webServer: [
+		{
+			command: "pnpm vite -m playwright",
+			url: "http://localhost:5173/",
+			reuseExistingServer: !process.env.CI,
+		},
+		{
+			command: "pnpm --filter @leaphy-robotics/help-server start",
+			url: "http://localhost:8787/health",
+			reuseExistingServer: !process.env.CI,
+			// The suite asks the mock many questions from one address, more than the fair-use limits allow
+			env: {
+				HELP_ROBOT_MOCK: "1",
+				RATE_LIMIT_IP: "100000",
+				RATE_LIMIT_SESSION: "100000",
+			},
+		},
+	],
 });

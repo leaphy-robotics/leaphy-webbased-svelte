@@ -111,7 +111,7 @@ function getCodeGenerators(arduino: Arduino) {
 		const debug = arduino.createDebug("rgb-led", {
 			type: "rgb",
 			values: 3,
-			name: "RGB Led",
+			name: arduino.debugName("DEBUG_RGB_LED"),
 		});
 
 		return (
@@ -202,7 +202,7 @@ function getCodeGenerators(arduino: Arduino) {
 		const debug = arduino.createDebug("original-servo", {
 			type: "motors",
 			values: 2,
-			name: "Leaphy Starling motors",
+			name: arduino.debugName("DEBUG_STARLING_MOTORS"),
 		});
 		return `servo_${motor}.write(90 + 90*${debug(`${speed}*${direction}`, motor === "left" ? 0 : 1)}/100);\n`;
 	};
@@ -225,7 +225,7 @@ function getCodeGenerators(arduino: Arduino) {
 		const debug = arduino.createDebug("original-servo", {
 			type: "motors",
 			values: 2,
-			name: "Leaphy Starling motors",
+			name: arduino.debugName("DEBUG_STARLING_MOTORS"),
 		});
 		return (
 			`servo_left.write(90 + 90*${debug(`${speed}*${motor_left}`, 0)}/100);\n` +

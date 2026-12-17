@@ -33,6 +33,12 @@ The following should be installed:
 First install the dependencies by running `pnpm intall`. This will take a while the first time.
 Then run `pnpm dev` to start the website.
 
+### The help robot
+
+The help robot is an AI teacher in a side panel (the graduation-cap button, for the Starling and Nano in block mode). The browser never talks to an AI company itself: requests go through the small server in `packages/server`, which holds the key and the teacher's instructions.
+
+Run `pnpm dev:server` next to `pnpm dev`. Without a `MISTRAL_API_KEY` the server answers from a script (`packages/server/src/mock.ts`), which is enough to work on the panel. See [packages/server/README.md](packages/server/README.md) for the real model and deployment, and [packages/client/evals/README.md](packages/client/evals/README.md) for how changes to the teacher are checked against real stuck moments.
+
 ### Pull Requests
 
 Please create your pull requests against the 'main' branch. Once you create a PR, a GitHub action will run to verify the build and run a linter. If all is well, please wait for a maintainer to review and merge your code.

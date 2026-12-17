@@ -829,4 +829,25 @@ messages.LEAPHY_SPARK_RIGHT_AMBIENT_LIGHT_SENSOR =
 	"rechter omgevingslichtsensor";
 messages.LEAPHY_SPARK_BUTTON = "knop";
 
+// Names of the values in the debugger
+messages.DEBUG_I2C_CHANNEL = "%1 (I2C-kanaal %2)";
+messages.DEBUG_DIGITAL_INPUT = "Digitale ingang %1";
+messages.DEBUG_ANALOG_INPUT = "Analoge ingang %1";
+messages.DEBUG_SONAR = "Afstandssensor (trig %1, echo %2)";
+messages.DEBUG_TOF = "ToF-afstand";
+messages.DEBUG_ACCELEROMETER = "Accelerometer %1";
+messages.DEBUG_GYROSCOPE = "Gyroscoop %1";
+messages.DEBUG_GESTURE = "Gebaar";
+messages.DEBUG_TEMPERATURE = "Temperatuur";
+messages.DEBUG_GAS = "Gassensor %1";
+messages.DEBUG_AIR_PRESSURE = "Luchtdruk";
+messages.DEBUG_COLOUR_SENSOR = "Kleursensor";
+messages.DEBUG_SPARK_SENSOR = "Spark %1";
+messages.DEBUG_SPARK_RGB = "Spark RGB-led";
+messages.DEBUG_DIGITAL_OUTPUT = "Digitale uitgang %1";
+messages.DEBUG_PWM_OUTPUT = "PWM %1";
+messages.DEBUG_SERVO = "Servo %1";
+messages.DEBUG_RGB_LED = "RGB-led";
+messages.DEBUG_STARLING_MOTORS = "Starling-motoren";
+
 export default messages;

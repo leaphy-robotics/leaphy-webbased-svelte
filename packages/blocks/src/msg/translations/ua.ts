@@ -688,4 +688,25 @@ messages.LEAPHY_SPARK_RIGHT_AMBIENT_LIGHT_SENSOR =
 	"правий датчик зовнішнього освітлення";
 messages.LEAPHY_SPARK_BUTTON = "кнопка";
 
+// Names of the values in the debugger
+messages.DEBUG_I2C_CHANNEL = "%1 (канал I2C %2)";
+messages.DEBUG_DIGITAL_INPUT = "Цифровий вхід %1";
+messages.DEBUG_ANALOG_INPUT = "Аналоговий вхід %1";
+messages.DEBUG_SONAR = "Датчик відстані (trig %1, echo %2)";
+messages.DEBUG_TOF = "Відстань ToF";
+messages.DEBUG_ACCELEROMETER = "Акселерометр %1";
+messages.DEBUG_GYROSCOPE = "Гіроскоп %1";
+messages.DEBUG_GESTURE = "Жест";
+messages.DEBUG_TEMPERATURE = "Температура";
+messages.DEBUG_GAS = "Датчик газу %1";
+messages.DEBUG_AIR_PRESSURE = "Тиск повітря";
+messages.DEBUG_COLOUR_SENSOR = "Датчик кольору";
+messages.DEBUG_SPARK_SENSOR = "Spark %1";
+messages.DEBUG_SPARK_RGB = "RGB-світлодіод Spark";
+messages.DEBUG_DIGITAL_OUTPUT = "Цифровий вихід %1";
+messages.DEBUG_PWM_OUTPUT = "PWM %1";
+messages.DEBUG_SERVO = "Сервопривід %1";
+messages.DEBUG_RGB_LED = "RGB-світлодіод";
+messages.DEBUG_STARLING_MOTORS = "Мотори Starling";
+
 export default messages;

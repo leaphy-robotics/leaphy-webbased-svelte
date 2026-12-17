@@ -173,6 +173,9 @@ importers:
         specifier: ^1.0.15
         version: 1.0.15
     devDependencies:
+      '@leaphy-robotics/help-server':
+        specifier: workspace:*
+        version: link:../server
       '@leaphy-robotics/playwright-arduino':
         specifier: 1.0.7
         version: 1.0.7
@@ -270,6 +273,15 @@ importers:
       vitest:
         specifier: ^5.0.3
         version: 5.0.3(@types/node@25.6.0)(jsdom@26.1.0)(vite@8.2.4(@types/node@25.6.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.47.1)(tsx@4.22.4))
+
+  packages/server:
+    devDependencies:
+      '@types/node':
+        specifier: ^25.6.0
+        version: 25.6.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
 
   packages/teachable-machine:
     dependencies:

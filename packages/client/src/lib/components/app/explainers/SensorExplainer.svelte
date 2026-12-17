@@ -13,8 +13,10 @@ interface Props {
 	explainer: Explainer;
 	/** Leave the written steps out, for when other text already explains the block */
 	compact?: boolean;
+	/** The three steps in other words than the standard ones, e.g. written for this student's program */
+	texts?: string[];
 }
-const { explainer, compact = false }: Props = $props();
+const { explainer, compact = false, texts }: Props = $props();
 
 let playing = $state(true);
 let step = $state(0);
@@ -45,7 +47,7 @@ let step = $state(0);
 					<span class="mt-px grid size-6 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums transition-colors duration-150 {current ? 'bg-primary text-primary-foreground' : 'bg-surface-strong'}">
 						{index + 1}
 					</span>
-					<span>{$_(key)}</span>
+					<span>{texts?.[index] ?? $_(key)}</span>
 				</li>
 			{/each}
 		</ol>
