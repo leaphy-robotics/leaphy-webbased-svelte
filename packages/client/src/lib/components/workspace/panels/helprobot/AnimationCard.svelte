@@ -7,7 +7,8 @@
 import { faChevronDown, faPlay } from "@fortawesome/free-solid-svg-icons";
 import { _ } from "svelte-i18n";
 import SensorExplainer from "$components/app/explainers/SensorExplainer.svelte";
-import { findAnimation, startsCollapsed } from "$domain/helprobot/animations";
+import { isConcept } from "$domain/blockly/explainers";
+import { findAnimation } from "$domain/helprobot/animations";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 
@@ -20,7 +21,7 @@ const { id, steps }: Props = $props();
 // svelte-ignore state_referenced_locally
 const explainer = findAnimation(id);
 // svelte-ignore state_referenced_locally
-let open = $state(!startsCollapsed(id));
+let open = $state(!isConcept(id));
 </script>
 
 {#if explainer}

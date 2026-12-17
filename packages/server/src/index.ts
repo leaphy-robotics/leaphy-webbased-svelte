@@ -11,7 +11,6 @@ import { mockTurn } from "./mock.ts";
 import { streamModel } from "./model.ts";
 import type { TurnEvent, TurnRequest } from "./protocol.ts";
 import { FairUse } from "./ratelimit.ts";
-import { writeEvent } from "./sse.ts";
 import { MAX_BODY_BYTES, validateTurnRequest } from "./validate.ts";
 
 export interface AppOptions {
@@ -125,22 +124,17 @@ export function createHelpServer(
 		const started = Date.now();
 		const tools: string[] = [];
 		let error: string | undefined;
-		let events: AsyncIterable<TurnEvent>;
-		if (config.mock) events = mockEvents(config, request);
-		else if (!config.apiKey) {
-			events = (async function* () {
-				yield { type: "error", code: "unavailable" } as const;
-			})();
-		} else {
-			events = streamModel(config, request, {
-				signal: abort.signal,
-				fetchImpl: options.fetchImpl,
-			});
-		}
+		const events = config.mock
+			? mockEvents(config, request)
+			: streamModel(config, request, {
+					signal: abort.signal,
+					fetchImpl: options.fetchImpl,
+				});
 		for await (const event of events) {
 			if (event.type === "tool_call") tools.push(event.call.name);
 			if (event.type === "error") error = event.code;
-			writeEvent(res, event);
+			if (!res.writableEnded && !res.destroyed)
+				res.write(`data: ${JSON.stringify(event)}\n\n`);
 			if (abort.signal.aborted) break;
 		}
 		res.end();

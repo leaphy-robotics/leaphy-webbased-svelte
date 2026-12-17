@@ -1,5 +1,4 @@
 <script lang="ts">
-import { computePosition, flip, shift, size } from "@floating-ui/dom";
 import { faGraduationCap } from "@fortawesome/free-solid-svg-icons";
 import { onDestroy, onMount } from "svelte";
 import { _ } from "svelte-i18n";
@@ -10,15 +9,13 @@ import { Icon } from "$lib/components/ui/icon/index.js";
 import ExplainState from "$state/explain.svelte";
 import HelpRobot from "$state/helprobot.svelte";
 import HowItWorks from "$state/howItWorks.svelte";
+import { beside } from "../beside";
 
 // The popup is remounted per block ({#key}), so reading these once is right.
 // svelte-ignore state_referenced_locally
 const block = HowItWorks.block;
 // svelte-ignore state_referenced_locally
 const explainer = block ? findExplainer(block) : undefined;
-
-// The 60px header plus a 16px gap
-const padding = { top: 76, right: 16, bottom: 16, left: 16 };
 
 let element = $state<HTMLDivElement>();
 let position = $state<{ x: number; y: number }>();
@@ -36,33 +33,8 @@ function keydown(event: KeyboardEvent) {
 }
 
 async function calculatePosition() {
-	const anchor = block?.getSvgRoot().querySelector(".blocklyPath");
-	if (!anchor || !element) {
-		HowItWorks.close();
-		return;
-	}
-
-	position = await computePosition(anchor, element, {
-		placement: "right-start",
-		strategy: "fixed",
-		middleware: [
-			// Beside the block, on whichever side has room (below it when neither does)
-			flip({
-				padding: 16,
-				fallbackPlacements: ["left-start", "bottom-start", "top-start"],
-			}),
-			shift({ padding }),
-			size({
-				padding,
-				apply({ availableWidth, availableHeight, elements }) {
-					Object.assign(elements.floating.style, {
-						maxWidth: `${Math.max(0, availableWidth)}px`,
-						maxHeight: `${Math.max(0, availableHeight)}px`,
-					});
-				},
-			}),
-		],
-	});
+	if (element) position = await beside(block, element);
+	if (!position) HowItWorks.close();
 }
 
 function askHelpRobot(event: MouseEvent) {

@@ -4,6 +4,7 @@ import {
 	faRotateRight,
 	faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
+import type { TurnErrorCode } from "@leaphy-robotics/help-server/protocol";
 import { _ } from "svelte-i18n";
 import { layout } from "$domain/helprobot/layout";
 import type { Entry } from "$domain/helprobot/types";
@@ -29,13 +30,11 @@ const { entry, live, guide = false }: Props = $props();
 /** The message in reading order: each thing shown sits where the text put it */
 const segments = $derived(layout(entry.parts, live));
 
-const errorText = $derived(
-	entry.error === "rate_limited"
-		? "HELPROBOT_ERROR_RATE_LIMITED"
-		: entry.error === "bad_request"
-			? "HELPROBOT_ERROR_BAD_REQUEST"
-			: "HELPROBOT_ERROR_UNAVAILABLE",
-);
+const ERRORS: Record<TurnErrorCode, string> = {
+	rate_limited: "HELPROBOT_ERROR_RATE_LIMITED",
+	bad_request: "HELPROBOT_ERROR_BAD_REQUEST",
+	unavailable: "HELPROBOT_ERROR_UNAVAILABLE",
+};
 </script>
 
 {#if entry.from === "student"}
@@ -77,7 +76,7 @@ const errorText = $derived(
 			<div class="flex flex-col items-start gap-2 rounded-xl border border-warning/50 bg-warning-surface p-3" role="alert">
 				<p class="m-0 flex gap-2 text-[14px]">
 					<Icon icon={faTriangleExclamation} class="mt-0.5 size-4 shrink-0 text-warning" />
-					<span>{$_(errorText)}</span>
+					<span>{$_(ERRORS[entry.error])}</span>
 				</p>
 				<Button variant="outline" size="sm" onclick={() => HelpRobot.retry()}>
 					<Icon icon={faRotateRight} />{$_("HELPROBOT_RETRY")}

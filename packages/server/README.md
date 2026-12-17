@@ -1,6 +1,6 @@
 # @leaphy-robotics/help-server
 
-Server for the EasyBloqs help robot, a patient teacher in a side panel. The browser never holds an AI key: every model request goes through this server. Zero runtime dependencies; Node 24 runs the TypeScript directly.
+Server for the EasyBloqs help robot, a patient teacher in a side panel. The browser never holds an AI key: every model request goes through this server. One runtime dependency (zod, to check requests); Node 24 runs the TypeScript directly.
 
 ## Run
 
@@ -49,7 +49,7 @@ The contract is `src/protocol.ts` (importable from the client as `import type {.
 
 ## Deployment
 
-Run `node src/index.ts` with `NODE_ENV=production`, `MISTRAL_API_KEY` and `ALLOWED_ORIGINS` set, behind a reverse proxy that does not buffer responses (the server sends `X-Accel-Buffering: no`) and sets `X-Forwarded-For`. Rate limits are in memory, so run a single instance or accept per-instance limits. Build the client with `VITE_HELP_ROBOT_URL` set to the public URL of this server.
+Run `pnpm install --prod`, then `node src/index.ts` with `NODE_ENV=production`, `MISTRAL_API_KEY` and `ALLOWED_ORIGINS` set, behind a reverse proxy that does not buffer responses (the server sends `X-Accel-Buffering: no`) and sets `X-Forwarded-For`. Rate limits are in memory, so run a single instance or accept per-instance limits. Build the client with `VITE_HELP_ROBOT_URL` set to the public URL of this server.
 
 ## Notes on the Mistral API
 

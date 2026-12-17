@@ -18,11 +18,12 @@ import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import HelpRobot from "$state/helprobot.svelte";
 import Message from "./Message.svelte";
-import StarlingAvatar from "./StarlingAvatar.svelte";
+import StarlingAvatar, { type Mood } from "./StarlingAvatar.svelte";
+import Suggestions from "./Suggestions.svelte";
 
 interface Props {
 	/** The mood of the robot on the path */
-	mood: "idle" | "thinking" | "talking" | "celebrating";
+	mood: Mood;
 }
 const { mood }: Props = $props();
 
@@ -144,15 +145,8 @@ const fraction = $derived(
 						{/each}
 					</div>
 
-					{#if isCurrent && ready && HelpRobot.suggestions.length}
-						<div class="flex flex-wrap gap-2" role="group" aria-label={$_("HELPROBOT_SUGGESTIONS")}>
-							{#each HelpRobot.suggestions as suggestion}
-								<Button variant="outline" size="sm" class="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left leading-snug" onclick={() => HelpRobot.ask(suggestion)} data-testid="helprobot-suggestion">{suggestion}</Button>
-							{/each}
-						</div>
-					{/if}
-
 					{#if isCurrent && ready}
+						<Suggestions onpick={(suggestion) => HelpRobot.ask(suggestion)} />
 						<div class="flex flex-col gap-2">
 							{#if step.check === "blocks"}
 								<Button size="lg" class="w-full" onclick={() => HelpRobot.checkStep()} data-testid="helprobot-check">

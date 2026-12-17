@@ -39,7 +39,7 @@ export function isSupported(robot: RobotDevice | undefined) {
 	);
 }
 
-export function currentLocale(): Locale {
+function currentLocale(): Locale {
 	const current = get(locale);
 	return current === "nl" || current === "ua" ? current : "en";
 }
@@ -115,7 +115,7 @@ function warnings(workspace: Blockly.Workspace) {
 }
 
 /** Which lines were added and removed, in order. Enough to see what the student touched. */
-export function diffLines(before: string, after: string): string {
+function diffLines(before: string, after: string): string {
 	const a = before.split("\n");
 	const b = after.split("\n");
 	// Longest common subsequence, from the end so the walk below reads forward
@@ -170,7 +170,7 @@ export function buildContext(options: ContextOptions = {}): HelpContext {
 			)
 		: "";
 	// Without the notes, so pointing at a block doesn't count as a change
-	const plain = workspace ? serializeWorkspace(workspace) : "";
+	const plain = plainProgram();
 
 	return {
 		locale: currentLocale(),

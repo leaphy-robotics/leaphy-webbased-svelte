@@ -41,8 +41,6 @@ export type ParseResult =
 export interface ParseOptions {
 	/** Block types the student can use. Leave out to accept every block that exists. */
 	allowed?: Set<string>;
-	/** Whether ___ is accepted. The student's own program can have empty spots too. */
-	gaps?: boolean;
 }
 
 /** Variables get an id made from their name, so the same text always gives the same blocks. */
@@ -77,7 +75,7 @@ class Builder {
 
 	constructor(private options: ParseOptions) {}
 
-	private fail(line: number, message: string) {
+	private fail(line: number, message: string): undefined {
 		this.errors.push(`Line ${line}: ${message}`);
 	}
 
@@ -87,11 +85,7 @@ class Builder {
 		return { id };
 	}
 
-	private gap(line: number, type: string): BlockState | undefined {
-		if (this.options.gaps === false) {
-			this.fail(line, "___ can't be used here.");
-			return undefined;
-		}
+	private gap(type: string): BlockState {
 		this.gaps++;
 		return { type };
 	}
@@ -107,31 +101,29 @@ class Builder {
 		const where = `${block.type}.${name}`;
 
 		if (value.kind === "gap") {
-			this.fail(
+			return this.fail(
 				line,
 				`${where} is a setting on the block and can't be a gap. Choose a value and tell the student in words that they pick this themselves.`,
 			);
-			return undefined;
 		}
 		if (value.kind === "block") {
-			this.fail(
+			return this.fail(
 				line,
 				`${where} is a setting on the block, not a place for another block.`,
 			);
-			return undefined;
 		}
 
 		if (field.kind === "variable") {
 			if (value.kind === "variable") return this.variable(value.name);
 			if (value.kind === "string" || value.kind === "word")
 				return this.variable(value.value);
-			this.fail(line, `${where} takes a variable name.`);
-			return undefined;
+			return this.fail(line, `${where} takes a variable name.`);
 		}
-		if (value.kind === "variable") {
-			this.fail(line, `${where} is a setting, it can't read a variable.`);
-			return undefined;
-		}
+		if (value.kind === "variable")
+			return this.fail(
+				line,
+				`${where} is a setting, it can't read a variable.`,
+			);
 		if (value.kind === "json") return value.value;
 
 		const raw =
@@ -142,18 +134,14 @@ class Builder {
 				: String(value.value);
 
 		if (field.kind === "number") {
-			if (Number.isNaN(Number(raw))) {
-				this.fail(line, `${where} takes a number, not ${raw}.`);
-				return undefined;
-			}
+			if (Number.isNaN(Number(raw)))
+				return this.fail(line, `${where} takes a number, not ${raw}.`);
 			return Number(raw);
 		}
 		if (field.kind === "checkbox") {
 			const upper = raw.toUpperCase();
-			if (upper !== "TRUE" && upper !== "FALSE") {
-				this.fail(line, `${where} takes TRUE or FALSE.`);
-				return undefined;
-			}
+			if (upper !== "TRUE" && upper !== "FALSE")
+				return this.fail(line, `${where} takes TRUE or FALSE.`);
 			return upper;
 		}
 		if (field.kind === "dropdown" && field.options?.length) {
@@ -166,11 +154,10 @@ class Builder {
 				);
 			if (!option) {
 				const choices = field.options.map(([, option]) => option);
-				this.fail(
+				return this.fail(
 					line,
 					`${where} can't be ${raw}. Choose one of: ${choices.slice(0, 30).join(", ")}${choices.length > 30 ? ", …" : ""}.`,
 				);
-				return undefined;
 			}
 			return option[1];
 		}
@@ -185,7 +172,7 @@ class Builder {
 	): BlockState | undefined {
 		switch (value.kind) {
 			case "gap":
-				return this.gap(line, GAP_VALUE);
+				return this.gap(GAP_VALUE);
 			case "number":
 				return { type: "math_number", fields: { NUM: value.value } };
 			case "string":
@@ -201,22 +188,22 @@ class Builder {
 					fields: { VAR: this.variable(value.name) },
 				};
 			case "word":
-				this.fail(
+				return this.fail(
 					line,
 					`${parent.type}.${name} takes a block, and ${value.value} is not one. Write a block like type(...), a number, "text", true/false, or $name to read a variable.`,
 				);
-				return undefined;
 			case "json":
-				this.fail(line, `${parent.type}.${name} takes a block, not a list.`);
-				return undefined;
+				return this.fail(
+					line,
+					`${parent.type}.${name} takes a block, not a list.`,
+				);
 			case "block": {
 				const schema = getSchema(value.block.type);
 				if (schema && schema.output === undefined) {
-					this.fail(
+					return this.fail(
 						value.block.line,
 						`${value.block.type} is a block that stacks under other blocks, so it can't be plugged into ${parent.type}.${name}.`,
 					);
-					return undefined;
 				}
 				return this.block(value.block);
 			}
@@ -228,18 +215,16 @@ class Builder {
 		const { allowed } = this.options;
 		if (!schema) {
 			const close = suggest(node.type, allowed ?? Object.keys(Blockly.Blocks));
-			this.fail(
+			return this.fail(
 				node.line,
 				`There is no block called ${node.type}.${close.length ? ` Did you mean: ${close.join(", ")}?` : ""} Only use blocks from the list of available blocks.`,
 			);
-			return undefined;
 		}
 		if (allowed && !allowed.has(node.type)) {
-			this.fail(
+			return this.fail(
 				node.line,
 				`The block ${node.type} is not available to this student right now (wrong robot, or it belongs to an extension that isn't added). Use a block from the list of available blocks.`,
 			);
-			return undefined;
 		}
 		this.types.add(node.type);
 		this.count++;
@@ -326,9 +311,7 @@ class Builder {
 
 		stack.forEach((item, index) => {
 			if ("gap" in item) {
-				const gap = this.gap(item.line, GAP_STACK);
-				if (gap) states.push(gap);
-				else ok = false;
+				states.push(this.gap(GAP_STACK));
 				return;
 			}
 

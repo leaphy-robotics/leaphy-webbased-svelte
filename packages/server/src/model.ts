@@ -80,14 +80,8 @@ export function buildRequestBody(config: Config, request: TurnRequest) {
 	};
 }
 
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-function fallbackId(): string {
-	let id = "";
-	for (let i = 0; i < 9; i++) {
-		id += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-	}
-	return id;
-}
+/** Mistral's own ids are 9 letters and digits */
+const fallbackId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 9);
 
 interface PartialCall {
 	id?: string;
@@ -233,6 +227,10 @@ export async function* streamModel(
 	request: TurnRequest,
 	options: ModelOptions = {},
 ): AsyncGenerator<TurnEvent> {
+	if (!config.apiKey) {
+		yield { type: "error", code: "unavailable" };
+		return;
+	}
 	const timeout = AbortSignal.timeout(config.upstreamTimeoutMs);
 	const signal = options.signal
 		? AbortSignal.any([options.signal, timeout])

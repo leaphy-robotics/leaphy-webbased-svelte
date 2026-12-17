@@ -26,14 +26,16 @@ import { APP_NOTE, windowStart } from "$domain/helprobot/history";
 import { MARKER } from "$domain/helprobot/layout";
 import { parsePseudocode } from "$domain/helprobot/pseudocode/parse";
 import { serializeBlock } from "$domain/helprobot/pseudocode/serialize";
-import { runTool, type ToolOutcome } from "$domain/helprobot/tools";
+import { finishStep, runTool, type ToolOutcome } from "$domain/helprobot/tools";
 import type { Entry, Part } from "$domain/helprobot/types";
 import WorkspaceState from "$state/workspace.svelte";
+
+const words = (text: string): Part[] => [{ kind: "text", text }];
 
 /** How often the model may correct itself or react to a result within one answer */
 const MAX_ROUNDS = 4;
 /** How long the guide cheers for a finished step before it moves on, in ms */
-export const CELEBRATION = 1800;
+const CELEBRATION = 1800;
 
 export type Status = "idle" | "thinking" | "talking";
 
@@ -91,13 +93,9 @@ class HelpRobotState {
 		return this.currentStep?.index ?? this.plan.steps.length - 1;
 	}
 
-	private robotEntry(parts: Part[] = []) {
-		this.entries.push({
-			id: this.nextId++,
-			from: "robot",
-			parts,
-			step: this.stepTag,
-		});
+	/** Adds a message to the chat and gives it back, to be filled in as the answer arrives */
+	private add(from: Entry["from"], parts: Part[], step = this.stepTag) {
+		this.entries.push({ id: this.nextId++, from, parts, step });
 		return this.entries.at(-1);
 	}
 
@@ -151,11 +149,7 @@ class HelpRobotState {
 	private greet() {
 		this.robot = WorkspaceState.robot.id;
 		const hello = greeting();
-		this.entries.push({
-			id: this.nextId++,
-			from: "robot",
-			parts: [{ kind: "text", text: hello.text }],
-		});
+		this.add("robot", words(hello.text));
 		this.suggestions = hello.suggestions;
 	}
 
@@ -163,7 +157,7 @@ class HelpRobotState {
 	async ask(text: string) {
 		const question = text.trim();
 		if (!question || this.busy) return;
-		await this.send(question, [{ kind: "text", text: question }]);
+		await this.send(question, words(question));
 	}
 
 	/** Where in the conversation the explanation popup's own part starts, while it is open */
@@ -196,22 +190,17 @@ class HelpRobotState {
 				explainer?.steps.map((key) => translate(key)).join(" ") ?? "";
 			return this.send(
 				`[The student just watched the "How this works" animation "${title}" for a block in their program (marked) and pressed Ask the help robot. The animation already told them: ${steps} Don't repeat that and don't play the animation again. Build on it: connect it to what this block does in their own program, in a few simple sentences. Offer follow-up questions with suggest_replies.]`,
-				[
-					{
-						kind: "text",
-						text: translate("HELPROBOT_AFTER_ANIMATION_QUESTION", {
-							values: { title },
-						}),
-					},
-				],
+				words(
+					translate("HELPROBOT_AFTER_ANIMATION_QUESTION", {
+						values: { title },
+					}),
+				),
 				block,
 			);
 		}
 
 		const parsed = parsePseudocode(code);
-		const parts: Part[] = [
-			{ kind: "text", text: translate("HELPROBOT_EXPLAIN_QUESTION") },
-		];
+		const parts = words(translate("HELPROBOT_EXPLAIN_QUESTION"));
 		if (parsed.ok) parts.push({ kind: "blocks", state: parsed.state });
 
 		await this.send(
@@ -221,18 +210,22 @@ class HelpRobotState {
 		);
 	}
 
-	/** After a "How this works" animation: build on it instead of repeating it. */
-	askAfterAnimation(block: BlockSvg) {
-		return this.explain(block, true);
-	}
-
-	/** "Check my blocks": the help robot looks at the program for the current step. */
-	async checkStep() {
+	/** A button of the guide: what the student pressed, and what the help robot should do with it. */
+	private async pressed(button: string, label: string, instruction: string) {
 		const step = this.currentStep;
 		if (!step || this.busy) return;
 		await this.send(
-			`[The student pressed "Check my blocks" for step ${step.index + 1}: ${step.title}. Its task: ${step.task} Look at their program now. If it does what the task asks, in any correct way (their own values, pins, names and extra blocks are fine), call complete_step. If it doesn't yet, don't complete it: give one hint about what is missing.]`,
-			[{ kind: "text", text: get(_)("HELPROBOT_CHECK_BLOCKS") }],
+			`[The student pressed "${button}" for step ${step.index + 1}: ${step.title}. Its task: ${step.task} ${instruction}]`,
+			words(get(_)(label)),
+		);
+	}
+
+	/** "Check my blocks": the help robot looks at the program for the current step. */
+	checkStep() {
+		return this.pressed(
+			"Check my blocks",
+			"HELPROBOT_CHECK_BLOCKS",
+			"Look at their program now. If it does what the task asks, in any correct way (their own values, pins, names and extra blocks are fine), call complete_step. If it doesn't yet, don't complete it: give one hint about what is missing.",
 		);
 	}
 
@@ -241,22 +234,16 @@ class HelpRobotState {
 		if (this.busy) return;
 		await this.send(
 			`[The student pressed Add on the ${name} extension card. It is added now, and its blocks are in the list of available blocks. Carry on with what they wanted to do with it: start the guide if it is a project, otherwise the next small step. Don't ask whether to continue.]`,
-			[
-				{
-					kind: "text",
-					text: get(_)("HELPROBOT_EXTENSION_ADDED_SAY", { values: { name } }),
-				},
-			],
+			words(get(_)("HELPROBOT_EXTENSION_ADDED_SAY", { values: { name } })),
 		);
 	}
 
 	/** "Give me a hint": the next, more concrete level of help for this step. */
-	async hint() {
-		const step = this.currentStep;
-		if (!step || this.busy) return;
-		await this.send(
-			`[The student pressed "Give me a hint" for step ${step.index + 1}: ${step.title}. Its task: ${step.task} Look at their program to see how far they are, and give help that is one level more concrete than your last help in this step. Never the same hint twice.]`,
-			[{ kind: "text", text: get(_)("HELPROBOT_HINT") }],
+	hint() {
+		return this.pressed(
+			"Give me a hint",
+			"HELPROBOT_HINT",
+			"Look at their program to see how far they are, and give help that is one level more concrete than your last help in this step. Never the same hint twice.",
 		);
 	}
 
@@ -282,36 +269,20 @@ class HelpRobotState {
 		const step = this.currentStep;
 		if (!step || this.busy) return;
 
-		this.entries.push({
-			id: this.nextId++,
-			from: "student",
-			parts: [{ kind: "text", text: get(_)("HELPROBOT_DID_THIS") }],
-			step: step.index,
-		});
-		this.entries.push({
-			id: this.nextId++,
-			from: "robot",
-			parts: [{ kind: "celebration", step: step.title, final: false }],
-			step: step.index,
-		});
-
-		const steps = this.plan.steps.map((item, index) =>
-			index === step.index ? { ...item, done: true } : item,
-		);
-		this.plan = { ...this.plan, steps };
-		const next = steps[step.index + 1];
-		const celebration = this.entries.at(-1).parts[0];
-		if (celebration.kind === "celebration") celebration.final = !next;
+		this.add("student", words(get(_)("HELPROBOT_DID_THIS")), step.index);
+		const { plan, part, brief } = finishStep(this.plan);
+		this.add("robot", [part], step.index);
+		this.plan = plan;
 		this.cheer();
 
 		this.closeHistory();
 		this.history.push({
 			role: "user",
-			content: next
-				? `[The student pressed "I did this" for step ${step.index + 1}: ${step.title}. It is marked done and they saw a celebration. Now write what they need for step ${step.index + 2}: ${next.title}. Task: ${next.task} (check: ${next.check}). Show it: wiring for a part to plug in, blocks with a gap, and the animation when a sensor or idea is new.]`
+			content: brief
+				? `[The student pressed "I did this" for step ${step.index + 1}: ${step.title}. It is marked done and they saw a celebration. ${brief}]`
 				: `[The student pressed "I did this" for the last step: ${step.title}. The project is finished and they saw a celebration. Say in one sentence what their robot does now.]`,
 		});
-		await this.run(this.robotEntry());
+		await this.run(this.add("robot", []));
 	}
 
 	/** A copy of the conversation as the model sees it, for tests and evaluation. */
@@ -333,17 +304,12 @@ class HelpRobotState {
 	}
 
 	private async send(content: string, parts: Part[], focus?: Block) {
-		this.entries.push({
-			id: this.nextId++,
-			from: "student",
-			parts,
-			step: this.stepTag,
-		});
+		this.add("student", parts);
 		this.closeHistory();
 		this.history.push({ role: "user", content });
 		this.suggestions = [];
 
-		await this.run(this.robotEntry(), focus);
+		await this.run(this.add("robot", []), focus);
 	}
 
 	/**
@@ -457,7 +423,7 @@ class HelpRobotState {
 				if (!followUp) break;
 				this.status = "thinking";
 				// What comes next is about another step: it starts a message of its own there
-				if (entry.step !== this.stepTag) entry = this.robotEntry();
+				if (entry.step !== this.stepTag) entry = this.add("robot", []);
 			}
 
 			if (!entry.parts.length) {

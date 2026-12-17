@@ -4,7 +4,6 @@
  * block does in the student's program. A follow-up question carries on in the
  * help robot panel, where there is room for a whole conversation.
  */
-import { computePosition, flip, shift, size } from "@floating-ui/dom";
 import { faArrowUp, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { onDestroy, onMount } from "svelte";
 import { _ } from "svelte-i18n";
@@ -12,11 +11,13 @@ import IconButton from "$components/app/IconButton.svelte";
 import HelpRobotPanel from "$components/workspace/panels/HelpRobot.svelte";
 import Message from "$components/workspace/panels/helprobot/Message.svelte";
 import StarlingAvatar from "$components/workspace/panels/helprobot/StarlingAvatar.svelte";
+import Suggestions from "$components/workspace/panels/helprobot/Suggestions.svelte";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import ExplainState from "$state/explain.svelte";
 import HelpRobot from "$state/helprobot.svelte";
 import WorkspaceState from "$state/workspace.svelte";
+import { beside } from "../beside";
 
 // The popup is remounted per block ({#key}), so reading these once is right.
 // svelte-ignore state_referenced_locally
@@ -34,7 +35,6 @@ const entries = $derived(
 		? []
 		: HelpRobot.entries.slice(HelpRobot.explainFrom + 1),
 );
-const mood = $derived(HelpRobot.status === "idle" ? "idle" : HelpRobot.status);
 
 function click(event: MouseEvent) {
 	// composedPath: the clicked button may be gone from the page by now.
@@ -73,36 +73,9 @@ function followUp(text: string) {
 
 async function place() {
 	if (!element) return;
+	position = await beside(block, element);
 	// The block may have been deleted, or never drawn.
-	const reference = block?.getSvgRoot()?.querySelector(".blocklyPath");
-	if (!reference) {
-		ExplainState.close();
-		return;
-	}
-
-	// Beside the block, on whichever side has room (below it when neither
-	// does), and clear of the header.
-	const padding = { top: 76, right: 16, bottom: 16, left: 16 };
-	position = await computePosition(reference, element, {
-		placement: "right-start",
-		strategy: "fixed",
-		middleware: [
-			flip({
-				padding: 16,
-				fallbackPlacements: ["left-start", "bottom-start", "top-start"],
-			}),
-			shift({ padding }),
-			size({
-				padding,
-				apply({ availableWidth, availableHeight, elements }) {
-					Object.assign(elements.floating.style, {
-						maxWidth: `${Math.max(0, availableWidth)}px`,
-						maxHeight: `${Math.max(0, availableHeight)}px`,
-					});
-				},
-			}),
-		],
-	});
+	if (!position) ExplainState.close();
 }
 
 // The popup grows as the answer comes in.
@@ -158,7 +131,7 @@ onDestroy(() => {
 	style:visibility={position ? "visible" : "hidden"}
 >
 	<div class="flex h-13 shrink-0 items-center gap-3 border-b border-line pr-2 pl-4">
-		<StarlingAvatar {mood} size={32} />
+		<StarlingAvatar mood={HelpRobot.status} size={32} />
 		<h2 id="explanation-title" class="m-0 flex-1 truncate text-[16px]">{$_("EXPLANATION")}</h2>
 		<IconButton icon={faXmark} label={$_("CLOSE")} side="left" onclick={() => ExplainState.close()} />
 	</div>
@@ -175,13 +148,7 @@ onDestroy(() => {
 			</div>
 		{/each}
 
-		{#if HelpRobot.suggestions.length && !HelpRobot.busy}
-			<div class="flex flex-wrap gap-2" role="group" aria-label={$_("HELPROBOT_SUGGESTIONS")}>
-				{#each HelpRobot.suggestions as suggestion}
-					<Button variant="outline" size="sm" class="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left leading-snug" onclick={() => followUp(suggestion)}>{suggestion}</Button>
-				{/each}
-			</div>
-		{/if}
+		<Suggestions onpick={followUp} />
 	</div>
 
 	<form class="shrink-0 border-t border-line p-3" onsubmit={(event) => { event.preventDefault(); followUp(question); }}>

@@ -44,25 +44,21 @@ test("SseParser handles split chunks, CRLF, comments and multi-line data", () =>
 	assert.deepEqual(new SseParser().flush(), []);
 });
 
+/** What the model sends: pieces of text, or pieces of a tool call */
+const delta = (delta: unknown) => sse({ choices: [{ delta }] });
+const piece = (index: number, args: string, name?: string, id?: string) =>
+	delta({ tool_calls: [{ index, id, function: { name, arguments: args } }] });
+
 test("text deltas, string and array content, thinking ignored", async () => {
 	const body =
-		sse({ choices: [{ delta: { role: "assistant", content: "Hel" } }] }) +
-		sse({
-			choices: [
-				{
-					delta: {
-						content: [
-							{
-								type: "thinking",
-								thinking: [{ type: "text", text: "secret" }],
-							},
-							{ type: "text", text: "lo" },
-						],
-					},
-				},
+		delta({ role: "assistant", content: "Hel" }) +
+		delta({
+			content: [
+				{ type: "thinking", thinking: [{ type: "text", text: "secret" }] },
+				{ type: "text", text: "lo" },
 			],
 		}) +
-		sse({ choices: [{ delta: {}, finish_reason: "stop" }] }) +
+		delta({}) +
 		"data: [DONE]\n\n";
 	for (const size of [1, 7, 1000]) {
 		const events = await collect(parseUpstream(chunks(cut(body, size))));
@@ -73,114 +69,26 @@ test("text deltas, string and array content, thinking ignored", async () => {
 	}
 });
 
-test("tool call arguments split across chunks", async () => {
+test("tool calls: split arguments are joined, broken ones become {}, unknown tools are dropped", async () => {
 	const body =
-		sse({
-			choices: [
-				{
-					delta: {
-						tool_calls: [
-							{
-								index: 0,
-								id: "abc123xyz",
-								type: "function",
-								function: { name: "show_blocks", arguments: '{"fo' },
-							},
-						],
-					},
-				},
-			],
-		}) +
-		sse({
-			choices: [
-				{
-					delta: {
-						tool_calls: [{ index: 0, function: { arguments: 'cus":"a' } }],
-					},
-				},
-			],
-		}) +
-		sse({
-			choices: [
-				{
-					delta: { tool_calls: [{ index: 0, function: { arguments: 'b"}' } }] },
-				},
-			],
-		}) +
-		sse({
-			choices: [
-				{
-					delta: {
-						tool_calls: [
-							{
-								index: 1,
-								id: "second999",
-								function: {
-									name: "suggest_replies",
-									arguments: '{"replies":["x"]}',
-								},
-							},
-						],
-					},
-				},
-			],
-		}) +
+		piece(0, '{"fo', "show_blocks", "abc123xyz") +
+		piece(0, 'cus":"a') +
+		piece(0, 'b"}') +
+		piece(1, '{"replies":["x"]}', "suggest_replies", "second999") +
+		piece(2, "{oops", "show_blocks", "a") +
+		piece(3, "{}", "hack", "b") +
 		"data: [DONE]\n\n";
 	for (const size of [3, 50, 5000]) {
 		const events = await collect(parseUpstream(chunks(cut(body, size))));
-		assert.deepEqual(events, [
-			{
-				type: "tool_call",
-				call: { id: "abc123xyz", name: "show_blocks", args: { focus: "ab" } },
-			},
-			{
-				type: "tool_call",
-				call: {
-					id: "second999",
-					name: "suggest_replies",
-					args: { replies: ["x"] },
-				},
-			},
-		]);
+		assert.deepEqual(
+			events.map((event) => event.type === "tool_call" && event.call),
+			[
+				{ id: "abc123xyz", name: "show_blocks", args: { focus: "ab" } },
+				{ id: "second999", name: "suggest_replies", args: { replies: ["x"] } },
+				{ id: "a", name: "show_blocks", args: {} },
+			],
+		);
 	}
-});
-
-test("unparsable arguments become {} and unknown tools are dropped", async () => {
-	const body =
-		sse({
-			choices: [
-				{
-					delta: {
-						tool_calls: [
-							{
-								index: 0,
-								id: "a",
-								function: { name: "show_blocks", arguments: "{oops" },
-							},
-						],
-					},
-				},
-			],
-		}) +
-		sse({
-			choices: [
-				{
-					delta: {
-						tool_calls: [
-							{
-								index: 1,
-								id: "b",
-								function: { name: "hack", arguments: "{}" },
-							},
-						],
-					},
-				},
-			],
-		});
-	const events = await collect(parseUpstream(chunks([body])));
-	assert.deepEqual(events, [
-		{ type: "tool_call", call: { id: "a", name: "show_blocks", args: {} } },
-	]);
 });
 
 test("message mapping", () => {
@@ -227,34 +135,22 @@ function fakeFetch(status: number, parts: string[]): typeof fetch {
 		})) as typeof fetch;
 }
 
-test("streamModel: success ends with done, 429 and 500 map to errors", async () => {
+test("streamModel: success ends with done, failures map to errors", async () => {
 	const config = loadConfig({ MISTRAL_API_KEY: "k" });
-	const ok = await collect(
-		streamModel(config, validRequest(), {
-			fetchImpl: fakeFetch(200, [
-				sse({ choices: [{ delta: { content: "yo" } }] }),
-				"data: [DONE]\n\n",
-			]),
-		}),
-	);
-	assert.deepEqual(ok, [{ type: "text", delta: "yo" }, { type: "done" }]);
+	const run = (fetchImpl: typeof fetch) =>
+		collect(streamModel(config, validRequest(), { fetchImpl }));
+	const unavailable = [{ type: "error", code: "unavailable" }];
+
 	assert.deepEqual(
-		await collect(
-			streamModel(config, validRequest(), { fetchImpl: fakeFetch(429, []) }),
-		),
-		[{ type: "error", code: "rate_limited" }],
+		await run(fakeFetch(200, [delta({ content: "yo" }), "data: [DONE]\n\n"])),
+		[{ type: "text", delta: "yo" }, { type: "done" }],
 	);
+	assert.deepEqual(await run(fakeFetch(429, [])), [
+		{ type: "error", code: "rate_limited" },
+	]);
+	assert.deepEqual(await run(fakeFetch(500, [])), unavailable);
 	assert.deepEqual(
-		await collect(
-			streamModel(config, validRequest(), { fetchImpl: fakeFetch(500, []) }),
-		),
-		[{ type: "error", code: "unavailable" }],
-	);
-	const boom = (async () => {
-		throw new Error("network");
-	}) as typeof fetch;
-	assert.deepEqual(
-		await collect(streamModel(config, validRequest(), { fetchImpl: boom })),
-		[{ type: "error", code: "unavailable" }],
+		await run(() => Promise.reject(new Error("network"))),
+		unavailable,
 	);
 });

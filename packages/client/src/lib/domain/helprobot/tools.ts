@@ -46,6 +46,9 @@ export interface ToolHost {
 
 /** A snippet with more blocks than this needs a gap for the student to fill */
 const MAX_SNIPPET_BLOCKS = 6;
+/** What belongs in a step of a guided project */
+const STEP_SHOWS =
+	"wiring for a part to plug in, blocks with a gap, and the animation when a sensor or idea is new.";
 
 const shown = (part?: Part, followUp = false): ToolOutcome => ({
 	result: "Shown to the student.",
@@ -59,6 +62,12 @@ const failed = (reason: string): ToolOutcome => ({
 
 const text = (value: unknown) =>
 	typeof value === "string" ? value.trim() : "";
+const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+/** A list of short texts, as the student reads them */
+const texts = (value: unknown) =>
+	list(value)
+		.map((item) => plainText(text(item)))
+		.filter(Boolean);
 
 /** The editor's generator is shared, so put it back the way the editor needs it. */
 function restoreGenerator() {
@@ -141,9 +150,7 @@ function showWiring(args: ToolCall["args"]): ToolOutcome {
 
 function showAnimation(args: ToolCall["args"], host: ToolHost): ToolOutcome {
 	const id = text(args.id);
-	const steps = Array.isArray(args.steps)
-		? args.steps.map((step) => plainText(text(step))).filter(Boolean)
-		: [];
+	const steps = texts(args.steps);
 	if (
 		!host.context.animations.some((animation) => animation.id === id) ||
 		!findAnimation(id)
@@ -186,18 +193,12 @@ function suggestExtension(args: ToolCall["args"], host: ToolHost): ToolOutcome {
 }
 
 function suggestReplies(args: ToolCall["args"], host: ToolHost): ToolOutcome {
-	const replies = Array.isArray(args.replies)
-		? args.replies
-				.map((reply) => plainText(text(reply)))
-				.filter(Boolean)
-				.slice(0, 3)
-		: [];
-	host.setSuggestions(replies);
+	host.setSuggestions(texts(args.replies).slice(0, 3));
 	return shown();
 }
 
 function setPlan(args: ToolCall["args"], host: ToolHost): ToolOutcome {
-	const steps = (Array.isArray(args.steps) ? args.steps : [])
+	const steps = list(args.steps)
 		.map((step) => ({
 			title: plainText(text(step?.title)),
 			task: plainText(text(step?.task) || text(step?.title)),
@@ -217,32 +218,45 @@ function setPlan(args: ToolCall["args"], host: ToolHost): ToolOutcome {
 	if (!title) return failed("title is empty.");
 	host.setPlan({ title, steps: [...done, ...steps] });
 	return {
-		result: `The guide is on screen. Current step: ${done.length + 1}. ${steps[0].title}. Task: ${steps[0].task} (check: ${steps[0].check}). Now write what the student needs for this step only, and show it: wiring for a part to plug in, blocks with a gap, and the animation when a sensor or idea is new.`,
+		result: `The guide is on screen. Current step: ${done.length + 1}. ${steps[0].title}. Task: ${steps[0].task} (check: ${steps[0].check}). Now write what the student needs for this step only, and show it: ${STEP_SHOWS}`,
 		followUp: true,
 	};
 }
 
-function completeStep(host: ToolHost): ToolOutcome {
-	const plan = host.plan;
-	const current = plan?.steps.findIndex((step) => !step.done) ?? -1;
-	if (!plan || current === -1)
-		return failed("there is no guided project step to complete.");
-
+/** Ticks off the current step: the new plan, the cheer, and what the model should do next. */
+export function finishStep(plan: Plan) {
+	const current = plan.steps.findIndex((step) => !step.done);
 	const steps = plan.steps.map((step, index) =>
 		index === current ? { ...step, done: true } : step,
 	);
-	host.setPlan({ ...plan, steps });
-
 	const next = steps[current + 1];
+	const part: Part = {
+		kind: "celebration",
+		step: steps[current].title,
+		final: !next,
+	};
 	return {
-		result: next
-			? `Step ${current + 1} is done and the student saw a celebration. Now write what they need for step ${current + 2}: ${next.title}. Task: ${next.task} (check: ${next.check}). Show it: wiring for a part to plug in, blocks with a gap, and the animation when a sensor or idea is new.`
+		plan: { ...plan, steps },
+		part,
+		/** Undefined when that was the last step */
+		brief:
+			next &&
+			`Now write what they need for step ${current + 2}: ${next.title}. Task: ${next.task} (check: ${next.check}). Show it: ${STEP_SHOWS}`,
+		number: current + 1,
+	};
+}
+
+function completeStep(host: ToolHost): ToolOutcome {
+	if (!host.plan?.steps.some((step) => !step.done))
+		return failed("there is no guided project step to complete.");
+
+	const { plan, part, brief, number } = finishStep(host.plan);
+	host.setPlan(plan);
+	return {
+		result: brief
+			? `Step ${number} is done and the student saw a celebration. ${brief}`
 			: "That was the last step: the project is finished and the student saw a celebration. Tell them to upload the program and watch their robot do the work.",
-		part: {
-			kind: "celebration",
-			step: plan.steps[current].title,
-			final: !next,
-		},
+		part,
 		followUp: true,
 	};
 }

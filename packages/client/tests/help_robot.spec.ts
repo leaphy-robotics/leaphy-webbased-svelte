@@ -160,13 +160,15 @@ async function startGuide(page: Page) {
 async function finishStep(
 	page: Page,
 	button: "helprobot-did-this" | "helprobot-check",
-	next?: { number: number; button: string },
+	next?: number,
 ) {
 	await page.getByTestId(button).click();
 	await expect(cheer(page)).toBeVisible();
 	if (next) {
-		await stepOf(page, next.number);
-		await expect(page.getByTestId(next.button)).toBeVisible();
+		await stepOf(page, next);
+		// The student says when the last step (uploading) is done
+		const its = next === 5 ? "helprobot-did-this" : "helprobot-check";
+		await expect(page.getByTestId(its)).toBeVisible();
 	} else await expect(page.getByTestId("helprobot-finished")).toBeVisible();
 	await expectIdle(page);
 }
@@ -192,18 +194,6 @@ test.describe("with the Leaphy Starling", () => {
 		);
 		await expectIdle(page);
 		expect(requests).toEqual([]);
-	});
-
-	test("greeting mentions the distance sensor and its connector", async ({
-		page,
-	}) => {
-		await loadProgram(page, SONAR_PROGRAM);
-		await openPanel(page);
-		await expect(robots(page).first()).toContainText("a distance sensor on");
-		// The sensor is on pins 7 and 8: the connector is named after one of them
-		await expect(robots(page).first()).toContainText(
-			/distance sensor on D?[78]\b/,
-		);
 	});
 
 	test("every block in the catalog survives writing out and reading back", async ({
@@ -235,7 +225,9 @@ test.describe("with the Leaphy Starling", () => {
 		expect(result.after).toBe(written);
 	});
 
-	test("parse rejects what does not fit, and says why", async ({ page }) => {
+	test("parse takes gaps, and says why something does not fit", async ({
+		page,
+	}) => {
 		const parse = (code: string) =>
 			hooks(page, (h, code) => h.parse(code), code);
 		const wrap = (line: string) => `leaphy_start() STACK {\n  ${line}\n}`;
@@ -267,9 +259,8 @@ test.describe("with the Leaphy Starling", () => {
 				wrap("leaphy_serial_print_line(VALUE=1)\n  math_number(NUM=3)"),
 			),
 		).toContain("gives a value, so it has to be plugged into another block");
-	});
 
-	test("gaps parse and are counted", async ({ page }) => {
+		// A gap fits anywhere a block does
 		const result = await hooks(
 			page,
 			(h, code) => h.parse(code),
@@ -279,7 +270,7 @@ test.describe("with the Leaphy Starling", () => {
 		expect(result.gaps).toBe(2);
 	});
 
-	test("a question sends the robot, the program, the catalog and the language", async ({
+	test("a question sends what is on screen, the next one also what changed", async ({
 		page,
 	}) => {
 		const bodies = await recordTurns(page);
@@ -299,15 +290,6 @@ test.describe("with the Leaphy Starling", () => {
 		expect(lastMessage(bodies[0])).toBe("What does my robot do?");
 		// Nothing was changed since the greeting
 		expect(context.programChanges).toBeUndefined();
-	});
-
-	test("the second question carries what the student changed", async ({
-		page,
-	}) => {
-		const bodies = await recordTurns(page);
-		await loadProgram(page, SONAR_PROGRAM);
-		await openPanel(page);
-		await ask(page, "What does my robot do?");
 
 		await loadProgram(
 			page,
@@ -328,7 +310,7 @@ test.describe("with the Leaphy Starling", () => {
 			await startGuide(page);
 		});
 
-		test("the guide shows the title, the path and the first step", async ({
+		test("step 1 shows the path, the task and one lesson with animation and wiring", async ({
 			page,
 		}) => {
 			await expect(page.getByTestId("helprobot-plan")).toHaveText(
@@ -381,11 +363,7 @@ test.describe("with the Leaphy Starling", () => {
 				guide(page).getByRole("button", { name: "Show the whole chat" }),
 			).toBeVisible();
 			await expect(page.getByTestId("helprobot-stop-guide")).toBeVisible();
-		});
 
-		test("step 1 plays the animation and shows the wiring", async ({
-			page,
-		}) => {
 			// The animation card shows the robot's three steps, one of them lit
 			const texts = [
 				"Trig on pin 7 sends out a click of sound.",
@@ -416,14 +394,9 @@ test.describe("with the Leaphy Starling", () => {
 				wiring(page).getByText("We couldn't draw this wiring"),
 			).toBeHidden();
 			await expect(snippets(page)).toHaveCount(0);
-		});
 
-		test("step 1 reads as one lesson: text, animation, text, wiring, text", async ({
-			page,
-		}) => {
 			const robot = guide(page).getByTestId("helprobot-robot");
 			await expect(robot).toHaveCount(1);
-			await expect(wiring(page)).toHaveCount(1);
 			const order = await robot.evaluate((element) =>
 				[...element.children]
 					.filter((child) => child.tagName !== "DIALOG")
@@ -445,19 +418,6 @@ test.describe("with the Leaphy Starling", () => {
 			// In the guide the words are plain lesson text, not speech bubbles
 			await expect(robot.locator(":scope > div.bg-surface")).toHaveCount(0);
 			await expect(guide(page)).not.toContainText("[[show");
-		});
-
-		test("the whole chat shows the same message in speech bubbles, markers hidden", async ({
-			page,
-		}) => {
-			await guide(page)
-				.getByRole("button", { name: "Show the whole chat" })
-				.click();
-			const robot = robots(page).filter({ has: page.locator("figure") });
-			await expect(robot).toHaveCount(1);
-			await expect(robot.locator(":scope > div.bg-surface")).toHaveCount(3);
-			await expect(panel(page)).not.toContainText("[[show");
-			await expect(panel(page)).toContainText("Now plug it in, like this:");
 		});
 
 		test("the wiring diagram opens large in a dialog and closes again", async ({
@@ -484,14 +444,8 @@ test.describe("with the Leaphy Starling", () => {
 				.toBeGreaterThan(0);
 			await dialog.getByRole("button", { name: "Close" }).click();
 			await expect(dialog).toHaveCount(0);
-		});
 
-		test("Escape closes the wiring dialog with one press", async ({ page }) => {
-			const dialog = page.getByRole("dialog", { name: "How to plug it in" });
-			const enlarge = wiring(page).getByRole("button", {
-				name: "Make the wiring diagram bigger",
-			});
-			await expect(enlarge.first()).toBeVisible();
+			// Clicking the diagram itself works too, and one Escape closes it
 			await enlarge.last().click();
 			await expect(dialog).toBeVisible();
 			await page.keyboard.press("Escape");
@@ -549,10 +503,7 @@ test.describe("with the Leaphy Starling", () => {
 		test("Check my blocks gives a hint in the step while the block is missing, and moves on once it is there", async ({
 			page,
 		}) => {
-			await finishStep(page, "helprobot-did-this", {
-				number: 2,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-did-this", 2);
 
 			// Nothing in the program yet
 			await page.getByTestId("helprobot-check").click();
@@ -571,10 +522,7 @@ test.describe("with the Leaphy Starling", () => {
 				page,
 				`leaphy_start() STACK {\n  leaphy_serial_print_value(NAME="distance", VALUE=${SONAR})\n}`,
 			);
-			await finishStep(page, "helprobot-check", {
-				number: 3,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-check", 3);
 			await progress(page, 2);
 			await expect(
 				guide(page).getByRole("heading", {
@@ -586,13 +534,10 @@ test.describe("with the Leaphy Starling", () => {
 			await expect(guide(page)).not.toContainText("Not quite yet");
 		});
 
-		test("Give me a hint sends a turn and shows the hint in the step", async ({
+		test("a hint and a question stay in the step they are about", async ({
 			page,
 		}) => {
-			await finishStep(page, "helprobot-did-this", {
-				number: 2,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-did-this", 2);
 
 			const bodies = await recordTurns(page);
 			await page.getByTestId("helprobot-hint").click();
@@ -608,13 +553,6 @@ test.describe("with the Leaphy Starling", () => {
 			expect(lastMessage(bodies[0])).toContain("Read the distance");
 			await stepOf(page, 2);
 			await progress(page, 1);
-		});
-
-		test("a question during a step stays in the step", async ({ page }) => {
-			await finishStep(page, "helprobot-did-this", {
-				number: 2,
-				button: "helprobot-check",
-			});
 
 			await textbox(page).fill("Why does my robot spin?");
 			await textbox(page).press("Enter");
@@ -653,6 +591,11 @@ test.describe("with the Leaphy Starling", () => {
 				"placeholder",
 				"Ask the help robot",
 			);
+			// The same lesson, but in speech bubbles
+			const robot = robots(page).filter({ has: page.locator("figure") });
+			await expect(robot).toHaveCount(1);
+			await expect(robot.locator(":scope > div.bg-surface")).toHaveCount(3);
+			await expect(panel(page)).not.toContainText("[[show");
 			const back = page.getByTestId("helprobot-back-to-guide");
 			await expect(back).toHaveText(/Back to my step/);
 
@@ -666,10 +609,7 @@ test.describe("with the Leaphy Starling", () => {
 		test("Stop this guide returns to the chat with the conversation intact", async ({
 			page,
 		}) => {
-			await finishStep(page, "helprobot-did-this", {
-				number: 2,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-did-this", 2);
 			await page.getByTestId("helprobot-stop-guide").click();
 
 			await expect(guide(page)).toHaveCount(0);
@@ -699,26 +639,14 @@ test.describe("with the Leaphy Starling", () => {
 		test("all five steps end on the finish screen, and Ask something else leaves it", async ({
 			page,
 		}) => {
-			await finishStep(page, "helprobot-did-this", {
-				number: 2,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-did-this", 2);
 			// The mock looks for the sensor, an if and a repeat
 			await loadProgram(page, SONAR_PROGRAM);
-			await finishStep(page, "helprobot-check", {
-				number: 3,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-check", 3);
 			await progress(page, 2);
-			await finishStep(page, "helprobot-check", {
-				number: 4,
-				button: "helprobot-check",
-			});
+			await finishStep(page, "helprobot-check", 4);
 			await progress(page, 3);
-			await finishStep(page, "helprobot-check", {
-				number: 5,
-				button: "helprobot-did-this",
-			});
+			await finishStep(page, "helprobot-check", 5);
 			await progress(page, 4);
 			await expect(page.getByTestId("helprobot-task")).toContainText(
 				"Press Upload to robot and put your robot in front of a wall.",
@@ -970,66 +898,24 @@ test.describe("with the Leaphy Starling", () => {
 		expect(bodies[2].context.upload.current).toBe(false);
 	});
 
-	test("the extension card adds the extension", async ({ page }) => {
+	test("an added extension carries the conversation on, and survives later answers", async ({
+		page,
+	}) => {
 		await openPanel(page);
 		await ask(page, "I need a list");
-
 		await expect(panel(page)).toContainText("Lists");
-		await panel(page).getByRole("button", { name: "Add extension" }).click();
+		const add = panel(page).getByRole("button", { name: "Add extension" });
+		await add.click();
 		await expect(
 			panel(page).getByText("Added. The new blocks are in your toolbox."),
 		).toBeVisible();
-		await expect(
-			panel(page).getByRole("button", { name: "Add extension" }),
-		).toHaveCount(0);
-
-		const state = await hooks(page, (h) =>
-			h.context().extensions.find((e: any) => e.id === "l_lists"),
-		);
-		expect(state.state).toBe("enabled");
-	});
-
-	test("the greeting only talks about what is in the program right now", async ({
-		page,
-	}) => {
-		// A program with parts, then the same editor emptied again
-		await loadProgram(page, SONAR_PROGRAM);
-		await openPanel(page);
-		await expect(robots(page).first()).toContainText("distance sensor");
-
-		// The help robot draws wiring for other parts along the way
-		await ask(page, "show the wiring");
-		await loadProgram(page, "leaphy_start() STACK { }");
-		await panel(page).getByRole("button", { name: "Start a new chat" }).click();
-
-		await expect(robots(page)).toHaveCount(1);
-		await expect(robots(page).first()).toContainText("an empty program");
-		await expect(robots(page).first()).not.toContainText("distance sensor");
-		const context = await hooks(page, (h) => h.context());
-		expect(context.wiring).toBe("");
-	});
-
-	test("adding an extension carries the conversation on by itself", async ({
-		page,
-	}) => {
-		await openPanel(page);
-		await ask(page, "I need a list");
-		await panel(page).getByRole("button", { name: "Add extension" }).click();
+		await expect(add).toHaveCount(0);
 
 		await expect(students(page).last()).toContainText("I added Lists");
 		await expectIdle(page);
 		await expect(robots(page).last()).toContainText(
 			"the new blocks are in your toolbox",
 		);
-	});
-
-	test("an added extension and the debugging switch survive later answers", async ({
-		page,
-	}) => {
-		await openPanel(page);
-		await ask(page, "I need a list");
-		await panel(page).getByRole("button", { name: "Add extension" }).click();
-		await expectIdle(page);
 
 		const enabled = () =>
 			hooks(page, (h) =>
@@ -1053,9 +939,37 @@ test.describe("with the Leaphy Starling", () => {
 		await expect(page.locator("button.category #l_lists")).toBeVisible();
 	});
 
+	test("the greeting only talks about what is in the program right now", async ({
+		page,
+	}) => {
+		// A program with parts, then the same editor emptied again
+		await loadProgram(page, SONAR_PROGRAM);
+		await openPanel(page);
+		// The sensor is on pins 7 and 8: the connector is named after one of them
+		await expect(robots(page).first()).toContainText(
+			/a distance sensor on D[78]\b/,
+		);
+
+		// The help robot draws wiring for other parts along the way
+		await ask(page, "show the wiring");
+		await loadProgram(page, "leaphy_start() STACK { }");
+		await panel(page).getByRole("button", { name: "Start a new chat" }).click();
+
+		await expect(robots(page)).toHaveCount(1);
+		await expect(robots(page).first()).toContainText("an empty program");
+		await expect(robots(page).first()).not.toContainText("distance sensor");
+		const context = await hooks(page, (h) => h.context());
+		expect(context.wiring).toBe("");
+	});
+
 	test("an extension for the other board asks which board is in the robot", async ({
 		page,
 	}) => {
+		const bodies = await recordTurns(page);
+		const ble = async () => {
+			const { board, extensions } = await hooks(page, (h) => h.context());
+			return [board, extensions.find((e: any) => e.id === "l_ble").state];
+		};
 		await openPanel(page);
 		await ask(page, "I want to control it with my phone");
 
@@ -1063,30 +977,8 @@ test.describe("with the Leaphy Starling", () => {
 		const card = panel(page).getByTestId("helprobot-extension");
 		await expect(card).toContainText("Arduino Nano ESP32");
 		await expect(panel(page)).not.toContainText("doesn't support");
-		const state = await hooks(page, (h) =>
-			h.context().extensions.find((e: any) => e.id === "l_ble"),
-		);
-		expect(state.state).toBe("needs_board");
 
-		await card
-			.getByRole("button", { name: "I have the Arduino Nano ESP32" })
-			.click();
-		await expect(card).toContainText("Added");
-		const after = await hooks(page, (h) => h.context());
-		expect(after.board).toBe("Arduino Nano ESP32");
-		expect(after.extensions.find((e: any) => e.id === "l_ble").state).toBe(
-			"enabled",
-		);
-	});
-
-	test("I have the Arduino Nano asks the help robot instead of adding anything", async ({
-		page,
-	}) => {
-		const bodies = await recordTurns(page);
-		await openPanel(page);
-		await ask(page, "I want to control it with my phone");
-
-		const card = panel(page).getByTestId("helprobot-extension");
+		// With the other board nothing is added: the help robot thinks along
 		await sending(page, () =>
 			card
 				.getByRole("button", { name: "I have the Arduino Nano", exact: true })
@@ -1097,11 +989,13 @@ test.describe("with the Leaphy Starling", () => {
 			"My robot has an Arduino Nano. What can I do instead?",
 		);
 		await expect(card).not.toContainText("Added");
-		const after = await hooks(page, (h) => h.context());
-		expect(after.board).not.toBe("Arduino Nano ESP32");
-		expect(after.extensions.find((e: any) => e.id === "l_ble").state).toBe(
-			"needs_board",
-		);
+		expect(await ble()).toEqual([undefined, "needs_board"]);
+
+		await card
+			.getByRole("button", { name: "I have the Arduino Nano ESP32" })
+			.click();
+		await expect(card).toContainText("Added");
+		expect(await ble()).toEqual(["Arduino Nano ESP32", "enabled"]);
 	});
 
 	test("the animation card starts folded for a simple idea and expands", async ({
@@ -1128,6 +1022,10 @@ test.describe("with the Leaphy Starling", () => {
 	const popup = (page: Page) => page.getByTestId("explain-popup");
 	const sonarBlock = (page: Page) =>
 		page.locator(".blocklyText", { hasText: "Get distance" }).first();
+	const explain = async (page: Page) => {
+		await sonarBlock(page).click({ button: "right" });
+		await page.getByRole("menuitem", { name: "Explain" }).click();
+	};
 
 	test("Explain in a block's context menu opens the explanation popup next to the block", async ({
 		page,
@@ -1135,8 +1033,7 @@ test.describe("with the Leaphy Starling", () => {
 		const bodies = await recordTurns(page);
 		await loadProgram(page, SONAR_PROGRAM);
 
-		await sonarBlock(page).click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Explain" }).click();
+		await explain(page);
 
 		// The popup explains; the panel stays closed
 		await expect(popup(page)).toBeVisible();
@@ -1171,8 +1068,7 @@ test.describe("with the Leaphy Starling", () => {
 		await loadProgram(page, SONAR_PROGRAM);
 		await openPanel(page);
 
-		await sonarBlock(page).click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Explain" }).click();
+		await explain(page);
 
 		await expect(students(page)).toHaveCount(1);
 		await expectIdle(page);
@@ -1181,24 +1077,6 @@ test.describe("with the Leaphy Starling", () => {
 		await expect(
 			students(page).getByRole("img", { name: "Blocks from the help robot" }),
 		).toBeVisible();
-	});
-
-	test("the explanation popup closes on Escape and on a click outside", async ({
-		page,
-	}) => {
-		await loadProgram(page, SONAR_PROGRAM);
-
-		await sonarBlock(page).click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Explain" }).click();
-		await expect(popup(page)).toBeVisible();
-		await page.keyboard.press("Escape");
-		await expect(popup(page)).toHaveCount(0);
-
-		await sonarBlock(page).click({ button: "right" });
-		await page.getByRole("menuitem", { name: "Explain" }).click();
-		await expect(popup(page)).toBeVisible();
-		await page.mouse.click(5, 300);
-		await expect(popup(page)).toHaveCount(0);
 	});
 
 	test("the wand picks a block and explains it", async ({ page }) => {
@@ -1224,6 +1102,14 @@ test.describe("with the Leaphy Starling", () => {
 		await expect(popup(page).getByTestId("helprobot-robot")).toContainText(
 			"This block keeps doing everything inside it",
 		);
+
+		// Escape closes it, and so does a click outside
+		await page.keyboard.press("Escape");
+		await expect(popup(page)).toHaveCount(0);
+		await explain(page);
+		await expect(popup(page)).toBeVisible();
+		await page.mouse.click(5, 300);
+		await expect(popup(page)).toHaveCount(0);
 	});
 
 	test("How this works leads to the help robot's explanation", async ({
@@ -1345,11 +1231,6 @@ test.describe("availability", () => {
 		await expect(page.getByTestId("helprobot-toggle")).toHaveCount(0);
 	});
 
-	test("shown for the Arduino Nano", async ({ page }) => {
-		await startWith(page, "Arduino Nano");
-		await expect(page.getByTestId("helprobot-toggle")).toBeVisible();
-	});
-
 	test("not shown for the Leaphy Original", async ({ page }) => {
 		await selectRobot(page, "Leaphy Original");
 		await expect(
@@ -1358,8 +1239,11 @@ test.describe("availability", () => {
 		await expect(page.getByTestId("helprobot-toggle")).toHaveCount(0);
 	});
 
-	test("the catalog round-trips for the Arduino Nano too", async ({ page }) => {
+	test("shown for the Arduino Nano, whose catalog round-trips too", async ({
+		page,
+	}) => {
 		await startWith(page, "Arduino Nano");
+		await expect(page.getByTestId("helprobot-toggle")).toBeVisible();
 		const result = await hooks(page, (h) => h.catalogRoundTrip());
 		expect(result.count).toBeGreaterThan(50);
 		expect(result.failures).toEqual([]);

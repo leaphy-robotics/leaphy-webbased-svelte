@@ -1,7 +1,11 @@
+<script lang="ts" module>
+/** idle: calm, blinks now and then. thinking: waiting for an answer. talking: an answer is streaming in. celebrating: the student finished a step. */
+export type Mood = "idle" | "thinking" | "talking" | "celebrating";
+</script>
+
 <script lang="ts">
 interface Props {
-	/** idle: calm, blinks now and then. thinking: waiting for an answer. talking: an answer is streaming in. celebrating: the student finished a step. */
-	mood?: "idle" | "thinking" | "talking" | "celebrating";
+	mood?: Mood;
 	/** Rendered width and height in px */
 	size?: number;
 }

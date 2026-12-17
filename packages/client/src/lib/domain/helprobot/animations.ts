@@ -45,9 +45,6 @@ export function findAnimation(id: string): Explainer | undefined {
 	return withScratchBlock(id, (block) => explainerOf(block));
 }
 
-/** Ideas like loops and waiting are simple enough to explain in words first. */
-export const startsCollapsed = (id: string) => isConcept(id);
-
 export function listAnimations(available: Set<string>) {
 	const translate = get(_);
 	return Object.keys(explainers)

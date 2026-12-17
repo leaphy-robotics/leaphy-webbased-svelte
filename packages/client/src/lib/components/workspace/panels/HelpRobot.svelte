@@ -22,6 +22,7 @@ import Self from "./HelpRobot.svelte";
 import Guide from "./helprobot/Guide.svelte";
 import Message from "./helprobot/Message.svelte";
 import StarlingAvatar from "./helprobot/StarlingAvatar.svelte";
+import Suggestions from "./helprobot/Suggestions.svelte";
 
 let question = $state("");
 let scroller = $state<HTMLDivElement>();
@@ -30,13 +31,7 @@ let input = $state<HTMLTextAreaElement>();
 let following = true;
 
 let celebrating = $state(false);
-const mood = $derived(
-	celebrating
-		? "celebrating"
-		: HelpRobot.status === "idle"
-			? "idle"
-			: HelpRobot.status,
-);
+const mood = $derived(celebrating ? "celebrating" : HelpRobot.status);
 
 // svelte-ignore state_referenced_locally
 let celebrated = HelpRobot.celebrations;
@@ -54,6 +49,15 @@ function onscroll() {
 		scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48;
 }
 
+/** Once what changed is on the page */
+async function scrollTo(end: "top" | "bottom", behavior?: ScrollBehavior) {
+	await tick();
+	scroller?.scrollTo({
+		top: end === "top" ? 0 : scroller.scrollHeight,
+		behavior,
+	});
+}
+
 /** The guide has the panel, unless the student asked to see the whole chat */
 const guiding = $derived(HelpRobot.guiding && !HelpRobot.showChat);
 
@@ -65,16 +69,13 @@ $effect(() => {
 	HelpRobot.suggestions.length;
 	// A guide step is read from the top, so it doesn't run away while it is written
 	if (!following || guiding) return;
-	tick().then(() => scroller?.scrollTo({ top: scroller.scrollHeight }));
+	scrollTo("bottom");
 });
 
 // A new step, or switching between guide and chat, starts at the top
 $effect(() => {
 	HelpRobot.currentStep?.index;
-	const toChat = !guiding;
-	tick().then(() =>
-		scroller?.scrollTo({ top: toChat ? scroller.scrollHeight : 0 }),
-	);
+	scrollTo(guiding ? "top" : "bottom");
 });
 
 // In a guide, a question and its answer are at the bottom of the step
@@ -83,10 +84,7 @@ $effect(() => {
 	const questions = HelpRobot.entries.filter(
 		(entry) => entry.from === "student",
 	).length;
-	if (questions > asked && guiding)
-		tick().then(() =>
-			scroller?.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" }),
-		);
+	if (questions > asked && guiding) scrollTo("bottom", "smooth");
 	asked = questions;
 });
 
@@ -145,13 +143,7 @@ onMount(() => {
 			</div>
 		{/if}
 
-		{#if HelpRobot.suggestions.length && !HelpRobot.busy && !guiding}
-			<div class="mt-4 flex flex-wrap gap-2" role="group" aria-label={$_("HELPROBOT_SUGGESTIONS")}>
-				{#each HelpRobot.suggestions as suggestion}
-					<Button variant="outline" size="sm" class="h-auto min-h-9 max-w-full whitespace-normal py-1.5 text-left leading-snug" onclick={() => send(suggestion)} data-testid="helprobot-suggestion">{suggestion}</Button>
-				{/each}
-			</div>
-		{/if}
+		{#if !guiding}<Suggestions class="mt-4" onpick={send} />{/if}
 	</div>
 
 	<form class="shrink-0 border-t border-line px-4 pt-3 pb-2" onsubmit={(event) => { event.preventDefault(); send(); }}>

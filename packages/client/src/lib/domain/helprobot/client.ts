@@ -7,6 +7,7 @@ import type {
 	TurnEvent,
 	TurnRequest,
 } from "@leaphy-robotics/help-server/protocol";
+import { SseParser } from "@leaphy-robotics/help-server/sse";
 
 const BASE_URL: string =
 	import.meta.env.VITE_HELP_ROBOT_URL ?? import.meta.env.VITE_BACKEND_URL;
@@ -40,27 +41,14 @@ export async function* streamTurn(
 	if (!response.ok || !response.body) throw new TurnError("unavailable");
 
 	const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-	let buffer = "";
+	const parser = new SseParser();
 	let finished = false;
 
 	while (!finished) {
 		const { value, done } = await reader.read();
 		if (done) break;
-		buffer += value;
 
-		// Events are separated by an empty line
-		let end = buffer.indexOf("\n\n");
-		while (end !== -1) {
-			const data = buffer
-				.slice(0, end)
-				.split("\n")
-				.filter((line) => line.startsWith("data:"))
-				.map((line) => line.slice(5).trim())
-				.join("");
-			buffer = buffer.slice(end + 2);
-			end = buffer.indexOf("\n\n");
-			if (!data) continue;
-
+		for (const data of parser.push(value)) {
 			let event: TurnEvent;
 			try {
 				event = JSON.parse(data);

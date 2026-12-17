@@ -1,14 +1,4 @@
-/** Server-sent events: writing our own stream, and parsing the model's. */
-import type { ServerResponse } from "node:http";
-import type { TurnEvent } from "./protocol.ts";
-
-export function formatEvent(event: TurnEvent): string {
-	return `data: ${JSON.stringify(event)}\n\n`;
-}
-
-export function writeEvent(res: ServerResponse, event: TurnEvent): void {
-	if (!res.writableEnded && !res.destroyed) res.write(formatEvent(event));
-}
+/** Reads server-sent events: the model's in the server, the server's in the browser. */
 
 /**
  * Incremental parser for an SSE byte stream already decoded to text. Chunks may

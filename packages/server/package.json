@@ -5,7 +5,8 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		"./protocol": "./src/protocol.ts"
+		"./protocol": "./src/protocol.ts",
+		"./sse": "./src/sse.ts"
 	},
 	"scripts": {
 		"start": "node src/index.ts",
@@ -16,5 +17,8 @@
 	"devDependencies": {
 		"@types/node": "^25.6.0",
 		"typescript": "^6.0.3"
+	},
+	"dependencies": {
+		"zod": "^4.6.7"
 	}
 }

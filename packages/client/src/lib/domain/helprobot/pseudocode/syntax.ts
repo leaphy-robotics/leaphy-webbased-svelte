@@ -71,6 +71,9 @@ interface Token {
 	blankBefore: boolean;
 }
 
+const unexpected = (problem: string, { text, line }: Token) =>
+	new PseudocodeError(`${problem}, found ${text || "the end"}`, line);
+
 const WORD = /[A-Za-z0-9_.+-]/;
 
 function tokenize(source: string): Token[] {
@@ -145,16 +148,8 @@ function tokenize(source: string): Token[] {
 		} else if (char === "#") {
 			while (i < source.length && source[i] !== "\n") i++;
 		} else if (char === '"') {
-			const at = line;
 			const value = readString();
-			tokens.push({
-				kind: "string",
-				text: JSON.stringify(value),
-				value,
-				line: at,
-				blankBefore: newlines > 1,
-			});
-			newlines = 0;
+			push("string", JSON.stringify(value), value);
 		} else if (char === "$") {
 			i++;
 			if (source[i] === '"') {
@@ -207,10 +202,7 @@ export function parseSyntax(source: string): StackNode[] {
 	const expect = (text: string, where: string) => {
 		const token = next();
 		if (!isSymbol(token, text))
-			throw new PseudocodeError(
-				`Expected ${text} ${where}, found ${token.text || "the end"}`,
-				token.line,
-			);
+			throw unexpected(`Expected ${text} ${where}`, token);
 	};
 
 	function parseValue(): ValueNode {
@@ -234,20 +226,13 @@ export function parseSyntax(source: string): StackNode[] {
 				if (token.text === "false") return { kind: "boolean", value: false };
 				return { kind: "word", value: token.text };
 			default:
-				throw new PseudocodeError(
-					`A value is missing, found ${token.text || "the end"}`,
-					token.line,
-				);
+				throw unexpected("A value is missing", token);
 		}
 	}
 
 	function parseBlock(): BlockNode {
 		const name = next();
-		if (name.kind !== "word")
-			throw new PseudocodeError(
-				`Expected a block, found ${name.text || "the end"}`,
-				name.line,
-			);
+		if (name.kind !== "word") throw unexpected("Expected a block", name);
 		const block: BlockNode = {
 			type: name.text,
 			args: [],
@@ -259,18 +244,12 @@ export function parseSyntax(source: string): StackNode[] {
 		while (!isSymbol(peek(), ")")) {
 			const arg = next();
 			if (arg.kind !== "word")
-				throw new PseudocodeError(
-					`Expected NAME=value inside ${block.type}(...), found ${arg.text || "the end"}`,
-					arg.line,
-				);
+				throw unexpected(`Expected NAME=value inside ${block.type}(...)`, arg);
 			expect("=", `after ${arg.text} in ${block.type}(...)`);
 			block.args.push({ name: arg.text, value: parseValue(), line: arg.line });
 			if (isSymbol(peek(), ",")) next();
 			else if (!isSymbol(peek(), ")"))
-				throw new PseudocodeError(
-					`Expected , or ) in ${block.type}(...), found ${peek().text || "the end"}`,
-					peek().line,
-				);
+				throw unexpected(`Expected , or ) in ${block.type}(...)`, peek());
 		}
 		next();
 
@@ -321,7 +300,7 @@ const BARE = /^[A-Za-z_][A-Za-z0-9_.-]*$/;
 const RESERVED = new Set([GAP, "true", "false"]);
 
 /** A field value as text: bare when that can't be misread, quoted otherwise. */
-export function formatFieldValue(value: unknown): string {
+function formatFieldValue(value: unknown): string {
 	if (typeof value === "number") return String(value);
 	if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
 	if (typeof value === "string") {
@@ -332,7 +311,7 @@ export function formatFieldValue(value: unknown): string {
 	return JSON.stringify(value ?? null);
 }
 
-export function formatVariable(name: string) {
+function formatVariable(name: string) {
 	return BARE.test(name) ? `$${name}` : `$${JSON.stringify(name)}`;
 }
 

@@ -3,8 +3,7 @@
  * they added. The help robot may only show blocks from this list.
  */
 import { blocks } from "@leaphy-robotics/leaphy-blocks";
-import type * as Blockly from "blockly";
-import * as BlocklyNS from "blockly";
+import * as Blockly from "blockly";
 import Extensions from "$domain/blockly/extensions.svelte";
 import toolbox from "$domain/blockly/toolbox";
 import { inFilter, type RobotDevice } from "$domain/robots";
@@ -43,6 +42,15 @@ interface CatalogGroup {
 	id: string;
 	types: string[];
 }
+
+/** The toolbox categories this robot has, with the extensions that are added */
+const categoriesFor = (robot: RobotDevice) =>
+	toolbox.filter(
+		(category) =>
+			category.id !== "l_search" &&
+			(!category.robots || inFilter(robot, category.robots)) &&
+			Extensions.isEnabled(category.id),
+	);
 
 function categoryTypes(
 	category: (typeof toolbox)[number],
@@ -89,11 +97,7 @@ export function listAvailableBlocks(
 	const seen = new Set<string>();
 	const groups: CatalogGroup[] = [];
 
-	for (const category of toolbox) {
-		if (category.id === "l_search") continue;
-		if (category.robots && !inFilter(robot, category.robots)) continue;
-		if (!Extensions.isEnabled(category.id)) continue;
-
+	for (const category of categoriesFor(robot)) {
 		const types: string[] = [];
 		for (const type of categoryTypes(category, robot, workspace)) {
 			if (seen.has(type) || !getSchema(type)) continue;
@@ -147,11 +151,7 @@ export function locateBlocks(
 	const wanted = new Set(types);
 	const locations: BlockLocation[] = [];
 
-	for (const category of toolbox) {
-		if (category.id === "l_search" || !wanted.size) continue;
-		if (category.robots && !inFilter(robot, category.robots)) continue;
-		if (!Extensions.isEnabled(category.id)) continue;
-
+	for (const category of categoriesFor(robot)) {
 		const found = categoryTypes(category, robot, workspace).filter((type) =>
 			wanted.has(type),
 		);
@@ -161,7 +161,7 @@ export function locateBlocks(
 		const style = workspace?.getTheme().categoryStyles[category.style];
 		locations.push({
 			id: category.id.replace("%robot%", robot.id),
-			name: BlocklyNS.utils.parsing.replaceMessageReferences(category.name),
+			name: Blockly.utils.parsing.replaceMessageReferences(category.name),
 			colour: style?.colour ?? "var(--dominant)",
 		});
 	}
