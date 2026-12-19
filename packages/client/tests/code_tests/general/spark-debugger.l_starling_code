@@ -6,12 +6,15 @@ Adafruit_ADS1115 ads;
 
 TCA9534 sparkGPIO;
 
+void debugStart() {
+  Serial.println(F("\n_debug_start_[{\"id\":0,\"type\":\"basic\",\"name\":\"Spark left ambient light sensor\",\"values\":1,\"simulation\":\"left_ambient\"},{\"id\":1,\"type\":\"basic\",\"name\":\"Spark left line sensor\",\"values\":1,\"simulation\":\"left_line_sensor\"},{\"id\":2,\"type\":\"motors\",\"values\":2,\"name\":\"Starling motors\"},{\"id\":3,\"type\":\"rgb\",\"values\":3,\"name\":\"Spark RGB LED\"},{\"id\":4,\"type\":\"basic\",\"name\":\"Spark right line sensor\",\"values\":1,\"simulation\":\"right_line_sensor\"}]"));
+}
 #define DEBUG_VAL(id, idx, val) ([&](__typeof__(val) _v) { \
-  Serial.print("_debug_log_"); \
+  Serial.print(F("_debug_log_")); \
   Serial.print(id); \
-  Serial.print("_"); \
+  Serial.print('_'); \
   Serial.print(idx); \
-  Serial.print("_"); \
+  Serial.print('_'); \
   Serial.println(_v); \
   return _v; \
 }(val))
@@ -59,7 +62,7 @@ void setup() {
   sparkGPIO.config(2, TCA9534::Config::OUT);
   sparkGPIO.config(4, TCA9534::Config::IN);
 
-  Serial.println("\n_debug_start_[{\"id\":0,\"type\":\"basic\",\"name\":\"Spark left ambient light\",\"values\":1,\"simulation\":\"left_ambient\"},{\"id\":1,\"type\":\"basic\",\"name\":\"Spark left line sensor\",\"values\":1,\"simulation\":\"left_line_sensor\"},{\"id\":2,\"type\":\"motors\",\"values\":2,\"name\":\"Leaphy Starling motors\"},{\"id\":3,\"type\":\"rgb\",\"values\":3,\"name\":\"Leaphy Spark RGB\"},{\"id\":4,\"type\":\"basic\",\"name\":\"Spark right line sensor\",\"values\":1,\"simulation\":\"right_line_sensor\"}]");
+  debugStart();
   leaphyProgram();
 }
 

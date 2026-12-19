@@ -1,7 +1,10 @@
 import { dialog } from "blockly";
 import { Msg, type WorkspaceSvg } from "blockly/core";
 import type { ISerializer } from "blockly/core/interfaces/i_serializer";
-import type { FlyoutDefinition } from "blockly/core/utils/toolbox";
+import type {
+	FlyoutDefinition,
+	FlyoutItemInfoArray,
+} from "blockly/core/utils/toolbox";
 import { ClassManager } from "./ml/classManager";
 import { type DataFrame, DatasetManager } from "./ml/datasetManager";
 import { SensorManager, type SensorReference } from "./ml/sensorManager";
@@ -183,6 +186,19 @@ export class MLSerializer implements ISerializer {
 	}
 }
 
+/** The blocks that appear once a class has been added with the button */
+export const ML_CLASS_BLOCKS: FlyoutItemInfoArray = [
+	{
+		kind: "block",
+		type: "ml_classify",
+	},
+	{ kind: "sep", gap: 8 },
+	{
+		kind: "block",
+		type: "ml_certainty",
+	},
+];
+
 // Generates dynamic toolbox content based on current ML state
 export default function (workspace: WorkspaceSvg) {
 	let blockList: FlyoutDefinition = [
@@ -194,19 +210,7 @@ export default function (workspace: WorkspaceSvg) {
 		},
 	];
 
-	if (ml.classes.getItems().length > 0) {
-		blockList.push(
-			{
-				kind: "block",
-				type: "ml_classify",
-			},
-			{ kind: "sep", gap: 8 },
-			{
-				kind: "block",
-				type: "ml_certainty",
-			},
-		);
-	}
+	if (ml.classes.getItems().length > 0) blockList.push(...ML_CLASS_BLOCKS);
 
 	// Adding a class clears existing datasets to prevent training data inconsistency
 	workspace.registerButtonCallback("add_class", async () => {

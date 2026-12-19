@@ -4,34 +4,60 @@ import { Dependencies } from "./dependencies";
 export interface SparkSensorConfig {
 	pin: number;
 	name: string;
+	/** Block message for the sensor, and the number that follows it (for the buttons) */
+	message: [string, number?];
 	type: "digital" | "analog";
 }
 
 export const sparkSensors: Record<string, SparkSensorConfig> = {
 	left_line_sensor: {
 		name: "Spark left line sensor",
+		message: ["LEAPHY_SPARK_LEFT_LINE_SENSOR"],
 		type: "digital",
 		pin: 3,
 	},
 	right_line_sensor: {
 		name: "Spark right line sensor",
+		message: ["LEAPHY_SPARK_RIGHT_LINE_SENSOR"],
 		type: "digital",
 		pin: 4,
 	},
-	button_1: { name: "Spark button 1", type: "digital", pin: 7 },
-	button_2: { name: "Spark button 2", type: "digital", pin: 6 },
-	button_3: { name: "Spark button 3", type: "digital", pin: 5 },
+	button_1: {
+		name: "Spark button 1",
+		message: ["LEAPHY_SPARK_BUTTON", 1],
+		type: "digital",
+		pin: 7,
+	},
+	button_2: {
+		name: "Spark button 2",
+		message: ["LEAPHY_SPARK_BUTTON", 2],
+		type: "digital",
+		pin: 6,
+	},
+	button_3: {
+		name: "Spark button 3",
+		message: ["LEAPHY_SPARK_BUTTON", 3],
+		type: "digital",
+		pin: 5,
+	},
 	left_ambient: {
 		name: "Spark left ambient light",
+		message: ["LEAPHY_SPARK_LEFT_AMBIENT_LIGHT_SENSOR"],
 		type: "analog",
 		pin: 1,
 	},
 	right_ambient: {
 		name: "Spark right ambient light",
+		message: ["LEAPHY_SPARK_RIGHT_AMBIENT_LIGHT_SENSOR"],
 		type: "analog",
 		pin: 0,
 	},
-	potentiometer: { name: "Spark potentiometer", type: "analog", pin: 2 },
+	potentiometer: {
+		name: "Spark potentiometer",
+		message: ["LEAPHY_SPARK_POTENTIOMETER"],
+		type: "analog",
+		pin: 2,
+	},
 };
 
 // Full scale of the ADS1115 in single-ended mode at the default gain
@@ -91,7 +117,7 @@ export default function getCodeGenerators(arduino: Arduino) {
 		const debug = arduino.createDebug("rgb-led", {
 			type: "rgb",
 			values: 3,
-			name: "Leaphy Spark RGB",
+			name: arduino.debugName("DEBUG_SPARK_RGB"),
 		});
 
 		return `sparkGPIO.output(2, ${debug(`(${red}) ? 255 : 0`, 0)});
@@ -104,9 +130,11 @@ sparkGPIO.output(0, ${debug(`(${blue}) ? 255 : 0`, 2)});`;
 		const sensor = sparkSensors[sensorType];
 		if (!sensor) return ["0", arduino.ORDER_ATOMIC];
 
+		const [message, number] = sensor.message;
+		const label = arduino.debugName(message) + (number ? ` ${number}` : "");
 		const debug = arduino.createDebug(`spark-${sensorType}`, {
 			type: "basic",
-			name: sensor.name,
+			name: arduino.debugName("DEBUG_SPARK_SENSOR", label),
 			values: 1,
 			simulation: sensorType,
 		});

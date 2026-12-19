@@ -21,6 +21,7 @@ import { inFilter } from "$domain/robots";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import AppState from "$state/app.svelte";
+import LastUpload from "$state/lastUpload.svelte";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import SerialState, {
 	Prompt,
@@ -95,6 +96,9 @@ async function upload(res: Record<string, string>) {
 	if (!useReservedPort) await SerialState.ready;
 
 	currentState = "UPDATE_STARTED";
+	// The old program's sensors and values are gone once the new one lands. The new
+	// program announces its own when it starts, so the debugger waits for that.
+	SerialState.log.debugger.clear();
 	try {
 		const uploadToPort = async (port: NonNullable<typeof SerialState.port>) => {
 			const programmer =
@@ -132,6 +136,7 @@ async function run() {
 	error = null;
 	done = false;
 	failed = false;
+	LastUpload.start();
 	try {
 		try {
 			if (!SerialState.port) await SerialState.connect(Prompt.MAYBE);
@@ -169,11 +174,13 @@ async function run() {
 
 		currentState = "UPDATE_COMPLETE";
 		done = true;
+		LastUpload.succeeded();
 	} catch (e) {
 		done = true;
 		failed = true;
 		currentState = e?.name || "UPDATE_FAILED";
 		error = e.description;
+		LastUpload.failed(currentState, e?.description ?? e);
 	}
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { _ } from "svelte-i18n";
 import SerialState from "$state/serial.svelte.js";
 
 let date = $state(Date.now());
@@ -8,6 +9,11 @@ onMount(() => {
 		date = Date.now();
 	}, 1);
 });
+
+// Whole numbers (pins, gestures, distances in mm) without decimals, measurements with two
+function format(value: number) {
+	return Number.isInteger(value) ? `${value}` : value.toFixed(2);
+}
 
 function motorState(left: number, right: number) {
 	if (left === 0 && right === 0) return "Stationary";
@@ -19,32 +25,39 @@ function motorState(left: number, right: number) {
 </script>
 
 {#if SerialState.log.debugger.debuggers?.length}
-	<div class="grid grid-cols-2 gap-3 p-3 content-center h-full w-full">
+	<!-- As many columns of at least 200px as fit; shrink-0 keeps long lists scrollable from the top -->
+	<div class="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 p-3 content-center min-h-full w-full">
 		{#each SerialState.log.debugger.debuggers as sensor}
-			<div class="flex w-full flex-col gap-2 rounded-xl border border-line bg-surface p-3">
-				<div class="flex justify-between items-center text-[15px] font-semibold">
-					<div>{sensor.type.name}</div>
-					<div class="pulse" style:opacity={`${Math.max(sensor.lastSignal - date + 1000, 0)}%`}></div>
+			<div class="flex w-full min-w-0 flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+				<div class="flex justify-between items-start gap-2 text-[15px] font-semibold">
+					<div class="min-w-0">{sensor.type.name}</div>
+					<div class="pulse shrink-0" style:opacity={`${Math.max(sensor.lastSignal - date + 1000, 0)}%`}></div>
 				</div>
-				<div class="flex flex-1 items-center gap-2">
-					{#if sensor.type.type === "basic"}
-						<div class="text-base font-mono">{sensor.values[0].toFixed(2)} {sensor.type.unit}</div>
+				<div class="flex flex-1 items-end gap-2">
+					{#if sensor.lastSignal === 0}
+						<!-- Nothing from this one since the program started: no number is better than an old one -->
+						<div class="text-[13px] text-muted-foreground">{$_("DEBUGGER_VALUE_WAITING")}</div>
+					{:else if sensor.type.type === "basic"}
+						<div class="value">{format(sensor.values[0] ?? 0)}{#if sensor.type.unit}<span class="unit">{sensor.type.unit}</span>{/if}</div>
+					{:else if sensor.type.type === "rgb"}
+						{#if sensor.values.every((value) => value !== null)}
+							<div class="rgb w-4 h-4 rounded-full scale-150 mr-2" style:--color={`rgb(${sensor.values.join(', ')})`}></div>
+						{/if}
+						<div class="value">{sensor.values.map((value) => value === null ? "–" : format(value)).join(', ')}</div>
 					{/if}
-					{#if sensor.type.type === "rgb"}
-						<div class="rgb w-4 h-4 rounded-full scale-150 mr-2" style:--color={`rgb(${sensor.values.join(', ')})`}></div>
-						<div class="text-base font-mono">{sensor.values.join(', ')}</div>
-					{/if}
-					{#if sensor.type.type === "servo"}
+					{#if sensor.lastSignal !== 0 && sensor.type.type === "servo"}
 						<div class="servo" style:--angle={`${sensor.values[0]}deg`}>
 							<div class="servo-pointer"></div>
 						</div>
-						<div class="text-base font-mono">{sensor.values[0]}°</div>
+						<div class="value">{sensor.values[0]}°</div>
 					{/if}
-					{#if sensor.type.type === "motors"}
+					{#if sensor.lastSignal !== 0 && sensor.type.type === "motors"}
+						{@const left = sensor.values[0] ?? 0}
+						{@const right = (sensor.values[1] ?? 0) * -1}
 						<div class="flex flex-wrap gap-1 text-[13px]">
-							<div class="rounded-lg bg-surface-strong px-2 py-1">L: {sensor.values[0]}%</div>
-							<div class="rounded-lg bg-surface-strong px-2 py-1">R: {sensor.values[1] * -1}%</div>
-							<div class="rounded-lg bg-surface-strong px-2 py-1">{motorState(sensor.values[0], sensor.values[1]*-1)}</div>
+							<div class="rounded-lg bg-surface-strong px-2 py-1">L: {left}%</div>
+							<div class="rounded-lg bg-surface-strong px-2 py-1">R: {right}%</div>
+							<div class="rounded-lg bg-surface-strong px-2 py-1">{motorState(left, right)}</div>
 						</div>
 					{/if}
 				</div>
@@ -58,6 +71,20 @@ function motorState(left: number, right: number) {
 		syntax: '<color>';
 		inherits: false;
 		initial-value: black;
+	}
+
+	/* The number is what the student reads, so it's the biggest thing on the card */
+	.value {
+		font-size: 20px;
+		font-weight: 600;
+		line-height: 1.2;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.unit {
+		margin-left: 4px;
+		font-size: 13px;
+		color: var(--muted-foreground);
 	}
 
 	.pulse {

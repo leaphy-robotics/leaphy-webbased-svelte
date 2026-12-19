@@ -48,7 +48,7 @@ export function getDistanceSonar(arduino: Arduino, trig: string, echo: string) {
 	arduino.addInclude("leaphy_extra", '#include "Leaphy_Extra.h"');
 	const debug = arduino.createDebug(`sonar-${trig}-${echo}`, {
 		type: "basic",
-		name: `Sonar trig: ${trig}, echo: ${echo}`,
+		name: arduino.debugName("DEBUG_SONAR", trig, echo),
 		values: 1,
 		unit: "cm",
 		simulation: "distance",
@@ -119,7 +119,7 @@ export default function getCodeGenerators(arduino: Arduino) {
 		arduino.setups_[`setup_input_${pin}`] = `pinMode(${pin}, INPUT);`;
 		const debug = arduino.createDebug(`digital-input-${pin}`, {
 			type: "basic",
-			name: `Digital input ${pin}`,
+			name: arduino.debugName("DEBUG_DIGITAL_INPUT", pin),
 			values: 1,
 		});
 		return [debug(`digitalRead(${pin})`), arduino.ORDER_ATOMIC];
@@ -137,7 +137,7 @@ export default function getCodeGenerators(arduino: Arduino) {
 		}
 		const debug = arduino.createDebug(`analog-input-${pin}`, {
 			type: "basic",
-			name: `Analog input ${pin}`,
+			name: arduino.debugName("DEBUG_ANALOG_INPUT", pin),
 			values: 1,
 		});
 		return [debug(`analogRead(${pin})`), arduino.ORDER_ATOMIC];
@@ -159,7 +159,18 @@ export default function getCodeGenerators(arduino: Arduino) {
 
 	arduino.forBlock.leaphy_tof_get_distance = (block) => {
 		arduino.addI2CDeviceToSchema("tof", block, ToF);
-		return [getTOF(arduino), arduino.ORDER_ATOMIC];
+		const { id, name } = arduino.debugI2C(
+			block,
+			"tof",
+			arduino.debugName("DEBUG_TOF"),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit: "mm",
+		});
+		return [debug(getTOF(arduino)), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_read_accelerometer = (block) => {
@@ -170,10 +181,19 @@ export default function getCodeGenerators(arduino: Arduino) {
 			false,
 			2,
 		);
-		return [
-			`readAccelerometer(${block.getFieldValue("ACCELEROMETER_AXIS")})`,
-			arduino.ORDER_ATOMIC,
-		];
+		const axis = block.getFieldValue("ACCELEROMETER_AXIS");
+		const { id, name } = arduino.debugI2C(
+			block,
+			`accelerometer-${axis}`,
+			arduino.debugName("DEBUG_ACCELEROMETER", "XYZ"[axis] ?? axis),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit: "g",
+		});
+		return [debug(`readAccelerometer(${axis})`), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_read_gyroscope = (block) => {
@@ -184,10 +204,19 @@ export default function getCodeGenerators(arduino: Arduino) {
 			false,
 			2,
 		);
-		return [
-			`readGyroscope(${block.getFieldValue("GYROSCOPE_AXIS")})`,
-			arduino.ORDER_ATOMIC,
-		];
+		const axis = block.getFieldValue("GYROSCOPE_AXIS");
+		const { id, name } = arduino.debugI2C(
+			block,
+			`gyroscope-${axis}`,
+			arduino.debugName("DEBUG_GYROSCOPE", "XYZ"[axis] ?? axis),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit: "°/s",
+		});
+		return [debug(`readGyroscope(${axis})`), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_i2c_gesture = (block) => {
@@ -199,7 +228,13 @@ export default function getCodeGenerators(arduino: Arduino) {
 			"apds9960_gesture",
 			`int gesture[8];\nint getAPDS9960Gesture() {\n    ${setup}    uint8_t channel = i2cGetChannel();\n    if (APDS.gestureAvailable()) {\n        gesture[channel] = APDS.readGesture();\n    }\n    return gesture[channel];\n}\n`,
 		);
-		return ["getAPDS9960Gesture()", arduino.ORDER_ATOMIC];
+		const { id, name } = arduino.debugI2C(
+			block,
+			"gesture",
+			arduino.debugName("DEBUG_GESTURE"),
+		);
+		const debug = arduino.createDebug(id, { type: "basic", name, values: 1 });
+		return [debug("getAPDS9960Gesture()"), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_tmp102_read_temperature = (block) => {
@@ -217,7 +252,18 @@ export default function getCodeGenerators(arduino: Arduino) {
 			"tmp102_read_temperature",
 			`float getTMP102Temperature() {\n    ${setup}\n    tmp102.wakeup();\n    return tmp102.readTempC();\n}`,
 		);
-		return ["getTMP102Temperature()", arduino.ORDER_ATOMIC];
+		const { id, name } = arduino.debugI2C(
+			block,
+			"temperature",
+			arduino.debugName("DEBUG_TEMPERATURE"),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit: "°C",
+		});
+		return [debug("getTMP102Temperature()"), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_gas_sensor = (block) => {
@@ -227,27 +273,51 @@ export default function getCodeGenerators(arduino: Arduino) {
 		arduino.addDeclaration("leaphy_gas_sensor", "Adafruit_SGP30 sgp;");
 		const setup = arduino.addI2CSetup("gas", "if (! sgp.begin()) return;\n");
 		const gas = block.getFieldValue("GAS");
-		const definitions: Record<string, [string, string]> = {
-			TVOC: ["getGasValueTVOC", "sgp.IAQmeasure();\n    return sgp.TVOC;"],
-			eCO2: ["getGasValueCOTWO", "sgp.IAQmeasure();\n    return sgp.eCO2;"],
+		// [function, body, label, unit]: TVOC is measured in ppb, eCO2 in ppm, the raw signals have no unit
+		const definitions: Record<string, [string, string, string, string?]> = {
+			TVOC: [
+				"getGasValueTVOC",
+				"sgp.IAQmeasure();\n    return sgp.TVOC;",
+				"TVOC",
+				"ppb",
+			],
+			eCO2: [
+				"getGasValueCOTWO",
+				"sgp.IAQmeasure();\n    return sgp.eCO2;",
+				"eCO2",
+				"ppm",
+			],
 			"Raw H2": [
 				"getGasValueHTWO",
 				"sgp.IAQmeasureRaw();\n    return sgp.rawH2;",
+				"Raw H2",
 			],
 			RAWETHANOL: [
 				"getGasValueETHANOL",
 				"sgp.IAQmeasureRaw();\n    return sgp.rawEthanol;",
+				"Raw Ethanol",
 			],
 		};
-		const [name, body] = definitions[gas];
+		const [functionName, body, label, unit] = definitions[gas];
 		arduino.addDeclaration(
-			`leaphy_gas_${name}`,
-			`int ${name}() {\n    ${setup}    ${body}\n}\n`,
+			`leaphy_gas_${functionName}`,
+			`int ${functionName}() {\n    ${setup}    ${body}\n}\n`,
 		);
-		return [`${name}()`, arduino.ORDER_ATOMIC];
+		const { id, name } = arduino.debugI2C(
+			block,
+			`gas-${functionName}`,
+			arduino.debugName("DEBUG_GAS", label),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit,
+		});
+		return [debug(`${functionName}()`), arduino.ORDER_ATOMIC];
 	};
 
-	arduino.forBlock.leaphy_get_air_pressure = () => {
+	arduino.forBlock.leaphy_get_air_pressure = (block) => {
 		arduino.addDependency(Dependencies.ADAFRUIT_BMP280_BAR);
 		arduino.addInclude("bmp280", "#include <Adafruit_BMP280.h>");
 		arduino.addDeclaration("bmp280", "Adafruit_BMP280 bmp280;");
@@ -264,7 +334,18 @@ export default function getCodeGenerators(arduino: Arduino) {
 			"bmp280_get_air_pressure",
 			`double getAirPressure() {\n    ${setup}\n    return bmp280.readPressure() / 100;\n}`,
 		);
-		return ["getAirPressure()", arduino.ORDER_ATOMIC];
+		const { id, name } = arduino.debugI2C(
+			block,
+			"air-pressure",
+			arduino.debugName("DEBUG_AIR_PRESSURE"),
+		);
+		const debug = arduino.createDebug(id, {
+			type: "basic",
+			name,
+			values: 1,
+			unit: "hPa",
+		});
+		return [debug("getAirPressure()"), arduino.ORDER_ATOMIC];
 	};
 
 	arduino.forBlock.leaphy_rgb_color = (block) => {
@@ -282,8 +363,16 @@ export default function getCodeGenerators(arduino: Arduino) {
 			"rgb_color",
 			`double getColor(int colorCode) {\n	${setup}	uint16_t r, g, b, c;\n	tcs.getRawData(&r, &g, &b, &c);\n	switch(colorCode) {\n		case 0: return min(r/5, 255);\n		case 1: return min(g/5, 255);\n		case 2: return min(b/5, 255);\n	}\n	return 0;\n}\n`,
 		);
+		// One RGB debugger per sensor: each read fills in its own colour channel
+		const colour = block.getFieldValue("COLOR_TYPE");
+		const { id, name } = arduino.debugI2C(
+			block,
+			"colour-sensor",
+			arduino.debugName("DEBUG_COLOUR_SENSOR"),
+		);
+		const debug = arduino.createDebug(id, { type: "rgb", name, values: 3 });
 		return [
-			`getColor(${block.getFieldValue("COLOR_TYPE")})`,
+			debug(`getColor(${colour})`, Number.parseInt(colour)),
 			arduino.ORDER_ATOMIC,
 		];
 	};

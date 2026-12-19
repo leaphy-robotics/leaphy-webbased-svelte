@@ -9,8 +9,10 @@ import { clearReadBuffer, delay } from "../programmers/utils";
 
 interface ActiveDebugger {
 	type: Debugger;
+	/** When the last value arrived, 0 until the first one */
 	lastSignal: number;
-	values: number[];
+	/** null until the robot has sent that value */
+	values: (number | null)[];
 }
 
 export type LeaphyPort =
@@ -45,18 +47,25 @@ export type ConnectionStatus =
 	| "failed";
 
 class DebugState {
-	debuggers = $state<ActiveDebugger[]>();
+	/** What the running program reports, null until the robot announces it */
+	debuggers = $state<ActiveDebugger[] | null>(null);
+	private announcement: string | null = null;
 
 	processCommand(command: string[]) {
 		switch (command[0]) {
 			case "start": {
-				this.debuggers = (
-					JSON.parse(command.slice(1).join("_")) as Debugger[]
-				).map((type) => ({
-					type,
-					lastSignal: 0,
-					values: new Array(type.values).fill(0),
-				}));
+				// Some boards (the Nano ESP32) repeat the announcement, keep the values when nothing changed
+				const announcement = command.slice(1).join("_").trim();
+				if (this.debuggers && announcement === this.announcement) break;
+
+				this.debuggers = (JSON.parse(announcement) as Debugger[]).map(
+					(type) => ({
+						type,
+						lastSignal: 0,
+						values: new Array(type.values).fill(null),
+					}),
+				);
+				this.announcement = announcement;
 				break;
 			}
 			case "log": {
@@ -72,8 +81,10 @@ class DebugState {
 		}
 	}
 
+	/** Forgets the values and sensors of the running program, e.g. when a new one is uploaded */
 	clear() {
 		this.debuggers = null;
+		this.announcement = null;
 	}
 }
 
@@ -84,6 +95,8 @@ class LogState {
 
 	private buffer = "";
 	private count = 0;
+	// Streaming, so a character split over two chunks (°, Cyrillic) isn't garbled
+	private decoder = new TextDecoder();
 
 	constructor(private serial: SerialState) {}
 
@@ -103,7 +116,7 @@ class LogState {
 	}
 
 	enqueue(content: Uint8Array) {
-		this.buffer += new TextDecoder().decode(content);
+		this.buffer += this.decoder.decode(content, { stream: true });
 
 		let items = this.buffer.split("\n");
 		this.buffer = items.pop();
@@ -258,6 +271,8 @@ class SerialState {
 		this.port = undefined;
 		this.board = undefined;
 		this.status = "disconnected";
+		// Values from a robot that's gone are stale
+		this.log.debugger.clear();
 
 		try {
 			this.writer?.releaseLock();
@@ -383,16 +398,34 @@ class SerialState {
 			return port;
 		}
 
-		this.port = this.getLeaphyPort(port);
-		if ("addEventListener" in this.port) {
-			this.port.addEventListener("disconnect", () => this.handleDisconnect());
-		}
-
-		this.board = this.detectBoard(port);
+		this.usePort(port);
 
 		await this.initPort();
 
 		return port;
+	}
+
+	private usePort(port: SerialPort | USBDevice) {
+		const leaphyPort = this.getLeaphyPort(port);
+		this.port = leaphyPort;
+		if ("addEventListener" in leaphyPort) {
+			leaphyPort.addEventListener("disconnect", () => {
+				// A port we already replaced (e.g. after a DFU upload) may report late
+				if (this.port === leaphyPort) this.handleDisconnect();
+			});
+		}
+
+		this.board = this.detectBoard(port);
+	}
+
+	/**
+	 * Takes over a port that came back after the board re-enumerated, like the
+	 * Nano ESP32 after a DFU upload. The port opens when the reservation ends.
+	 */
+	adopt(port: SerialPort) {
+		if (this.port === port) return;
+
+		this.usePort(port);
 	}
 
 	/**

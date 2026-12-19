@@ -379,6 +379,14 @@
 /* Blockly                                                            */
 /* ------------------------------------------------------------------ */
 
+/* A block being explained: a flat outline in the brand colour, like a sticker
+   edge. Blockly's own highlight looks like the block is disabled. */
+.block-spotlight {
+	filter: drop-shadow(3px 0 0 var(--dominant))
+		drop-shadow(-3px 0 0 var(--dominant)) drop-shadow(0 3px 0 var(--dominant))
+		drop-shadow(0 -3px 0 var(--dominant));
+}
+
 .blocklyToolboxCategory {
 	margin: 3px 0;
 }

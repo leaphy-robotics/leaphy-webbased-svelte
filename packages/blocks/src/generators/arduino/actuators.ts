@@ -120,7 +120,7 @@ function getCodeGenerators(arduino: Arduino) {
 		arduino.addSetup(`io_${pin}`, `pinMode(${pin}, OUTPUT);`, false);
 		const debug = arduino.createDebug(`digital-output-${pin}`, {
 			type: "basic",
-			name: `Digital output ${pin}`,
+			name: arduino.debugName("DEBUG_DIGITAL_OUTPUT", pin),
 			values: 1,
 		});
 		return `digitalWrite(${pin}, ${debug(state)});\n`;
@@ -142,7 +142,7 @@ function getCodeGenerators(arduino: Arduino) {
 		}
 		const debug = arduino.createDebug(`pwm-output-${pin}`, {
 			type: "basic",
-			name: `PWM ${pin}`,
+			name: arduino.debugName("DEBUG_PWM_OUTPUT", pin),
 			values: 1,
 		});
 		return `analogWrite(${pin}, ${debug(value)});\n`;
@@ -181,7 +181,7 @@ function getCodeGenerators(arduino: Arduino) {
 		arduino.addSetup(`servo_${pin}`, `${servoName}.attach(${pin});`, true);
 		const debug = arduino.createDebug(`servo-${pin}`, {
 			type: "servo",
-			name: `Servo ${pin}`,
+			name: arduino.debugName("DEBUG_SERVO", pin),
 			values: 1,
 		});
 		return `${servoName}.write(${debug(angle)});\n`;

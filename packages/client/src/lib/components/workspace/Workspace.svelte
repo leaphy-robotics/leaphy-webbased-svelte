@@ -4,10 +4,12 @@ import {
 	faBug,
 	faChalkboardTeacher,
 	faCode,
+	faGraduationCap,
 	faLightbulb,
 	faSquarePollHorizontal,
 	faTasks,
 } from "@fortawesome/free-solid-svg-icons";
+import { onDestroy } from "svelte";
 import { _ } from "svelte-i18n";
 import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
 import IconButton from "$components/app/IconButton.svelte";
@@ -22,9 +24,11 @@ import { inFilter } from "$domain/robots";
 import robotsGroups from "$domain/robots.groups";
 import { RobotType } from "$domain/robots.types";
 import EmbedSvelte from "$state/embed.svelte";
+import HelpRobot from "$state/helprobot.svelte";
 import PopupState, { Anchor } from "$state/popup.svelte";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
 import Code from "./panels/Code.svelte";
+import HelpRobotPanel from "./panels/HelpRobot.svelte";
 import LibraryManager from "./panels/LibraryManager.svelte";
 
 function openSerial() {
@@ -45,6 +49,15 @@ function openPythonTerminal() {
 
 function openLibraryManager() {
 	WorkspaceState.toggleSidePanel(LibraryManager);
+}
+
+HelpRobot.attach(HelpRobotPanel);
+// Leaving the editor means another project or robot comes next: the old
+// conversation was about other blocks
+onDestroy(() => HelpRobot.reset());
+
+function openHelpRobot() {
+	WorkspaceState.toggleSidePanel(HelpRobotPanel);
 }
 
 function openCode() {
@@ -108,6 +121,9 @@ function openAssignment() {
 				{/if}
 				{#if EmbedSvelte.sidebar}
 					<IconButton icon={faTasks} label={$_("ASSIGNMENT")} side="left" size="icon" active={WorkspaceState.SidePanel === EmbedSidePanel} aria-pressed={WorkspaceState.SidePanel === EmbedSidePanel} onclick={openAssignment} />
+				{/if}
+				{#if HelpRobot.available}
+					<IconButton data-testid="helprobot-toggle" icon={faGraduationCap} label={$_("HELPROBOT_TITLE")} side="left" size="icon" active={WorkspaceState.SidePanel === HelpRobotPanel} aria-pressed={WorkspaceState.SidePanel === HelpRobotPanel} onclick={openHelpRobot} />
 				{/if}
 			</div>
 		</div>

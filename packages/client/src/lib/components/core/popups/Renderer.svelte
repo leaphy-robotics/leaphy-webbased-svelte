@@ -1,10 +1,12 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import ColorPicker from "$components/core/popups/popups/ColorPicker.svelte";
-import Explanation from "$components/core/popups/popups/Explanation.svelte";
-import AIState from "$state/ai.svelte";
+import ExplainBlock from "$components/core/popups/popups/ExplainBlock.svelte";
+import HowItWorksPopup from "$components/core/popups/popups/HowItWorks.svelte";
 import ColorPickerState from "$state/colorPicker.svelte";
 import EmbedState from "$state/embed.svelte";
+import ExplainState from "$state/explain.svelte";
+import HowItWorks from "$state/howItWorks.svelte";
 import PopupState from "$state/popup.svelte";
 import Popup from "./Popup.svelte";
 
@@ -19,9 +21,15 @@ onMount(async () => {
 		<Popup {state} />
 	{/each}
 
-	{#if AIState.visible}
-		{#key AIState.block}
-			<Explanation />
+	{#if HowItWorks.visible}
+		{#key HowItWorks.block}
+			<HowItWorksPopup />
+		{/key}
+	{/if}
+
+	{#if ExplainState.block}
+		{#key ExplainState.block.id}
+			<ExplainBlock />
 		{/key}
 	{/if}
 

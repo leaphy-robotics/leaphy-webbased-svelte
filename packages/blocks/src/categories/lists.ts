@@ -1,7 +1,10 @@
 import { Msg, Variables, type WorkspaceSvg } from "blockly/core";
 import type { ISerializer } from "blockly/core/interfaces/i_serializer";
 import { string } from "blockly/core/utils";
-import type { FlyoutDefinition } from "blockly/core/utils/toolbox";
+import type {
+	FlyoutDefinition,
+	FlyoutItemInfoArray,
+} from "blockly/core/utils/toolbox";
 import type { DynamicListManager } from "../extensions";
 
 export class List {
@@ -85,6 +88,19 @@ const INDEX_PREFILL = {
 	},
 };
 
+/** The blocks that appear once a list has been made with the button */
+export const LIST_BLOCKS: FlyoutItemInfoArray = [
+	{ kind: "block", type: "lists_add" },
+	{ kind: "block", type: "lists_delete", inputs: INDEX_PREFILL },
+	{ kind: "sep", gap: 8 },
+	{ kind: "block", type: "lists_insert", inputs: INDEX_PREFILL },
+	{ kind: "sep", gap: 8 },
+	{ kind: "block", type: "lists_replace", inputs: INDEX_PREFILL },
+	{ kind: "block", type: "lists_get", inputs: INDEX_PREFILL },
+	{ kind: "sep", gap: 8 },
+	{ kind: "block", type: "lists_length" },
+];
+
 export default function (workspace: WorkspaceSvg) {
 	let blockList: FlyoutDefinition = [
 		{
@@ -94,22 +110,8 @@ export default function (workspace: WorkspaceSvg) {
 		},
 	];
 
-	const lists = listManager.getItems();
-	if (lists.length > 0) {
-		const dynamicBlocks = [
-			{ kind: "block", type: "lists_add" },
-			{ kind: "block", type: "lists_delete", inputs: INDEX_PREFILL },
-			{ kind: "sep", gap: 8 },
-			{ kind: "block", type: "lists_insert", inputs: INDEX_PREFILL },
-			{ kind: "sep", gap: 8 },
-			{ kind: "block", type: "lists_replace", inputs: INDEX_PREFILL },
-			{ kind: "block", type: "lists_get", inputs: INDEX_PREFILL },
-			{ kind: "sep", gap: 8 },
-			{ kind: "block", type: "lists_length" },
-		];
-
-		blockList = blockList.concat(dynamicBlocks);
-	}
+	if (listManager.getItems().length > 0)
+		blockList = blockList.concat(LIST_BLOCKS);
 
 	workspace.registerButtonCallback("create_list", () => {
 		Variables.promptName(Msg.NEW_LIST, "", (name) => {

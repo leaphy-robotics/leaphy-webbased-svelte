@@ -1,8 +1,18 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import ComponentRenderer from "$components/app/ComponentRenderer.svelte";
+import HelpRobotPanel from "$components/workspace/panels/HelpRobot.svelte";
 import WorkspaceState from "$state/workspace.svelte";
 
 let width = $state(360);
+/** A chat with blocks and diagrams in it needs more room than a list or code. */
+const HELP_ROBOT_WIDTH = 420;
+$effect(() => {
+	if (WorkspaceState.SidePanel === HelpRobotPanel)
+		untrack(() => {
+			if (width < HELP_ROBOT_WIDTH) width = HELP_ROBOT_WIDTH;
+		});
+});
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 900;
 /** The editor next to the panel always keeps at least this much room. */

@@ -49,6 +49,14 @@ export default defineConfig({
 		},
 	},
 	server: {
+		proxy: {
+			"/help-api": {
+				// The help robot server (pnpm dev:server). Point it elsewhere to run a second one.
+				target: process.env.HELP_ROBOT_PROXY ?? "http://localhost:8787",
+				changeOrigin: true,
+				rewrite: (path) => path.replace(/^\/help-api/, ""),
+			},
+		},
 		headers: {
 			"Cross-Origin-Embedder-Policy": "require-corp",
 			"Cross-Origin-Opener-Policy": "same-origin",

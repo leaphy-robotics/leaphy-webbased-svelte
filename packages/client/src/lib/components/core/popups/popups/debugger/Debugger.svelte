@@ -1,5 +1,10 @@
 <script lang="ts">
-import { faBug } from "@fortawesome/free-solid-svg-icons";
+import {
+	faBug,
+	faPuzzlePiece,
+	faTowerBroadcast,
+	faUpload,
+} from "@fortawesome/free-solid-svg-icons";
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { serialization } from "blockly";
 import { onMount, untrack } from "svelte";
@@ -20,9 +25,9 @@ import SerialState, { Prompt } from "$state/serial.svelte";
 import { track } from "$state/utils";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
 
-let connected = $derived(
-	!!SerialState.port && !!SerialState.log.debugger.debuggers,
-);
+let connected = $derived(!!SerialState.port);
+// null until the running program announces what it reports, e.g. right after an upload
+let debuggers = $derived(SerialState.log.debugger.debuggers);
 
 // Keeps the off state readable: a solid grey track instead of a faint one.
 // Written against bits-ui's data-state so it holds whatever the base switch does.
@@ -236,8 +241,32 @@ onMount(() => {
 			</div>
 		</div>
 
-		<div class="flex-1 min-w-0 z-10 overflow-y-auto overflow-x-hidden h-full">
-			<SensorState />
+		<div class="flex flex-1 flex-col min-w-0 z-10 overflow-y-auto overflow-x-hidden h-full">
+			{#if connected && !debuggers}
+				<div class="sensor-message" role="status" aria-busy="true">
+					<span class="relative flex size-12 items-center justify-center rounded-xl bg-surface-strong text-dominant" aria-hidden="true">
+						<Icon icon={faTowerBroadcast} class="size-6" />
+						<span class="listening"></span>
+					</span>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-[20px]">{$_("DEBUGGER_WAITING")}</h3>
+						<p class="text-muted-foreground">{$_("DEBUGGER_WAITING_DESC")}</p>
+					</div>
+					<Button variant="outline" onclick={uploadCode}><Icon icon={faUpload} />{$_("DEBUGGER_UPLOAD_AGAIN")}</Button>
+				</div>
+			{:else if debuggers?.length === 0}
+				<div class="sensor-message" role="status">
+					<span class="flex size-12 items-center justify-center rounded-xl bg-surface-strong text-dominant" aria-hidden="true">
+						<Icon icon={faPuzzlePiece} class="size-6" />
+					</span>
+					<div class="flex flex-col gap-2">
+						<h3 class="text-[20px]">{$_("DEBUGGER_NOTHING")}</h3>
+						<p class="text-muted-foreground">{$_("DEBUGGER_NOTHING_DESC")}</p>
+					</div>
+				</div>
+			{:else}
+				<SensorState />
+			{/if}
 		</div>
 	</div>
 </Windowed>
@@ -326,6 +355,47 @@ onMount(() => {
 		border-radius: 8px;
 		border: 1px solid var(--info);
 		white-space: nowrap;
+	}
+
+	/* Waiting and empty states, in the column where the values will show up */
+	.sensor-message {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 24px;
+		max-width: 48ch;
+		margin: auto;
+		padding: 24px;
+		border: 1px solid var(--line);
+		border-radius: 20px;
+		background: var(--raised);
+	}
+
+	/* One calm ring while we listen for the robot */
+	.listening {
+		position: absolute;
+		inset: 0;
+		border-radius: 12px;
+		border: 2px solid var(--dominant);
+		animation: listening 1.6s ease-out infinite;
+	}
+
+	@keyframes listening {
+		from {
+			opacity: 0.6;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(1.4);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.listening {
+			animation: none;
+			opacity: 0;
+		}
 	}
 
 	.debugging-off {

@@ -9,7 +9,6 @@ import {
 import type { BlockDefinition } from "blockly/core/blocks";
 import { _ } from "svelte-i18n";
 import Extensions from "$domain/blockly/extensions.svelte";
-import { serializeBlock } from "$domain/blockly/pseudo";
 import toolbox from "$domain/blockly/toolbox";
 import { inFilter } from "$domain/robots";
 import BlocklyState from "$state/blockly.svelte";
@@ -156,7 +155,7 @@ function searchText(workspace: WorkspaceSvg, type: string) {
 		Events.disable();
 		try {
 			const block = new BlockSvg(workspace, type);
-			text = serializeBlock(block).toUpperCase();
+			text = block.toString().toUpperCase();
 			block.dispose();
 		} catch {
 			text = "";
