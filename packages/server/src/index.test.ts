@@ -22,7 +22,11 @@ after(() => server.close());
 const post = (body: unknown, headers: Record<string, string> = {}) =>
 	fetch(`${base}/help/turn`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json", ...headers },
+		headers: {
+			"Content-Type": "application/json",
+			Origin: "http://localhost:5173",
+			...headers,
+		},
 		body: typeof body === "string" ? body : JSON.stringify(body),
 	});
 
@@ -54,7 +58,7 @@ test("CORS preflight only for allowed origins", async () => {
 });
 
 test("a turn streams SSE events ending in done, and logs anonymously", async () => {
-	const res = await post(validRequest(), { Origin: "http://localhost:5173" });
+	const res = await post(validRequest());
 	assert.equal(res.status, 200);
 	assert.match(res.headers.get("content-type") ?? "", /text\/event-stream/);
 	assert.equal(
@@ -97,4 +101,15 @@ test("over the session limit is 429", async () => {
 	const res = await post(req);
 	assert.equal(res.status, 429);
 	assert.deepEqual(await res.json(), { code: "rate_limited" });
+});
+
+test("a turn from another site, or from no site, is refused", async () => {
+	const other = await post(validRequest(), { Origin: "http://evil.example" });
+	assert.equal(other.status, 403);
+	const none = await fetch(`${base}/help/turn`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(validRequest()),
+	});
+	assert.equal(none.status, 403);
 });

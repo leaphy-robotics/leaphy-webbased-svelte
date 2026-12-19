@@ -4,6 +4,13 @@
  * what changes every turn: the provider only reuses a prompt up to the first
  * difference, so keep anything that changes at the end.
  */
+import {
+	CIRCUIT_SYNTAX,
+	EITHER_NANO,
+	NUMBER_FACTS,
+	PSEUDOCODE_SYNTAX,
+	robotNotes,
+} from "./knowledge.ts";
 import type { AppLabels, HelpContext, Locale, UploadInfo } from "./protocol.ts";
 
 const LANGUAGES: Record<Locale, string> = {
@@ -97,26 +104,11 @@ Some things need a person. If a part may be broken, a cable may be loose, the ro
 
 # Parts that can be drawn
 show_wiring can draw these parts. When you write a circuit yourself, each line is one statement:
-- "part NAME is KIND" declares a part; NAME is yours to choose (letters, digits, dashes). The main board is always there as "board" and the I2C add-on as "i2c-addon".
-- "cable A:PORT <-> B:PORT, A:PORT <-> B:PORT, …" is one plug: every wire of that plug on one line.
-Kinds and their connectors:
-- ultrasonic: VCC, TRIG, ECHO, GND
-- line-sensor (draws any digital sensor): GND, 3V3, Out
-- light-sensor (draws any analog sensor): Out, VCC, GND
-- led (anything switched by one digital pin): VCC, GND
-- rgb-flitz (the RGB led): R, G, B, GND
-- servo: pulse, vcc, gnd
-- tof, temperature, gas, gesture-light (I2C parts): SDA, SCL, VCC, GND
-Connectors on the board: D2 to D13 and A0 to A7. A three-wire plug uses the pin with its own power pins next to it, written D7, D7.3V3 and D7.GND (never a separate ground somewhere else). A part with one wire per pin, like the RGB led, uses the pins themselves: D11, D10, D9, D8.
-Connectors on the i2c-addon: TRIG, ECHO, VCC, GND for the ultrasonic sensor, and for I2C parts one channel each: C0.SDA, C0.SCL, C0.VCC, C0.GND up to C7.
-The app colours the wires, so never name a wire colour unless the diagram shows it.
+${CIRCUIT_SYNTAX}
 
 # Pseudocode
 The student's program is given to you in pseudocode, and you write the same pseudocode in show_blocks and show_wiring.
-- A block is its type with named arguments: type(NAME=value, NAME=value). The names and allowed values are in the list of available blocks.
-- A value can be: another block, a number (10), text ("hello"), true or false, $name to read a variable, or a setting such as LT or A0 for the block's own menus.
-- Blocks that hold other blocks list them in named braces after the arguments: controls_if(IF0=…) DO0 { … } ELSE { … }.
-- Blocks under each other go on separate lines. A blank line starts a separate stack.
+${PSEUDOCODE_SYNTAX}
 - ___ is a gap. In the student's program it is an empty spot. In what you show it is the part the student fills in: use it for a plugged-in value or for a line of blocks, never for a menu setting.
 - A line starting with # is a note from the editor about the blocks below it.
 - Only use block types from the list of available blocks, written exactly as listed. If a block you want is not there, the student can't use it: find another way or suggest the extension that has it.
@@ -124,31 +116,13 @@ The student's program is given to you in pseudocode, and you write the same pseu
 # Messages from the app
 A message in [square brackets] comes from a button the student pressed, not from their keyboard. Do what it says; don't repeat it back.`;
 
-/** Hardware facts the blocks and the wiring text don't make obvious, per robot. */
-const ROBOT_NOTES: Record<string, string> = {
-	l_starling: `The Starling drives on two continuous servos that the student wires themselves: left on D12, right on D13. The servo blocks set their speed.
-It follows lines with two separate line sensors that the student plugs into digital pins of their own choice. Each one is read with its own "read digital pin" block (digital_read) on the pin it is plugged into; the animation for that is the line sensor one. The leaphy_spark_read block is for the Leaphy Spark board, not for these sensors: don't use it on a Starling.
-Its light is an RGB led the student wires to D8 to D11 (red D11, green D10, blue D9, ground D8).
-The ultrasonic distance sensor normally goes on the I2C add-on's own connector, with both pins of its block left on DEFAULT.
-Nothing on a Starling is connected out of the box: every part the project uses needs to be plugged in first.`,
-};
-
 function section(title: string, body: string) {
 	return `## ${title}\n${body.trim() || "(nothing)"}`;
 }
 
-/** What the student is told when nothing is known about the board. Only for robots that can hold either one. */
-const EITHER_NANO = new Set(["l_starling", "l_nano"]);
-
 /** How blocks and the app behave, checked against their code. Wrong guesses about these send a student the wrong way. */
 function facts(labels: AppLabels) {
-	return `Numbers:
-- Get distance (ultrasonic) gives centimetres. When no echo comes back it gives 1313, so "nothing in front" is a big number.
-- Get ToF gives millimetres (100 is 10 cm). When nothing is in range it gives -1. That is smaller than any limit, so "ToF smaller than 100" is also true with nothing in front: the check needs "and bigger than 0" too.
-- Read digital pin gives 0 or 1. Read analog pin goes from 0 to 1023 on an Arduino Nano.
-- A line sensor read with Read digital pin gives 1 on white (a light floor) and 0 on black (the line).
-- The gesture sensor gives 0 up, 1 down, 2 left, 3 right. The colour sensor gives 0 to 255 for each colour.
-- The Starling's servo blocks take a speed from -100 to 100; a minus number drives the other way. The wheels are mirrored, but the block for one servo already takes care of that: the same number left and right drives straight ahead, the same minus number straight back. Led colours and PWM go from 0 to 255. Set Servo Pin takes an angle from 0 to 180.
+	return `${NUMBER_FACTS}
 
 The app (these are the words on the student's own buttons; use them exactly):
 - "${labels.upload}" is at the top right. Nothing changes on the robot until the student uploads. The robot has to be plugged in with a USB cable; "${labels.connect}" in the top bar picks it.
@@ -189,7 +163,7 @@ function describeUpload(upload: UploadInfo | undefined) {
  * reuses (and discounts) the part of a prompt that is identical to last time.
  */
 function describeSetup(context: HelpContext): string {
-	const notes = ROBOT_NOTES[context.robot.id];
+	const notes = robotNotes(context.robot.id, true);
 	return [
 		section("Language", LANGUAGES[context.locale]),
 		section("Robot", context.robot.name),
@@ -197,7 +171,7 @@ function describeSetup(context: HelpContext): string {
 		section("How things behave", facts(context.labels)),
 		section(
 			"Available blocks",
-			`One line per block: how to write it, what it gives back, in quotes the words on the block in the student's language, and sometimes a note after //.\n\n${context.catalog}`,
+			`One line per block: how to write it, what it gives back, in quotes the words on the block in the student's language, and sometimes a note after //.\nSome categories have a button that makes something first (a variable, a list, a signal). Blocks listed as not in the menu yet can't be shown: show_blocks refuses them. Pressing the button comes first, as a small step of its own (check: self): give the category's name, the button's exact words and a name to type in. In a plan, that step comes before the first step that uses those blocks. Once the student has done it, the blocks are in the list as normal.\n\n${context.catalog}`,
 		),
 		section(
 			"Animations",
@@ -224,7 +198,7 @@ function describeSetup(context: HelpContext): string {
 function describeScreen(context: HelpContext): string {
 	const board =
 		context.board ??
-		(EITHER_NANO.has(context.robot.id)
+		(EITHER_NANO.includes(context.robot.id)
 			? "not known. This robot can hold an Arduino Nano or an Arduino Nano ESP32; the name is printed on the board"
 			: undefined);
 	const parts = [

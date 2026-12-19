@@ -104,9 +104,6 @@ function openAssignment() {
 				aria-label={$_("WORKSPACE_TOOLS")}
 				class="pointer-events-auto flex flex-col gap-1 rounded-[29px] border border-line bg-raised p-1 shadow-card"
 			>
-				{#if HelpRobot.available}
-					<IconButton data-testid="helprobot-toggle" icon={faGraduationCap} label={$_("HELPROBOT_TITLE")} side="left" size="icon" active={WorkspaceState.SidePanel === HelpRobotPanel} aria-pressed={WorkspaceState.SidePanel === HelpRobotPanel} onclick={openHelpRobot} />
-				{/if}
 				{#if WorkspaceState.Mode === Mode.BLOCKS}
 					<IconButton icon={faCode} label={$_("CODE")} side="left" size="icon" active={WorkspaceState.SidePanel === Code} aria-pressed={WorkspaceState.SidePanel === Code} onclick={openCode} />
 				{/if}
@@ -124,6 +121,9 @@ function openAssignment() {
 				{/if}
 				{#if EmbedSvelte.sidebar}
 					<IconButton icon={faTasks} label={$_("ASSIGNMENT")} side="left" size="icon" active={WorkspaceState.SidePanel === EmbedSidePanel} aria-pressed={WorkspaceState.SidePanel === EmbedSidePanel} onclick={openAssignment} />
+				{/if}
+				{#if HelpRobot.available}
+					<IconButton data-testid="helprobot-toggle" icon={faGraduationCap} label={$_("HELPROBOT_TITLE")} side="left" size="icon" active={WorkspaceState.SidePanel === HelpRobotPanel} aria-pressed={WorkspaceState.SidePanel === HelpRobotPanel} onclick={openHelpRobot} />
 				{/if}
 			</div>
 		</div>

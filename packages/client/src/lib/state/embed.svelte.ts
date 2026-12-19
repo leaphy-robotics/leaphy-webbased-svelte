@@ -2,6 +2,7 @@ import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { layoutComponents } from "@leaphy-robotics/schemas";
 import { locale } from "svelte-i18n";
 import EmbedSidePanel from "$components/core/sidepanel/EmbedSidePanel.svelte";
+import { encodeSvg, handleSignal, SIGNALS } from "$domain/embed/signals";
 import { describeProgram } from "$domain/helprobot/pseudocode/serialize";
 import AppState, { Screen } from "./app.svelte";
 import BlocklyState from "./blockly.svelte";
@@ -13,15 +14,6 @@ interface Exports {
 	workspaceSvg: boolean;
 	circuit: boolean;
 	pseudo: boolean;
-}
-
-function encodeSvg(svgString: string): string {
-	const svgWithNamespace = svgString.includes("xmlns")
-		? svgString
-		: svgString.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
-	const cleanedSvg = svgWithNamespace.trim().replace(/\s+/g, " ");
-
-	return `data:image/svg+xml,${encodeURIComponent(cleanedSvg)}`;
 }
 
 class EmbedState {
@@ -86,7 +78,25 @@ class EmbedState {
 
 		this.isEmbedded = true;
 
+		// Requests are answered one at a time, in the order they came
+		let signals = Promise.resolve();
 		window.addEventListener("message", (event) => {
+			const data = event.data;
+			if (
+				data &&
+				typeof data === "object" &&
+				SIGNALS.includes(data.type) &&
+				event.source
+			) {
+				const source = event.source as Window;
+				const id = typeof data.id === "string" ? data.id : "";
+				signals = signals.then(async () => {
+					const result = await handleSignal(data);
+					source.postMessage({ type: "result", id, ...result }, "*");
+				});
+				return;
+			}
+
 			if (event.data.type === "open") {
 				WorkspaceState.open(event.data.name, event.data.content);
 				AppState.Screen = Screen.WORKSPACE;
@@ -101,6 +111,7 @@ class EmbedState {
 				WorkspaceState.SidePanel = EmbedSidePanel;
 			}
 		});
+		parent.postMessage({ type: "ready" }, "*");
 	}
 
 	callAction() {

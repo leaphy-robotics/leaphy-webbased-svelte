@@ -105,8 +105,14 @@ function afterTool(request: TurnRequest): TurnEvent[] | undefined {
 	if (last?.role !== "tool") return undefined;
 
 	if (last.content.startsWith("ERROR")) {
+		const question = request.messages.findLast(({ role }) => role === "user");
+		const rewrite = question?.content.includes("rewrite");
 		if (last.name === "show_blocks")
-			return [call("show_blocks", { code: DECIDE }), replies("I'm stuck")];
+			return [
+				...(rewrite ? say("Second try:\n[[show]]") : []),
+				call("show_blocks", { code: DECIDE }),
+				replies("I'm stuck"),
+			];
 		return say("Let me explain that in words instead.");
 	}
 

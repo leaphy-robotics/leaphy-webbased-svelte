@@ -27,7 +27,7 @@ import {
 	describeCatalog,
 	listAvailableBlocks,
 } from "./pseudocode/catalog";
-import { resetSchemas } from "./pseudocode/schema";
+import { useSchemas } from "./pseudocode/schema";
 import { describeProgram, serializeWorkspace } from "./pseudocode/serialize";
 
 /** The robots the help robot knows well enough to teach with. */
@@ -44,17 +44,10 @@ function currentLocale(): Locale {
 	return current === "nl" || current === "ua" ? current : "en";
 }
 
-let schemaKey = "";
-/** The words on blocks depend on the language, the pins on the robot. */
-function refreshSchemas() {
-	const key = `${currentLocale()}/${WorkspaceState.robot?.id}`;
-	if (key !== schemaKey) resetSchemas();
-	schemaKey = key;
-}
-
 /** The blocks the student can use right now. */
 export function availableBlocks() {
-	refreshSchemas();
+	// The words on blocks depend on the language, the pins on the robot
+	useSchemas(`${currentLocale()}/${WorkspaceState.robot?.id}`);
 	return listAvailableBlocks(WorkspaceState.robot, BlocklyState.workspace);
 }
 

@@ -6,7 +6,8 @@
 	"type": "module",
 	"exports": {
 		"./protocol": "./src/protocol.ts",
-		"./sse": "./src/sse.ts"
+		"./sse": "./src/sse.ts",
+		"./knowledge": "./src/knowledge.ts"
 	},
 	"scripts": {
 		"start": "node src/index.ts",

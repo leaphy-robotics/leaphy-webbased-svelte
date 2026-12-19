@@ -74,6 +74,28 @@ async function startWith(page: Page, robot: string) {
 const loadProgram = (page: Page, code: string) =>
 	hooks(page, (h, code) => h.loadProgram(code), code);
 
+/** Adds the Mesh extension, as the extension list does */
+async function addMesh(page: Page) {
+	await page.evaluate(async () => {
+		const { default: extensions } = await import(
+			"/src/lib/domain/blockly/extensions.svelte.ts" as string
+		);
+		extensions.toggle("l_mesh");
+	});
+}
+
+/** Makes a mesh signal with the button in the Mesh category, which adding it opened */
+async function createSignal(
+	page: Page,
+	button: string,
+	confirm: string,
+	name: string,
+) {
+	await page.getByText(button, { exact: true }).click();
+	await page.getByRole("textbox").last().fill(name);
+	await page.getByRole("button", { name: confirm, exact: true }).click();
+}
+
 async function openPanel(page: Page) {
 	await page.getByTestId("helprobot-toggle").click();
 	await expect(panel(page)).toBeVisible();
@@ -259,6 +281,9 @@ test.describe("with the Leaphy Starling", () => {
 				wrap("leaphy_serial_print_line(VALUE=1)\n  math_number(NUM=3)"),
 			),
 		).toContain("gives a value, so it has to be plugged into another block");
+		expect(await errorsOf(wrap("controls_if(IF1=true) DO1 { ___ }"))).toContain(
+			"starts with IF0 and DO0",
+		);
 
 		// A gap fits anywhere a block does
 		const result = await hooks(
@@ -268,6 +293,42 @@ test.describe("with the Leaphy Starling", () => {
 		);
 		expect(result.ok).toBe(true);
 		expect(result.gaps).toBe(2);
+	});
+
+	test("blocks behind a category's button: hidden until the student uses it", async ({
+		page,
+	}) => {
+		await addMesh(page);
+		const catalog = () => hooks(page, (h) => h.context().catalog as string);
+		const mesh = (text: string) => text.slice(text.indexOf("## mesh"));
+
+		const before = mesh(await catalog());
+		expect(before).toMatch(
+			/^## mesh "Mesh"\nButton "Create signal": makes a signal [^\n]*\nNot in the menu yet: these appear after the student presses "Create signal" and gives a name\.\nmesh_setup\(/,
+		);
+		const show = () =>
+			hooks(page, (h) =>
+				h.runTool(
+					{
+						name: "show_blocks",
+						args: { code: 'mesh_broadcast_signal(SIGNAL="drive")' },
+					},
+					{ context: h.context() },
+				),
+			);
+		expect((await show()).result).toContain(
+			'it appears after they press the button "Create signal" in "Mesh"',
+		);
+
+		await createSignal(page, "Create signal", "Ok", "drive");
+		const after = mesh(await catalog());
+		expect(after).not.toContain("Not in the menu yet");
+		expect(after).toContain("mesh_broadcast_signal(SIGNAL=<signal name>)");
+		expect((await show()).part?.kind).toBe("blocks");
+		// By name, both ways
+		expect(await loadProgram(page, "mesh_broadcast_signal(SIGNAL=drive)")).toBe(
+			"mesh_broadcast_signal(SIGNAL=drive)",
+		);
 	});
 
 	test("a question sends what is on screen, the next one also what changed", async ({
@@ -785,6 +846,11 @@ test.describe("with the Leaphy Starling", () => {
 			.filter((message) => message.role === "assistant")
 			.at(-1);
 		expect(JSON.stringify(first.toolCalls)).toContain("robot_stop_at_wall");
+
+		// An answer it writes again takes the place of the failed one
+		await ask(page, "invalid snippet, then rewrite it");
+		await expect(robots(page).last()).toContainText("Second try:");
+		await expect(robots(page).last()).not.toContainText("Try it like this");
 	});
 
 	test("blocks written out as text never reach the student", async ({
@@ -1302,4 +1368,22 @@ test.describe("languages", () => {
 			expect(bodies[0].context.locale).toBe(code);
 		});
 	}
+
+	test("a category's button is named in the student's language", async ({
+		page,
+	}) => {
+		await startIn(page, "Nederlands", "Aan de slag!", "Iets nieuws beginnen");
+		await addMesh(page);
+		const catalog = () => hooks(page, (h) => h.context().catalog as string);
+		expect(await catalog()).toContain(
+			'## mesh "Mesh"\nButton "Maak signaal aan": makes a signal',
+		);
+		expect(await catalog()).toContain(
+			'after the student presses "Maak signaal aan" and gives a name',
+		);
+		await createSignal(page, "Maak signaal aan", "Ok", "rijden");
+		expect(await catalog()).not.toContain(
+			'Not in the menu yet: these appear after the student presses "Maak signaal aan"',
+		);
+	});
 });

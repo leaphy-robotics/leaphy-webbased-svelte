@@ -21,7 +21,7 @@ import {
 } from "./circuit";
 import { plainText } from "./cleanText";
 import { availableBlocks } from "./context";
-import { allowedTypes } from "./pseudocode/catalog";
+import { allowedTypes, blocksBehindButtons } from "./pseudocode/catalog";
 import { loadHeadless, parsePseudocode } from "./pseudocode/parse";
 import type { Part } from "./types";
 
@@ -30,6 +30,8 @@ export interface ToolOutcome {
 	result: string;
 	/** What the student gets to see, if the check passed */
 	part?: Part;
+	/** The check failed: the student saw nothing */
+	failed?: boolean;
 	/** Whether the model should get another turn to react to the result */
 	followUp: boolean;
 	/** Another turn only when nothing else was shown with it: a guide step needs more than an animation */
@@ -57,6 +59,7 @@ const shown = (part?: Part, followUp = false): ToolOutcome => ({
 });
 const failed = (reason: string): ToolOutcome => ({
 	result: `ERROR, nothing was shown: ${reason}`,
+	failed: true,
 	followUp: true,
 });
 
@@ -79,7 +82,11 @@ function restoreGenerator() {
 }
 
 function parse(code: string) {
-	return parsePseudocode(code, { allowed: allowedTypes(availableBlocks()) });
+	const groups = availableBlocks();
+	return parsePseudocode(code, {
+		allowed: allowedTypes(groups),
+		behind: blocksBehindButtons(groups),
+	});
 }
 
 function showBlocks(args: ToolCall["args"]): ToolOutcome {

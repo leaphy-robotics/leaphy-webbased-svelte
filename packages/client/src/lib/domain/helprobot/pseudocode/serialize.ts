@@ -3,7 +3,7 @@
  * The text it gives parses back into the same blocks (see parse.ts).
  */
 import * as Blockly from "blockly";
-import { GAP_STACK, GAP_VALUE } from "./schema";
+import { GAP_STACK, GAP_VALUE, isItemField } from "./schema";
 import {
 	type BlockNode,
 	formatSyntax,
@@ -33,6 +33,10 @@ function fieldValue(
 			value: variable?.getName() ?? block.getField(name)?.getText() ?? "",
 		};
 	}
+	// Lists, mesh signals and classes too: their ids mean nothing to a reader
+	const field = block.getField(name);
+	if (typeof saved === "string" && isItemField(field))
+		return { kind: "word", value: field.getText() };
 	if (typeof saved === "number") return { kind: "number", value: saved };
 	if (typeof saved === "string") return { kind: "word", value: saved };
 	if (typeof saved === "boolean")
@@ -61,6 +65,25 @@ function shortValue(block: Blockly.Block): ValueNode {
 			};
 	}
 	return { kind: "block", block: blockToNode(block) };
+}
+
+/**
+ * A subprogram's parameters are variables, saved with their id. Written by
+ * name instead (an id means nothing to a reader); loading finds the variable
+ * by its name.
+ */
+function withoutIds(state: unknown) {
+	if (!state || typeof state !== "object" || !("params" in state)) return state;
+	const { params } = state as { params: unknown };
+	if (!Array.isArray(params)) return state;
+	return {
+		...state,
+		params: params.map((param) =>
+			param && typeof param === "object" && "name" in param
+				? { ...param, id: param.name }
+				: param,
+		),
+	};
 }
 
 export function blockToNode(block: Blockly.Block): BlockNode {
@@ -108,7 +131,7 @@ export function blockToNode(block: Blockly.Block): BlockNode {
 			value:
 				typeof saved.extraState === "string"
 					? { kind: "string", value: saved.extraState }
-					: { kind: "json", value: saved.extraState },
+					: { kind: "json", value: withoutIds(saved.extraState) },
 			line: 0,
 		});
 	}

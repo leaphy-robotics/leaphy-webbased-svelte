@@ -41,6 +41,13 @@ export type ParseResult =
 export interface ParseOptions {
 	/** Block types the student can use. Leave out to accept every block that exists. */
 	allowed?: Set<string>;
+	/** Blocks that aren't in the student's menu until they press a button, and which one */
+	behind?: Map<string, { button: string; category: string }>;
+	/**
+	 * Makes the list, mesh signal or class a block names, and gives its id.
+	 * Leave out to accept only the ones that exist already.
+	 */
+	item?: (field: string, name: string) => string;
 }
 
 /** Variables get an id made from their name, so the same text always gives the same blocks. */
@@ -144,7 +151,17 @@ class Builder {
 				return this.fail(line, `${where} takes TRUE or FALSE.`);
 			return upper;
 		}
-		if (field.kind === "dropdown" && field.options?.length) {
+		if (field.kind === "item" && this.options.item)
+			return this.options.item(name, raw);
+		if (field.kind === "item" && !field.options?.length)
+			return this.fail(
+				line,
+				`${where} needs a ${name.toLowerCase()} that is made first, and there is none.`,
+			);
+		if (
+			(field.kind === "dropdown" || field.kind === "item") &&
+			field.options?.length
+		) {
 			const option =
 				field.options.find(([, option]) => option === raw) ??
 				field.options.find(
@@ -220,6 +237,13 @@ class Builder {
 				`There is no block called ${node.type}.${close.length ? ` Did you mean: ${close.join(", ")}?` : ""} Only use blocks from the list of available blocks.`,
 			);
 		}
+		const behind = this.options.behind?.get(node.type);
+		if (allowed && !allowed.has(node.type) && behind) {
+			return this.fail(
+				node.line,
+				`The block ${node.type} is not in the student's block menu yet: it appears after they press the button ${JSON.stringify(behind.button)} in ${JSON.stringify(behind.category)}. Have them press it first, then show the blocks.`,
+			);
+		}
 		if (allowed && !allowed.has(node.type)) {
 			return this.fail(
 				node.line,
@@ -291,6 +315,11 @@ class Builder {
 				.filter(Boolean)
 				.map(Number);
 			const elseIfCount = Math.max(0, ...numbers);
+			if (elseIfCount && !names.has("IF0") && !names.has("DO0"))
+				return this.fail(
+					node.line,
+					"Every controls_if starts with IF0 and DO0. IF1 and DO1 are the else-if of that same block: write them in one controls_if, or use IF0 and DO0 for a separate one.",
+				);
 			const hasElse = names.has("ELSE");
 			if (elseIfCount || hasElse)
 				state.extraState = {

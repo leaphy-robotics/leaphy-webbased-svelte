@@ -3,11 +3,21 @@
  * words on it. This is read from the real blocks by building each one once on a
  * scratch workspace, so it always matches what the student sees, in their language.
  */
+import { arduino, python } from "@leaphy-robotics/leaphy-blocks";
 import * as Blockly from "blockly";
+import { Order } from "blockly/python";
 
 export interface FieldSchema {
 	name: string;
-	kind: "dropdown" | "number" | "text" | "variable" | "checkbox" | "other";
+	/** "item" is a menu of things the project makes itself: lists, mesh signals, classes */
+	kind:
+		| "dropdown"
+		| "item"
+		| "number"
+		| "text"
+		| "variable"
+		| "checkbox"
+		| "other";
 	/** For dropdowns: [words shown, value] */
 	options?: [string, string][];
 }
@@ -34,7 +44,10 @@ export const GAP_VALUE = "helprobot_gap";
 export const GAP_STACK = "helprobot_gap_stack";
 
 let gapsDefined = false;
-/** Gap blocks only exist in snippets: they are never in the toolbox or a saved project. */
+/**
+ * Gap blocks are never in the toolbox, but they can be in a project: a lesson
+ * can hand out blocks with a spot to fill in. They have no code.
+ */
 export function defineGapBlocks() {
 	if (gapsDefined) return;
 	gapsDefined = true;
@@ -54,21 +67,62 @@ export function defineGapBlocks() {
 			colour: "#8a9aa3",
 		},
 	]);
+	arduino.forBlock[GAP_VALUE] = () => ["0", arduino.ORDER_ATOMIC];
+	arduino.forBlock[GAP_STACK] = () => "";
+	python.forBlock[GAP_VALUE] = () => ["0", Order.ATOMIC];
+	python.forBlock[GAP_STACK] = () => "";
 }
 
 let scratch: Blockly.Workspace | undefined;
 const cache = new Map<string, BlockSchema | null>();
 
-/** Forget what was read: the words on blocks change with the language and the pins with the robot. */
-export function resetSchemas() {
+let cacheKey = "";
+/**
+ * The words on blocks change with the language and the pins with the robot:
+ * what was read for another key (language, robot and who asks) is forgotten.
+ */
+export function useSchemas(key: string) {
+	if (key === cacheKey) return;
+	cacheKey = key;
 	cache.clear();
 	scratch?.dispose();
 	scratch = undefined;
 }
 
+/** Item menus end with "rename" and "delete" entries: actions, not values. */
+const ITEM_ACTIONS = new Set(["RENAME_CURRENT", "DELETE_CURRENT"]);
+
+/** Whether a field picks one of the lists, mesh signals or classes the project made. */
+export function isItemField(field: Blockly.Field | null) {
+	if (!(field instanceof Blockly.FieldDropdown)) return false;
+	try {
+		return field
+			.getOptions(true)
+			.some((option) => Array.isArray(option) && ITEM_ACTIONS.has(option[1]));
+	} catch {
+		return false;
+	}
+}
+
 function fieldSchema(field: Blockly.Field): FieldSchema {
 	const name = field.name as string;
 	if (field instanceof Blockly.FieldVariable) return { name, kind: "variable" };
+	if (isItemField(field)) {
+		const dropdown = field as Blockly.FieldDropdown;
+		return {
+			name,
+			kind: "item",
+			// Read when asked: the project makes and deletes these while the schema is kept
+			get options() {
+				return dropdown
+					.getOptions(false)
+					.filter(
+						(option): option is [string, string] =>
+							Array.isArray(option) && !ITEM_ACTIONS.has(option[1]),
+					);
+			},
+		};
+	}
 	if (field instanceof Blockly.FieldDropdown) {
 		let options: [string, string][] = [];
 		try {
@@ -206,6 +260,8 @@ export function describeBlock(schema: BlockSchema, note?: string): string {
 					return `${field.name}=<TRUE|FALSE>`;
 				case "variable":
 					return `${field.name}=<variable name>`;
+				case "item":
+					return `${field.name}=<${field.name.toLowerCase()} name>`;
 				case "number":
 					return `${field.name}=<number>`;
 				case "text":

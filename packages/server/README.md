@@ -25,7 +25,7 @@ Scripts: `start`, `dev` (watch), `test` (`node --test`), `check` (`tsc --noEmit`
 | `HELP_ROBOT_MAX_TOKENS` | `6000` | Limit for thinking plus answer. Thinking counts towards it. |
 | `MISTRAL_BASE_URL` | `https://api.mistral.ai/v1` | OpenAI-compatible base URL. |
 | `PORT` | `8787` | Listen port. |
-| `ALLOWED_ORIGINS` | `http://localhost:5173` | Comma list of origins that get CORS headers. |
+| `ALLOWED_ORIGINS` | `http://localhost:5173` | Comma list of origins whose pages may ask for turns. Any other origin, or none, gets HTTP 403. |
 | `HELP_ROBOT_MOCK` | unset | `1` = never call the model. |
 | `RATE_LIMIT_SESSION` | `60` | Model calls per window per session id. One answer can take a few calls (a corrected snippet, a finished step). |
 | `RATE_LIMIT_IP` | `1500` | Model calls per window per client IP (first `X-Forwarded-For` hop). A whole class usually shares one school IP, so this is sized for about 30 students at once. |
@@ -53,7 +53,7 @@ Run `pnpm install --prod`, then `node src/index.ts` with `NODE_ENV=production`, 
 
 ## Notes on the Mistral API
 
-- Not verified against a live key. From the docs: `tool_choice` accepts `auto|none|any|required`; `parallel_tool_calls` defaults to true; tool results use `{role:"tool", name, tool_call_id, content}`; tool call `arguments` is a JSON string; `content` may be an array of typed chunks (including `thinking`, which we drop); the stream ends with `data: [DONE]`.
+- From the docs: `tool_choice` accepts `auto|none|any|required`; `parallel_tool_calls` defaults to true; tool results use `{role:"tool", name, tool_call_id, content}`; tool call `arguments` is a JSON string; `content` may be an array of typed chunks (including `thinking`, which we drop); the stream ends with `data: [DONE]`.
 - The docs state no constraint on tool call ids, but Mistral's own ids are 9 characters (e.g. `D681PevKs`) and older API versions were reported to reject other shapes. We pass ids through unchanged, and generate 9-character ids ourselves when the model sends none, so keep client-made ids that way too.
 - The docs describe streamed tool-call deltas only loosely. We assume the OpenAI style (`index`, arguments in pieces or whole) and also cope with a missing `index`.
 - Mistral is strict about message order (tool results must follow the assistant message that made the calls). A `user` message directly after a `tool` message may be rejected by some models; untested.

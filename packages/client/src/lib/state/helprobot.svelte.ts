@@ -328,6 +328,8 @@ class HelpRobotState {
 		this.previousProgram = plainProgram();
 
 		try {
+			/** Where an attempt starts that showed nothing: a new attempt takes its place */
+			let redo: number | undefined;
 			for (let round = 0; round < MAX_ROUNDS; round++) {
 				const context = buildContext({
 					plan: this.plan,
@@ -350,9 +352,11 @@ class HelpRobotState {
 					if (event.type === "text") {
 						this.status = "talking";
 						text += event.delta;
-						const last = entry.parts.at(-1);
-						if (last?.kind === "text") last.text += event.delta;
-						else entry.parts.push({ kind: "text", text: event.delta });
+						if (text === event.delta) {
+							if (redo !== undefined) entry.parts.length = redo;
+							redo = undefined;
+							entry.parts.push({ kind: "text", text });
+						} else (entry.parts.at(-1) as { text: string }).text = text;
 					} else if (event.type === "tool_call") {
 						calls.push(event.call);
 					}
@@ -366,6 +370,7 @@ class HelpRobotState {
 					...(calls.length ? { toolCalls: calls } : {}),
 				});
 
+				const start = redo ?? entry.parts.length - (text ? 1 : 0);
 				let followUp = false;
 				const outcomes: ToolOutcome[] = [];
 				for (const call of calls) {
@@ -404,6 +409,10 @@ class HelpRobotState {
 				// code (which the student doesn't see): the model has to call the tool.
 				const spots = text.match(MARKER)?.length ?? 0;
 				const shown = outcomes.filter((outcome) => outcome.part).length;
+				redo =
+					!shown && outcomes.some((outcome) => outcome.failed)
+						? start
+						: undefined;
 				const missing = Math.max(
 					spots - shown,
 					written.leaked && !shown ? 1 : 0,
@@ -423,7 +432,10 @@ class HelpRobotState {
 				if (!followUp) break;
 				this.status = "thinking";
 				// What comes next is about another step: it starts a message of its own there
-				if (entry.step !== this.stepTag) entry = this.add("robot", []);
+				if (entry.step !== this.stepTag) {
+					entry = this.add("robot", []);
+					redo = undefined;
+				}
 			}
 
 			if (!entry.parts.length) {

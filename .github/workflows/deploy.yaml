@@ -34,6 +34,7 @@ jobs:
         run: |
           cat << EOF > .env
           VITE_BACKEND_URL="https://testleaphyeasybloqs.com/api"
+          VITE_HELP_ROBOT_URL="/help-api"
           VITE_SENTRY_DSN="${{ secrets.VITE_SENTRY_DSN }}"
           VITE_SENTRY_SAMPLE_RATE="0.0"
           EOF
@@ -46,6 +47,7 @@ jobs:
         run: |
           cat << EOF > .env
           VITE_BACKEND_URL="https://leaphyeasybloqs.com/api"
+          VITE_HELP_ROBOT_URL="/help-api"
           VITE_MATOMO_URL="/matomo/"
           VITE_MATOMO_SITE_ID="1"
           VITE_SENTRY_DSN="${{ secrets.VITE_SENTRY_DSN }}"

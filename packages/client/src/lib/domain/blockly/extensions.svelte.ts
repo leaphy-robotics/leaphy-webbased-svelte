@@ -53,6 +53,23 @@ export const extensions = [
 	},
 ];
 
+/** Whether a toolbox category shows, with these extensions added. */
+export function isExtensionEnabled(
+	enabled: string[],
+	extension: string,
+): boolean {
+	const inactiveExtension = extensions.find((e) => e.inactiveId === extension);
+	if (inactiveExtension) {
+		return !isExtensionEnabled(enabled, inactiveExtension.id);
+	}
+
+	if (enabled.includes(extension)) {
+		return true;
+	}
+
+	return !extensions.find((e) => e.id === extension);
+}
+
 function getBlocksInCategory(category: ToolboxCategory) {
 	let contents = category.getContents();
 	if (typeof contents === "string") {
@@ -90,18 +107,7 @@ class Extensions implements ISerializer {
 	}
 
 	isEnabled(extension: string) {
-		const inactiveExtension = extensions.find(
-			(e) => e.inactiveId === extension,
-		);
-		if (inactiveExtension) {
-			return !this.isEnabled(inactiveExtension.id);
-		}
-
-		if (this.enabled.includes(extension)) {
-			return true;
-		}
-
-		return !extensions.find((e) => e.id === extension);
+		return isExtensionEnabled(this.enabled, extension);
 	}
 
 	selectCategory(category: string) {

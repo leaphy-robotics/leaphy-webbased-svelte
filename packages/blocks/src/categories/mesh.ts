@@ -1,7 +1,10 @@
 import { Workspace } from "blockly";
 import { Msg, Variables, type WorkspaceSvg } from "blockly/core";
 import type { ISerializer } from "blockly/core/interfaces/i_serializer";
-import type { FlyoutDefinition } from "blockly/core/utils/toolbox";
+import type {
+	FlyoutDefinition,
+	FlyoutItemInfoArray,
+} from "blockly/core/utils/toolbox";
 import type { DynamicListManager } from "../extensions";
 import { listManager } from "./lists";
 
@@ -60,6 +63,34 @@ export class MeshSignalSerializer implements ISerializer {
 	}
 }
 
+/** The blocks that appear once a signal has been made with the button */
+export const MESH_SIGNAL_BLOCKS: FlyoutItemInfoArray = [
+	{
+		kind: "block",
+		type: "mesh_setup",
+	},
+	{ kind: "sep", gap: 8 },
+	{ kind: "block", type: "mesh_update" },
+
+	{ kind: "block", type: "mesh_on_signal" },
+	{ kind: "sep", gap: 8 },
+	{ kind: "block", type: "mesh_sender" },
+
+	{ kind: "block", type: "mesh_broadcast_signal" },
+	{ kind: "sep", gap: 8 },
+	{
+		kind: "block",
+		type: "mesh_call_signal",
+		inputs: {
+			RECIPIENT: {
+				shadow: {
+					type: "mesh_sender",
+				},
+			},
+		},
+	},
+];
+
 export default function (workspace: WorkspaceSvg) {
 	const blockList: FlyoutDefinition = [
 		{
@@ -69,37 +100,7 @@ export default function (workspace: WorkspaceSvg) {
 		},
 	];
 
-	const signals = meshSignals.getItems();
-	if (signals.length > 0) {
-		blockList.push(
-			...[
-				{
-					kind: "block",
-					type: "mesh_setup",
-				},
-				{ kind: "sep", gap: 8 },
-				{ kind: "block", type: "mesh_update" },
-
-				{ kind: "block", type: "mesh_on_signal" },
-				{ kind: "sep", gap: 8 },
-				{ kind: "block", type: "mesh_sender" },
-
-				{ kind: "block", type: "mesh_broadcast_signal" },
-				{ kind: "sep", gap: 8 },
-				{
-					kind: "block",
-					type: "mesh_call_signal",
-					inputs: {
-						RECIPIENT: {
-							shadow: {
-								type: "mesh_sender",
-							},
-						},
-					},
-				},
-			],
-		);
-	}
+	if (meshSignals.getItems().length > 0) blockList.push(...MESH_SIGNAL_BLOCKS);
 
 	workspace.registerButtonCallback("create_signal", () => {
 		Variables.promptName(Msg.LEAPHY_MESH_NEW_SIGNAL, "", (name) => {

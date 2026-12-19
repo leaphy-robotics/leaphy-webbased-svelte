@@ -18,6 +18,7 @@ import Warning from "$components/core/popups/popups/Warning.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
 import { explainSensorOption } from "$domain/blockly/explainers";
 import { helpRobotExplainOption } from "$domain/blockly/helpRobotMenu";
+import { defineGapBlocks } from "$domain/helprobot/pseudocode/schema";
 import { inFilter, type RobotDevice } from "$domain/robots";
 import { RobotType } from "$domain/robots.types";
 import BlocklyState from "$state/blockly.svelte";
@@ -87,6 +88,7 @@ Blockly.registry.register(
 );
 
 registerExtensions(Blockly);
+defineGapBlocks();
 
 Blockly.Extensions.register(
 	"teachable_class_select_extension",
@@ -437,6 +439,33 @@ function rerenderWhenFontLoads(workspace: WorkspaceSvg, disposed: AbortSignal) {
 		.catch(() => {});
 }
 
+/** The blocks that appear once a sound model has been trained with the button */
+export const TEACHABLE_BLOCKS = [
+	{ kind: "block", type: "teachable_audio_classify" },
+	{ kind: "block", type: "teachable_audio_detected" },
+	{ kind: "block", type: "teachable_audio_confidence" },
+];
+
+/** The toolbox categories whose contents are made by code: what is in them depends on the project. */
+export function registerCategoryCallbacks(workspace: WorkspaceSvg) {
+	workspace.registerToolboxCategoryCallback("LISTS", CATEGORIES.LISTS);
+	workspace.registerToolboxCategoryCallback("MESH", CATEGORIES.MESH);
+	workspace.registerToolboxCategoryCallback("ML", CATEGORIES.ML);
+	workspace.registerToolboxCategoryCallback("TEACHABLE_MACHINE", () => [
+		{
+			kind: "button",
+			text: "%{BKY_TEACHABLE_AUDIO_OPEN}",
+			callbackkey: "teachable_machine_open",
+		},
+		...(TeachableMachineState.model ? TEACHABLE_BLOCKS : []),
+	]);
+	workspace.registerToolboxCategoryCallback("BLE", bluetooth);
+	workspace.registerToolboxCategoryCallback(
+		"PYTHON_PROCEDURE",
+		pythonProcedureCategory,
+	);
+}
+
 export function setupWorkspace(
 	robot: RobotDevice,
 	element: HTMLDivElement,
@@ -467,23 +496,7 @@ export function setupWorkspace(
 	registerDynamicCategories(robot, workspace);
 	addDroppedSubprograms(workspace);
 	warnMissingBlocks(workspace);
-	workspace.registerToolboxCategoryCallback("LISTS", CATEGORIES.LISTS);
-	workspace.registerToolboxCategoryCallback("MESH", CATEGORIES.MESH);
-	workspace.registerToolboxCategoryCallback("ML", CATEGORIES.ML);
-	workspace.registerToolboxCategoryCallback("TEACHABLE_MACHINE", () => [
-		{
-			kind: "button",
-			text: "%{BKY_TEACHABLE_AUDIO_OPEN}",
-			callbackkey: "teachable_machine_open",
-		},
-		...(TeachableMachineState.model
-			? [
-					{ kind: "block", type: "teachable_audio_classify" },
-					{ kind: "block", type: "teachable_audio_detected" },
-					{ kind: "block", type: "teachable_audio_confidence" },
-				]
-			: []),
-	]);
+	registerCategoryCallbacks(workspace);
 	workspace.registerButtonCallback("teachable_machine_open", async () => {
 		try {
 			await SerialState.withPort(async () => {
@@ -498,11 +511,6 @@ export function setupWorkspace(
 		}
 	});
 	workspace.registerToolboxCategoryCallback("SEARCH", search);
-	workspace.registerToolboxCategoryCallback("BLE", bluetooth);
-	workspace.registerToolboxCategoryCallback(
-		"PYTHON_PROCEDURE",
-		pythonProcedureCategory,
-	);
 	// Focus leaving the flyout doesn't close it: that also happens on a click on a category
 	// or in the search field. In the narrow layout it closes after a block is dragged out
 	// and on a click on the workspace, which Blockly does by itself.

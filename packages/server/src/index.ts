@@ -155,7 +155,10 @@ export function createHelpServer(
 		} else if (req.method === "GET" && path === "/health") {
 			sendJson(res, 200, { ok: true, mock: config.mock }, cors);
 		} else if (req.method === "POST" && path === "/help/turn") {
-			turn(req, res, cors).catch(fail);
+			// Browsers always say where a POST comes from, so only our own pages get answers
+			if (!config.allowedOrigins.includes(req.headers.origin ?? "")) {
+				sendJson(res, 403, { code: "forbidden" }, cors);
+			} else turn(req, res, cors).catch(fail);
 		} else {
 			sendJson(res, 404, { code: "not_found" }, cors);
 		}

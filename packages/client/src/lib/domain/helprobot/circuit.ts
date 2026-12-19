@@ -15,7 +15,6 @@ import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import * as schemas from "@leaphy-robotics/schemas";
 import { type Component, ComponentBuilder } from "@leaphy-robotics/schemas";
 import type * as Blockly from "blockly";
-import { GAP_STACK, GAP_VALUE } from "./pseudocode/schema";
 
 const BOARD = "board";
 const ADDON = "i2c-addon";
@@ -126,10 +125,6 @@ export function circuitForBlocks(
 	workspace: Blockly.Workspace,
 	restore: () => void,
 ): string {
-	// A gap stands for something the student still fills in: it has no code and no wiring
-	arduino.forBlock[GAP_VALUE] ??= () => ["0", arduino.ORDER_ATOMIC];
-	arduino.forBlock[GAP_STACK] ??= () => "";
-
 	try {
 		// The generator only reads blocks, which an off-screen workspace has too
 		arduino.init(workspace as any);
