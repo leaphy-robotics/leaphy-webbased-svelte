@@ -2,6 +2,7 @@ import { type Class, ml } from "../../categories/ml";
 import type { Arduino } from "../arduino";
 import { addArduinoBLESupport } from "./bluetooth";
 import { Dependencies } from "./dependencies";
+import { isTensorFlowLiteModel } from "./mlModel";
 
 function getClassName(classData: Class) {
 	return `class_${classData.name.replaceAll(" ", "_")}`;
@@ -46,7 +47,20 @@ function getCodeGenerators(arduino: Arduino) {
 		);
 	}
 
-	// TensorFlow Lite integration for on-device inference mode
+	// Adds the generated model, with the buffers it reads from and writes to
+	function addModelDetails() {
+		const inputSize = ml.sensors
+			.getItems()
+			.reduce((acc, sensor) => acc + sensor.type.values, 0);
+
+		arduino.addDefinition("ml_model", ml.modelHeaders || "");
+		arduino.addDefinition(
+			"ml_buffers",
+			`float ml_input[${inputSize}];\nfloat ml_output[${ml.classes.getItems().length}];`,
+		);
+	}
+
+	// TensorFlow Lite integration, only used by projects that were trained before models were converted in the browser
 	function addTensorFlowDetails() {
 		arduino.addDependency(Dependencies.TENSORFLOW_ESP32);
 		arduino.addInclude(
@@ -117,22 +131,34 @@ function getCodeGenerators(arduino: Arduino) {
 	// Dual-mode code generation: data collection vs inference
 	arduino.forBlock.ml_classify = () => {
 		if (ml.generateInference) {
-			addTensorFlowDetails();
+			const isTFLite = isTensorFlowLiteModel(ml.modelHeaders);
+			if (isTFLite) addTensorFlowDetails();
+			else addModelDetails();
 
+			const input = isTFLite ? "input->data.f" : "ml_input";
+			const output = isTFLite ? "output->data.f" : "ml_output";
+			const predict = isTFLite
+				? "interpreter->Invoke();"
+				: "ml_predict(ml_input, ml_output);";
+
+			let offset = 0;
 			return `${ml.sensors
 				.getItems()
-				.map((sensor, index) =>
-					sensor.type.getValues(
+				.map((sensor) => {
+					const code = sensor.type.getValues(
 						arduino,
-						(node, value) => `input->data.f[${index + node}] = ${value};\n`,
+						(node, value) => `${input}[${offset + node}] = ${value};\n`,
 						sensor.settings,
-					),
-				)
-				.join("")}interpreter->Invoke();\n\n${ml.classes
+					);
+
+					offset += sensor.type.values;
+					return code;
+				})
+				.join("")}${predict}\n\n${ml.classes
 				.getItems()
 				.map(
 					(classData, index) =>
-						`float ${getClassName(classData)}_prob = output->data.f[${index}];\n`,
+						`float ${getClassName(classData)}_prob = ${output}[${index}];\n`,
 				)
 				.join(
 					"",

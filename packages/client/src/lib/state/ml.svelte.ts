@@ -6,6 +6,7 @@ import {
 	ml,
 } from "@leaphy-robotics/leaphy-blocks/src/categories/ml";
 import type { Sensor } from "@leaphy-robotics/leaphy-blocks/src/categories/ml/sensors";
+import { generateModelCode } from "@leaphy-robotics/leaphy-blocks/src/generators/arduino/mlModel";
 import type { LayersModel, Tensor } from "@tensorflow/tfjs";
 import * as tf from "@tensorflow/tfjs";
 import type { Component } from "svelte";
@@ -46,12 +47,7 @@ export type ConnectionState =
 	| "lost"
 	| "error";
 
-export type TrainingState =
-	| "idle"
-	| "training"
-	| "converting"
-	| "done"
-	| "error";
+export type TrainingState = "idle" | "training" | "done" | "error";
 
 export type UploadState = "idle" | "uploading" | "success" | "error";
 
@@ -120,6 +116,7 @@ class MLState {
 	manual = $state(false);
 
 	// Bluetooth LE communication handles for real-time data streaming
+	private device: BluetoothDevice | null = null;
 	inputCharacteristic: BluetoothRemoteGATTCharacteristic;
 	outputCharacteristic: BluetoothRemoteGATTCharacteristic;
 	queue = new BluetoothWriteQueue();
@@ -309,71 +306,56 @@ class MLState {
 			return;
 		}
 
+		const previousState = this.connectionState;
+		this.connectionState = "connecting";
+
+		let device: BluetoothDevice | undefined;
 		try {
-			const device = await navigator.bluetooth.requestDevice({
-				filters: [
-					{
-						services: [ml.trainingID],
-					},
-				],
+			device = await navigator.bluetooth.requestDevice({
+				filters: [{ services: [ml.trainingID] }],
 			});
 			await this.setupDevice(device);
-		} catch (e) {
-			if (isBluetoothCancel(e)) return;
-
-			console.warn("Unable to connect over Bluetooth", e);
-			PopupState.open({
-				component: ErrorPopup,
-				data: {
-					title: "BLUETOOTH_CONNECT_FAILED_TITLE",
-					message: "BLUETOOTH_CONNECT_FAILED_MESSAGE",
-				},
-				allowInteraction: false,
-			});
-		}
-	}
-
-	private async setupDevice(device: BluetoothDevice) {
-		device.addEventListener("gattserverdisconnected", () => {
-			this.connected = false;
-		});
-
-		try {
-			const device = await navigator.bluetooth.requestDevice({
-				filters: [
-					{
-						services: [ml.trainingID],
-					},
-				],
-			});
-			device.addEventListener("gattserverdisconnected", () => {
-				if (this.learning) this.stopLearning();
-				this.connectionState = "lost";
-			});
-
-			const gatt = await device.gatt.connect();
-			const service = await gatt.getPrimaryService(ml.trainingID);
-
-			this.outputCharacteristic = await service.getCharacteristic(
-				"6f1c1de7-bc7d-4bcb-a30e-918b82d115e8",
-			);
-
-			this.inputCharacteristic = await service.getCharacteristic(
-				"f0e84eb0-f3ed-495c-926c-b2e3815415a7",
-			);
-			await this.inputCharacteristic.startNotifications();
+			this.connectionState = "connected";
 		} catch (e) {
 			// The user closed the device chooser, this is not an error
 			if (isBluetoothCancel(e)) {
-				this.connectionState = "disconnected";
+				this.connectionState = previousState;
 				return;
 			}
 
-			console.error(e);
+			console.warn("Unable to connect over Bluetooth", e);
+			// Don't keep a half-finished connection open, the robot would stay invisible in the device chooser
+			this.device = null;
+			device?.gatt.disconnect();
+			this.connectionError = "BLUETOOTH_CONNECT_FAILED_MESSAGE";
 			this.connectionState = "error";
-			this.connectionError = e instanceof Error ? e.message : String(e);
-			return;
 		}
+	}
+
+	// A stable reference, so reconnecting to the same device doesn't add a second listener
+	private handleDisconnect = (event: Event) => {
+		// Failures while connecting are handled by connect()
+		if (event.target !== this.device || !this.connected) return;
+
+		if (this.learning) this.stopLearning();
+		this.connectionState = "lost";
+	};
+
+	private async setupDevice(device: BluetoothDevice) {
+		this.device = device;
+		device.addEventListener("gattserverdisconnected", this.handleDisconnect);
+
+		const gatt = await device.gatt.connect();
+		const service = await gatt.getPrimaryService(ml.trainingID);
+
+		this.outputCharacteristic = await service.getCharacteristic(
+			"6f1c1de7-bc7d-4bcb-a30e-918b82d115e8",
+		);
+
+		this.inputCharacteristic = await service.getCharacteristic(
+			"f0e84eb0-f3ed-495c-926c-b2e3815415a7",
+		);
+		await this.inputCharacteristic.startNotifications();
 
 		let pages = [];
 		this.inputCharacteristic.addEventListener(
@@ -406,8 +388,6 @@ class MLState {
 					(this.sessionCounts[this.classification] ?? 0) + 1;
 			},
 		);
-
-		this.connectionState = "connected";
 	}
 
 	processSnapshot(snapshot: number[]) {
@@ -489,11 +469,7 @@ class MLState {
 
 	// Complete TensorFlow.js training pipeline, progress is exposed through reactive state
 	async train() {
-		if (
-			this.trainingState === "training" ||
-			this.trainingState === "converting"
-		)
-			return;
+		if (this.trainingState === "training") return;
 
 		this.trainingState = "training";
 		this.trainingHistory = [];
@@ -574,32 +550,22 @@ class MLState {
 				normalizedConfusion,
 			]);
 
-			// TensorFlow Lite conversion for Arduino deployment
-			this.trainingState = "converting";
-			await afterPaint();
-
-			const SAVE_URL = `${import.meta.env.VITE_BACKEND_URL}/ml/convert`;
-			if (tf.io.getSaveHandlers(SAVE_URL).length === 0) {
-				tf.io.registerSaveRouter(tf.io.browserHTTPRequest);
-			}
-
-			const res = await this.model.save(SAVE_URL);
-			const response = res.responses?.[0];
-			if (!response?.ok) throw new Error("ML_CONVERSION_FAILED");
-			ml.modelHeaders = await response.json();
+			ml.modelHeaders = generateModelCode(
+				this.model.layers.map((layer) => {
+					const [kernel, bias] = layer.getWeights();
+					return {
+						kernel: kernel.arraySync() as number[][],
+						bias: bias.arraySync() as number[],
+					};
+				}),
+			);
 
 			this.trainingState = "done";
 			ml.maxStep = Math.max(ml.maxStep, steps.length - 1);
 		} catch (e) {
 			console.error(e);
 			this.trainingState = "error";
-			// Network errors from fetch are TypeErrors, these mean the conversion server could not be reached
-			this.trainingError =
-				e instanceof TypeError
-					? "NO_INTERNET"
-					: e instanceof Error
-						? e.message
-						: String(e);
+			this.trainingError = "ML_CONVERSION_FAILED";
 		}
 	}
 

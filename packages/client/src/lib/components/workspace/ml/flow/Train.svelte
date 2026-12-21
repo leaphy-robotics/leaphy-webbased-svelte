@@ -21,10 +21,7 @@ import { Progress } from "$lib/components/ui/progress/index.js";
 import MLState, { MIN_SAMPLES_PER_CLASS } from "$state/ml.svelte";
 import PopupState from "$state/popup.svelte";
 
-const busy = $derived(
-	MLState.trainingState === "training" ||
-		MLState.trainingState === "converting",
-);
+const busy = $derived(MLState.trainingState === "training");
 const lastPoint = $derived(
 	MLState.trainingHistory[MLState.trainingHistory.length - 1],
 );
@@ -111,9 +108,6 @@ function editModel() {
 				message={$_("ML_TRAINING_PROGRESS_DESC")}
 			/>
 			<Progress value={((lastPoint?.epoch ?? 0) / MLState.epochs) * 100} />
-		{:else if MLState.trainingState === "converting"}
-			<StatusBanner kind="loading" title={$_("ML_CONVERTING")} message={$_("ML_CONVERTING_DESC")} />
-			<Progress value={100} />
 		{:else if MLState.trainingState === "error"}
 			<StatusBanner kind="error" title={$_("ML_TRAINING_FAILED")} message={MLState.trainingError ? $_(MLState.trainingError) : undefined}>
 				{#snippet actions()}
