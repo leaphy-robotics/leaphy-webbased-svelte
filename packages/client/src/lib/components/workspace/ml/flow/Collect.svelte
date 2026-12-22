@@ -36,7 +36,7 @@ function count(index: number, classId: string) {
 			{/snippet}
 		</StatusBanner>
 	{:else if MLState.connectionState === "error"}
-		<StatusBanner kind="error" title={$_("ML_CONNECTION_FAILED")} message={MLState.connectionError ?? undefined}>
+		<StatusBanner kind="error" title={$_("ML_CONNECTION_FAILED")} message={MLState.connectionError ? $_(MLState.connectionError) : undefined}>
 			{#snippet actions()}
 				<Button variant="outline" size="sm" onclick={() => MLState.connect()}><Icon icon={faRotateRight} />{$_("TRY_AGAIN")}</Button>
 			{/snippet}
