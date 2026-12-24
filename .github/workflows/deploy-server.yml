@@ -6,14 +6,62 @@ on:
       - v*
     branches:
       - main
-  workflow_dispatch: {}
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: "Rebuild both prod (latest release) and test (main)"
+        type: boolean
+        default: false
 
 jobs:
-  push:
+  targets:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - name: Determine deploy targets
+        id: targets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REBUILD_ALL: ${{ github.event_name == 'schedule' || inputs.rebuild_all == true }}
+        run: |
+          # An empty ref checks out the commit that triggered the workflow
+          PROD_REF=""
+          TEST_REF=""
+
+          if [[ "$REBUILD_ALL" == "true" ]]; then
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+            PROD_REF="refs/tags/$TAG"
+            TEST_REF="refs/heads/main"
+          fi
+
+          PROD=$(jq -nc --arg ref "$PROD_REF" '{env: "prod", stack: "leaphy-webbased-server", ref: $ref}')
+          TEST=$(jq -nc --arg ref "$TEST_REF" '{env: "test", stack: "leaphy-webbased-test-server", ref: $ref}')
+
+          if [[ "$REBUILD_ALL" == "true" ]]; then
+            TARGETS="[$PROD,$TEST]"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TARGETS="[$PROD]"
+          else
+            TARGETS="[$TEST]"
+          fi
+
+          echo "matrix={\"include\":$TARGETS}" | tee -a "$GITHUB_OUTPUT"
+
+  push:
+    needs: targets
+    name: Deploy ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # A failing test build shouldn't cancel prod, or vice versa
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
 
       - name: Docker Login
         uses: docker/login-action@v3
@@ -21,18 +69,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set TEST environment
-        if: github.ref_type == 'branch'
-        run: |
-          echo "ENV=test" >> "$GITHUB_ENV"
-          echo "STACK=leaphy-webbased-test-server" >> "$GITHUB_ENV"
-
-      - name: Set PROD environment
-        if: github.ref_type == 'tag'
-        run: |
-          echo "ENV=prod" >> "$GITHUB_ENV"
-          echo "STACK=leaphy-webbased-server" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -44,12 +80,16 @@ jobs:
           context: .
           push: true
           pull: true
-          tags: ghcr.io/leaphy-robotics/leaphy-webbased-svelte/leaphy-webbased-server:${{ env.ENV }}
+          tags: ghcr.io/leaphy-robotics/leaphy-webbased-svelte/leaphy-webbased-server:${{ matrix.env }}
 
       - name: Redeploy
         run: |
-          curl --fail https://admin.leaphyeasybloqs.com/hooks/update-docker-image?stack=$STACK -H "X-Token: ${{ secrets.WEBHOOK_TOKEN }}"
+          curl --fail "https://admin.leaphyeasybloqs.com/hooks/update-docker-image?stack=${{ matrix.stack }}" -H "X-Token: ${{ secrets.WEBHOOK_TOKEN }}"
 
+  cleanup:
+    needs: push
+    runs-on: ubuntu-latest
+    steps:
       - name: Clean up old images
         uses: actions/delete-package-versions@v5
         with:
