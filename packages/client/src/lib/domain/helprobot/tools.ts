@@ -131,8 +131,14 @@ function showWiring(args: ToolCall["args"]): ToolOutcome {
 				`${parsed.errors.join("\n")}\nFix the pseudocode and call show_wiring again.`,
 			);
 		const workspace = loadHeadless(parsed.state);
+		const { shields } = arduino;
 		try {
-			circuit = circuitForBlocks(workspace, restoreGenerator);
+			// A few blocks don't show which shields the rest of the program needs
+			arduino.shields = arduino.shieldsFor(BlocklyState.workspace);
+			circuit = circuitForBlocks(workspace, () => {
+				arduino.shields = shields;
+				restoreGenerator();
+			});
 		} finally {
 			workspace.dispose();
 		}

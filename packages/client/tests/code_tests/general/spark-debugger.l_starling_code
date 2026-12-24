@@ -9,15 +9,15 @@ TCA9534 sparkGPIO;
 void debugStart() {
   Serial.println(F("\n_debug_start_[{\"id\":0,\"type\":\"basic\",\"name\":\"Spark left ambient light sensor\",\"values\":1,\"simulation\":\"left_ambient\"},{\"id\":1,\"type\":\"basic\",\"name\":\"Spark left line sensor\",\"values\":1,\"simulation\":\"left_line_sensor\"},{\"id\":2,\"type\":\"motors\",\"values\":2,\"name\":\"Starling motors\"},{\"id\":3,\"type\":\"rgb\",\"values\":3,\"name\":\"Spark RGB LED\"},{\"id\":4,\"type\":\"basic\",\"name\":\"Spark right line sensor\",\"values\":1,\"simulation\":\"right_line_sensor\"}]"));
 }
-#define DEBUG_VAL(id, idx, val) ([&](__typeof__(val) _v) { \
-  Serial.print(F("_debug_log_")); \
-  Serial.print(id); \
-  Serial.print('_'); \
-  Serial.print(idx); \
-  Serial.print('_'); \
-  Serial.println(_v); \
-  return _v; \
-}(val))
+template <typename T> T DEBUG_VAL(int id, int idx, T val) {
+  Serial.print(F("_debug_log_"));
+  Serial.print(id);
+  Serial.print('_');
+  Serial.print(idx);
+  Serial.print('_');
+  Serial.println(val);
+  return val;
+}
 
 Servo servo_left;
 Servo servo_right;

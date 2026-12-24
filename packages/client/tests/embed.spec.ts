@@ -222,7 +222,9 @@ test("info tells how to write blocks and wiring, for the robot and in its langua
 	expect(flitz.guide).toContain("The words on the blocks are in Dutch.");
 	expect(flitz.guide).toContain('"herhaal voor altijd {DO}"');
 	expect(flitz.guide).toContain('## flitz_nano "Leaphy Flitz"');
-	expect(flitz.guide).not.toContain("## About this robot");
+	expect(flitz.guide).toContain("The Flitz is a robot with a face");
+	expect(flitz.guide).toContain("(Dutch: buiksensor)");
+	expect(flitz.guide).not.toContain("(extension ");
 	expect(flitz.guide).not.toContain("## mesh");
 });
 

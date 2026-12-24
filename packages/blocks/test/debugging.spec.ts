@@ -131,6 +131,41 @@ const extraBlocks: BlockJson[] = [
 	},
 ];
 
+const speed = (value: number) => ({
+	MOTOR_SPEED: {
+		block: { type: "math_number", fields: { NUM: value } },
+	},
+});
+
+const motors: BlockJson[] = [
+	{
+		type: "leaphy_original_move_motors",
+		fields: { MOTOR_DIRECTION: "1" },
+		inputs: speed(100),
+	},
+	{
+		type: "leaphy_original_move_motors",
+		fields: { MOTOR_DIRECTION: "3" },
+		inputs: speed(100),
+	},
+	{
+		type: "leaphy_original_set_motor",
+		fields: { MOTOR_TYPE: "9" },
+		inputs: speed(-50),
+	},
+	{
+		type: "leaphy_original_set_motor",
+		fields: { MOTOR_TYPE: "10" },
+		inputs: speed(50),
+	},
+	// A speed that is a reading itself, which has its own debugger
+	{
+		type: "leaphy_original_move_motors",
+		fields: { MOTOR_DIRECTION: "2" },
+		inputs: { MOTOR_SPEED: { block: { type: "leaphy_sonar_read" } } },
+	},
+];
+
 function program(items: BlockJson[]) {
 	return {
 		blocks: {
@@ -157,9 +192,11 @@ const compileSets: Record<string, BlockJson[][]> = {
 			...extraBlocks,
 		],
 		sensorReads.filter((b) => libraryHeavy.includes(b.type)).map(print),
+		motors,
 	],
 	l_nano_esp32: [
 		[
+			...motors,
 			...sensorReads.map(print),
 			channel(3, [print({ type: "leaphy_tmp102_read_temperature" })]),
 			...extraBlocks,
@@ -250,6 +287,38 @@ describe("debug output", () => {
 
 		expect(code).toContain("void debugAnnounce()");
 		expect(code).toContain("debugAnnounce();");
+	});
+
+	it("shows the speed of the DC motors with the right wheel mirrored", () => {
+		const { code, debuggers } = generate(true, "l_nano", program(motors));
+
+		expect(debuggers[0]).toMatchObject({
+			name: "Motors",
+			type: "motors",
+			values: 2,
+			max: 255,
+		});
+		const lines = [
+			// Forward and a positive speed are the same direction
+			"setMotorSpeed(2, 3, 1, map(DEBUG_VAL(0, 0, 100), 0, 255, 100, 255));",
+			"setMotorSpeed(4, 11, 1, map(-DEBUG_VAL(0, 1, -(100)), 0, 255, 100, 255));",
+			// Left: the left wheel goes backward
+			"setMotorSpeed(2, 3, 0, map(-DEBUG_VAL(0, 0, -(100)), 0, 255, 100, 255));",
+			// One motor, the speed has its own sign
+			"setMotorSpeed(2, 3, DEBUG_VAL(0, 0, -50));",
+			"setMotorSpeed(4, 11, map(-DEBUG_VAL(0, 1, -(50)), 0, 255, 100, 255));",
+		];
+		for (const line of lines) expect(code).toContain(line);
+	});
+
+	it("leaves the DC motors alone when debugging is off", () => {
+		const { code } = generate(false, "l_nano", program(motors));
+
+		expect(code).toContain(
+			"setMotorSpeed(2, 3, 1, map(100, 0, 255, 100, 255));",
+		);
+		expect(code).toContain("setMotorSpeed(2, 3, -50);");
+		expect(code).not.toContain("DEBUG_VAL");
 	});
 
 	for (const [board, sets] of Object.entries(compileSets)) {

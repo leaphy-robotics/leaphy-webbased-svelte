@@ -1,3 +1,8 @@
+import {
+	LightSensor,
+	LineSensor,
+	RGBFlitz,
+} from "@leaphy-robotics/schemas/src";
 import type { Arduino } from "../arduino";
 
 function getCodeGenerators(arduino: Arduino) {
@@ -20,6 +25,14 @@ function getCodeGenerators(arduino: Arduino) {
 	};
 
 	arduino.forBlock.leaphy_flitz_nano_read_stomach_sensor = () => {
+		if (arduino.builder) {
+			const sensor = arduino.builder.add("belly-sensor", LineSensor);
+			arduino.builder.connectCable(
+				[arduino.builder.board.port("D2.GND"), sensor.port("GND")],
+				[arduino.builder.board.port("D2.3V3"), sensor.port("3V3")],
+				[arduino.builder.board.port("D2"), sensor.port("Out")],
+			);
+		}
 		const setup = "pinMode(2, INPUT);";
 		const code = "digitalRead(2)";
 		arduino.addSetup("setup_flitz_stomach", setup, false);
@@ -37,6 +50,14 @@ function getCodeGenerators(arduino: Arduino) {
 	};
 
 	arduino.forBlock.leaphy_flitz_nano_read_hand_sensor = () => {
+		if (arduino.builder) {
+			const sensor = arduino.builder.add("hand-sensor", LightSensor);
+			arduino.builder.connectCable(
+				[arduino.builder.board.port("A0"), sensor.port("Out")],
+				[arduino.builder.board.port("A0.3V3"), sensor.port("VCC")],
+				[arduino.builder.board.port("A0.GND"), sensor.port("GND")],
+			);
+		}
 		arduino.addSetup("setup_flitz_hand", "pinMode(A0, INPUT);", false);
 		const code = "analogRead(A0)";
 		return [code, arduino.ORDER_ATOMIC];
@@ -52,6 +73,16 @@ function getCodeGenerators(arduino: Arduino) {
 
 		let code: string;
 		if (arduino.boardType.includes("nano")) {
+			if (arduino.builder) {
+				const led = arduino.builder.add("nose-light", RGBFlitz);
+				arduino.builder.connectCable(
+					[arduino.builder.board.port("D11"), led.port("R")],
+					[arduino.builder.board.port("D10"), led.port("G")],
+					[arduino.builder.board.port("D9"), led.port("B")],
+					[arduino.builder.board.port("D8"), led.port("GND")],
+				);
+			}
+
 			// Ground is connected to pin 8 on the nano, so it needs to be pulled LOW
 			arduino.addSetup(
 				"setup_flitz_nano_rgb",

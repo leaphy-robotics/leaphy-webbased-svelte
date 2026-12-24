@@ -71,7 +71,8 @@ const robotDevices: RobotDevice[] = [
 		background: flitzNanoBackground,
 	},
 	{
-		...baseUno,
+		// Older ones with an Uno still work: a connected board goes before this one
+		...baseNano,
 		id: "l_original",
 		type: RobotType.L_ORIGINAL,
 		name: "Leaphy Original",

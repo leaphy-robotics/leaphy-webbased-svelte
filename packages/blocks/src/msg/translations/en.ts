@@ -700,5 +700,6 @@ messages.DEBUG_PWM_OUTPUT = "PWM %1";
 messages.DEBUG_SERVO = "Servo %1";
 messages.DEBUG_RGB_LED = "RGB LED";
 messages.DEBUG_STARLING_MOTORS = "Starling motors";
+messages.DEBUG_MOTORS = "Motors";
 
 export default messages;

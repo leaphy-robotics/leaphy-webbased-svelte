@@ -708,5 +708,6 @@ messages.DEBUG_PWM_OUTPUT = "PWM %1";
 messages.DEBUG_SERVO = "Сервопривід %1";
 messages.DEBUG_RGB_LED = "RGB-світлодіод";
 messages.DEBUG_STARLING_MOTORS = "Мотори Starling";
+messages.DEBUG_MOTORS = "Мотори";
 
 export default messages;

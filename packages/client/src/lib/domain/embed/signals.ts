@@ -24,12 +24,13 @@ import {
 	CATEGORIES,
 	PinSelectorField,
 } from "@leaphy-robotics/leaphy-blocks";
-import { layoutComponents } from "@leaphy-robotics/schemas";
+import { layoutComponents, type Shields } from "@leaphy-robotics/schemas";
 import * as Blockly from "blockly";
 import { get } from "svelte/store";
 import { _ } from "svelte-i18n";
 import { registerCategoryCallbacks, setLocale } from "$domain/blockly/blockly";
 import { extensions } from "$domain/blockly/extensions.svelte";
+import { readShields } from "$domain/blockly/shields.svelte";
 import { light } from "$domain/blockly/theme";
 import { circuitForBlocks, parseCircuit } from "$domain/helprobot/circuit";
 import {
@@ -45,6 +46,7 @@ import {
 import { useSchemas } from "$domain/helprobot/pseudocode/schema";
 import { serializeWorkspace } from "$domain/helprobot/pseudocode/serialize";
 import { inFilter, type RobotDevice, robots } from "$domain/robots";
+import robotsGroups from "$domain/robots.groups";
 import BlocklyState from "$state/blockly.svelte";
 
 export const SIGNALS = ["info", "read", "write", "draw"];
@@ -84,9 +86,15 @@ export function encodeSvg(svgString: string): string {
 interface Items {
 	lists: { id: string; name: string }[];
 	mesh: { id: string; name: string }[];
+	/** The shields added to the circuit of a loose Nano */
+	shields: Shields;
 }
 
-const noItems = (): Items => ({ lists: [], mesh: [] });
+const noItems = (): Items => ({
+	lists: [],
+	mesh: [],
+	shields: readShields(undefined),
+});
 
 /**
  * Runs `fn` with Blockly set up for this robot and language and with these
@@ -111,6 +119,7 @@ function within<T>(
 		boardType: arduino.boardType,
 		robotType: arduino.robotType,
 		builder: arduino.builder,
+		shields: arduino.shields,
 	};
 	const main = Blockly.getMainWorkspace();
 
@@ -125,6 +134,7 @@ function within<T>(
 		}));
 		arduino.boardType = robot.board;
 		arduino.robotType = robot.id;
+		arduino.shields = items.shields;
 		// Kept apart from the help robot's schemas, which are for the open project
 		useSchemas(`embed/${locale}/${robot.id}`);
 		return fn();
@@ -217,6 +227,7 @@ function catalogFor(robot: RobotDevice, locale: Locale): Catalog {
 	const boards = boardsOf(robot);
 	const possible = extensions.filter(
 		(extension) =>
+			!inFilter(robot, robotsGroups.NOT_EXTENDABLE) &&
 			!TRAINED.includes(extension.id) &&
 			boards.some((board) => inFilter(board, extension.boards)),
 	);
@@ -345,6 +356,7 @@ function parseContent(content: unknown) {
 		items: {
 			lists: named(workspace.lists, "lists"),
 			mesh: named(workspace.mesh, "mesh signals"),
+			shields: readShields(workspace.shields),
 		} satisfies Items,
 		blocks: (blocks ?? []) as Blockly.serialization.blocks.State[],
 	};
@@ -487,7 +499,8 @@ async function draw(
 			throw new SignalError("circuit is too long");
 		let builder: ReturnType<typeof parseCircuit>;
 		try {
-			builder = parseCircuit(data.circuit);
+			const circuit = data.circuit;
+			builder = within(robot, locale, noItems(), () => parseCircuit(circuit));
 		} catch (error) {
 			throw new SignalError(
 				error instanceof Error ? error.message : String(error),

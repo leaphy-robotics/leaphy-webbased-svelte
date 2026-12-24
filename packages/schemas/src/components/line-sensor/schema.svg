@@ -361,18 +361,6 @@
             <g >
                 <g class="st28" gorn="0.11.0.0.0" id="Male_pins" >
                     <g class="st29" gorn="0.11.0.0.0.0" id="Right_Pins" >
-                        <g >
-                            <ellipse class="st30" cx="114.19" cy="826.49" rx="2.16" ry="-2.16" />
-                        </g>
-                        <g >
-                            <ellipse class="st30" cx="114.19" cy="819.29" rx="2.16" ry="-2.16" />
-                        </g>
-                        <g >
-                            <ellipse class="st30" cx="102.57" cy="819.29" rx="2.16" ry="-2.16" />
-                        </g>
-                        <g >
-                            <ellipse class="st30" cx="102.57" cy="826.49" rx="2.16" ry="-2.16" />
-                        </g>
                     </g>
                     <g class="st29" gorn="0.11.0.0.0.1" id="g102" >
                         <path class="st31" d="M113.06,825.36v2.27h2.27v-2.27    H113.06z" gorn="0.11.0.0.0.1.0" id="connector3pin_00000166659358780006669630000000971235730747428024_" />

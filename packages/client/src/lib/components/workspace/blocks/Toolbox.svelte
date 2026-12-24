@@ -6,8 +6,8 @@ import addExtensionIcon from "$assets/add-extension.svg";
 import AddExtension from "$components/core/popups/popups/AddExtension.svelte";
 import type LeaphyToolbox from "$domain/blockly/category-ui/toolbox.svelte";
 import Extensions from "$domain/blockly/extensions.svelte.js";
+import { inFilter } from "$domain/robots";
 import robotsGroups from "$domain/robots.groups";
-import { RobotType } from "$domain/robots.types";
 import PopupState from "$state/popup.svelte";
 import WorkspaceState from "$state/workspace.svelte";
 
@@ -103,7 +103,7 @@ const enabledCategories = $derived(
 		</div>
 	</OverlayScrollbarsComponent>
 
-	{#if !([RobotType.L_MICROPYTHON, ...robotsGroups.L_FLITZ_ALL].includes(WorkspaceState.robot.type))}
+	{#if !inFilter(WorkspaceState.robot, robotsGroups.NOT_EXTENDABLE)}
 		<button type="button" onclick={addExtension} aria-label={$_("ADD_EXTENSION")} title={$_("ADD_EXTENSION")} class="add-extension flex cursor-pointer justify-center border-none bg-primary p-4 transition-colors duration-150 hover:bg-dominant-press">
 			<img class="object-contain w-7 h-7" src={addExtensionIcon} alt="">
 		</button>

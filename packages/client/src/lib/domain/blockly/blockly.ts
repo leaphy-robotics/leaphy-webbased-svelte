@@ -18,6 +18,7 @@ import Warning from "$components/core/popups/popups/Warning.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
 import { explainSensorOption } from "$domain/blockly/explainers";
 import { helpRobotExplainOption } from "$domain/blockly/helpRobotMenu";
+import Shields from "$domain/blockly/shields.svelte";
 import { defineGapBlocks } from "$domain/helprobot/pseudocode/schema";
 import { inFilter, type RobotDevice } from "$domain/robots";
 import { RobotType } from "$domain/robots.types";
@@ -81,6 +82,7 @@ Blockly.registry.register(
 	"debugging",
 	DebuggingSerializer,
 );
+Blockly.registry.register(Blockly.registry.Type.SERIALIZER, "shields", Shields);
 Blockly.registry.register(
 	Blockly.registry.Type.SERIALIZER,
 	"teachableMachine",

@@ -2,6 +2,8 @@
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { layoutComponents } from "@leaphy-robotics/schemas";
 import { _ } from "svelte-i18n";
+import ShieldToggles from "$components/app/ShieldToggles.svelte";
+import Shields from "$domain/blockly/shields.svelte";
 import { track } from "$state/utils";
 import WorkspaceState from "$state/workspace.svelte";
 import Windowed from "../Windowed.svelte";
@@ -12,6 +14,7 @@ let cssHeight = $state("auto");
 
 $effect(() => {
 	track(WorkspaceState.code);
+	track(Shields.current);
 	layoutComponents(canvas, arduino.builder).then(() => {
 		if (!canvas) return;
 		const maxW = window.innerWidth * 0.8;
@@ -29,6 +32,9 @@ $effect(() => {
 </script>
 
 <Windowed title={$_("CIRCUIT")}>
+	{#snippet actions()}
+		<div class="mr-4"><ShieldToggles /></div>
+	{/snippet}
 	<div class="bg-surface flex items-center justify-center" style="width: {cssWidth}; height: {cssHeight};">
 		<canvas bind:this={canvas} style="width: {cssWidth}; height: {cssHeight};"></canvas>
 	</div>

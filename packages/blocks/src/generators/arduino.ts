@@ -1,4 +1,9 @@
-import { type Component, ComponentBuilder } from "@leaphy-robotics/schemas";
+import {
+	type Boards,
+	type Component,
+	ComponentBuilder,
+	type Shields,
+} from "@leaphy-robotics/schemas";
 import * as Blockly from "blockly/core";
 import {
 	type Block,
@@ -33,9 +38,12 @@ type ServoDebugger = BaseDebugger & {
 	values: 1;
 };
 
+/** Left and right wheel. The right one is reported mirrored: driving straight ahead is [100, -100] */
 type MotorsDebugger = BaseDebugger & {
 	type: "motors";
 	values: 2;
+	/** The value of full speed, 100 when left out */
+	max?: number;
 };
 
 export type Debugger =
@@ -43,6 +51,21 @@ export type Debugger =
 	| RGBDebugger
 	| ServoDebugger
 	| MotorsDebugger;
+
+/** Robots that are built with other boards than a Murphy with the I2C add-on */
+const ROBOT_BOARDS: Record<string, Boards> = {
+	l_original: { board: "murphy", i2c: true, motors: true },
+	l_flitz_nano: { board: "delphi" },
+};
+
+/** A Nano without a robot around it: it only has the shields somebody plugs in */
+const LOOSE_NANOS = ["l_nano", "l_nano_esp32"];
+
+/** The blocks that only work with a shield */
+const SHIELD_BLOCKS: Record<keyof Shields, string[]> = {
+	i2c: ["i2c_use_channel"],
+	motors: ["leaphy_original_set_motor", "leaphy_original_move_motors"],
+};
 
 export class Arduino extends Blockly.Generator {
 	public ORDER_ATOMIC = 0; // 0 "" ...
@@ -98,6 +121,8 @@ export class Arduino extends Blockly.Generator {
 	public dependencies = new Set<string>();
 
 	public builder?: ComponentBuilder;
+	/** The shields to show in the circuit of a loose Nano, also when no block needs them */
+	public shields: Shields = { i2c: false, motors: false };
 
 	public robotType = "l_original";
 	public boardType = "l_nano";
@@ -138,10 +163,56 @@ export class Arduino extends Blockly.Generator {
 		return this.getRawPinMapping(pin);
 	}
 
-	public createSchemaBuilder() {
+	/** Whether the shields depend on the program and the user, instead of on the robot */
+	public get hasOptionalShields() {
+		return LOOSE_NANOS.includes(this.robotType);
+	}
+
+	/** The shields that the blocks in a workspace can't do without */
+	public requiredShields(workspace: Workspace): Shields {
+		const uses = (types: string[]) =>
+			types.some((type) =>
+				// Blocks that aren't part of the program are disabled, and draw nothing
+				workspace
+					.getBlocksByType(type)
+					.some((block) => block.isEnabled() && !block.getInheritedDisabled()),
+			);
+
+		return {
+			i2c: uses(SHIELD_BLOCKS.i2c),
+			motors: uses(SHIELD_BLOCKS.motors),
+		};
+	}
+
+	/** The shields a loose Nano has with these blocks: the ones they need and the chosen ones */
+	public shieldsFor(workspace: Workspace): Shields {
+		const required = this.requiredShields(workspace);
+		return {
+			i2c: required.i2c || this.shields.i2c,
+			motors: required.motors || this.shields.motors,
+		};
+	}
+
+	/** A circuit with only the boards of the current robot. The shields are for a loose Nano. */
+	public createCircuit(shields: Shields) {
+		if (this.hasOptionalShields) {
+			return new ComponentBuilder({ board: "murphy", ...shields });
+		}
+		return new ComponentBuilder(
+			ROBOT_BOARDS[this.robotType] ?? {
+				board: "murphy",
+				i2c: true,
+				motors: false,
+			},
+		);
+	}
+
+	public createSchemaBuilder(workspace: Workspace) {
 		this.builder = undefined;
-		if (this.boardType.includes("nano")) {
-			this.builder = new ComponentBuilder();
+		// Robots with their own boards always have a circuit: it's the one with a Nano,
+		// also when there still is an Uno in it
+		if (this.boardType.includes("nano") || this.robotType in ROBOT_BOARDS) {
+			this.builder = this.createCircuit(this.shieldsFor(workspace));
 		}
 	}
 
@@ -228,15 +299,18 @@ export class Arduino extends Blockly.Generator {
 				"}\n";
 		}
 
-		code += `#define DEBUG_VAL(id, idx, val) ([&](__typeof__(val) _v) { \\
-${esp32 ? "  debugAnnounce(); \\\n" : ""}  Serial.print(F("_debug_log_")); \\
-  Serial.print(id); \\
-  Serial.print('_'); \\
-  Serial.print(idx); \\
-  Serial.print('_'); \\
-  Serial.println(_v); \\
-  return _v; \\
-}(val))`;
+		// A function, not a macro: a value can contain other values that are logged, such as
+		// a motor speed that comes from a sensor
+		code += `template <typename T> T DEBUG_VAL(int id, int idx, T val) {
+${esp32 ? "  debugAnnounce();\n" : ""}  Serial.print(F("_debug_log_"));
+  Serial.print(id);
+  Serial.print('_');
+  Serial.print(idx);
+  Serial.print('_');
+  Serial.println(val);
+  return val;
+}
+`;
 
 		this.addDefinition("debug", code);
 	}
@@ -300,7 +374,7 @@ ${esp32 ? "  debugAnnounce(); \\\n" : ""}  Serial.print(F("_debug_log_")); \\
 		this.functionNames_ = Object.create(null);
 		this.declarations_ = Object.create(null);
 		this.debuggers_ = Object.create(null);
-		this.createSchemaBuilder();
+		this.createSchemaBuilder(workspace);
 
 		super.init(workspace);
 
@@ -602,8 +676,8 @@ ${esp32 ? "  debugAnnounce(); \\\n" : ""}  Serial.print(F("_debug_log_")); \\
 		if (!this.builder) return;
 		const channel = this.getI2CChannel(block);
 		const sensor = this.builder.add(`${prefix}-${channel}`, component);
-		if (channel === null) {
-			this.builder.connectI2C(this.builder.murphy, sensor);
+		if (channel === null || !this.builder.i2c) {
+			this.builder.connectI2C(this.builder.board, sensor);
 		} else {
 			this.builder.connectI2C(this.builder.i2c, sensor, channel);
 		}

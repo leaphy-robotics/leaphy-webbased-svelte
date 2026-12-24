@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { _ } from "svelte-i18n";
+import { motorSpeeds } from "$domain/motors";
 import SerialState from "$state/serial.svelte.js";
 
 let date = $state(Date.now());
@@ -52,8 +53,7 @@ function motorState(left: number, right: number) {
 						<div class="value">{sensor.values[0]}°</div>
 					{/if}
 					{#if sensor.lastSignal !== 0 && sensor.type.type === "motors"}
-						{@const left = sensor.values[0] ?? 0}
-						{@const right = (sensor.values[1] ?? 0) * -1}
+						{@const { left, right } = motorSpeeds(sensor)}
 						<div class="flex flex-wrap gap-1 text-[13px]">
 							<div class="rounded-lg bg-surface-strong px-2 py-1">L: {left}%</div>
 							<div class="rounded-lg bg-surface-strong px-2 py-1">R: {right}%</div>

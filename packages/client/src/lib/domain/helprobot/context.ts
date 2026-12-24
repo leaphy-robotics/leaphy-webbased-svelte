@@ -15,6 +15,7 @@ import { get } from "svelte/store";
 import { _, locale } from "svelte-i18n";
 import Extensions, { extensions } from "$domain/blockly/extensions.svelte";
 import { inFilter, type RobotDevice, robots } from "$domain/robots";
+import robotsGroups from "$domain/robots.groups";
 import { RobotType } from "$domain/robots.types";
 import BlocklyState from "$state/blockly.svelte";
 import LastUpload from "$state/lastUpload.svelte";
@@ -30,12 +31,11 @@ import {
 import { useSchemas } from "./pseudocode/schema";
 import { describeProgram, serializeWorkspace } from "./pseudocode/serialize";
 
-/** The robots the help robot knows well enough to teach with. */
-const SUPPORTED = [RobotType.L_STARLING, RobotType.L_NANO];
-
 export function isSupported(robot: RobotDevice | undefined) {
 	return (
-		!!robot && WorkspaceState.Mode === Mode.BLOCKS && inFilter(robot, SUPPORTED)
+		!!robot &&
+		WorkspaceState.Mode === Mode.BLOCKS &&
+		inFilter(robot, robotsGroups.HELP_TOOLS)
 	);
 }
 
@@ -52,6 +52,8 @@ export function availableBlocks() {
 }
 
 function describeExtensions(): ExtensionInfo[] {
+	if (inFilter(WorkspaceState.robot, robotsGroups.NOT_EXTENDABLE)) return [];
+
 	const translate = get(_);
 	// The same board the editor's own extension list goes by
 	const board = SerialState.board || robots.l_nano;

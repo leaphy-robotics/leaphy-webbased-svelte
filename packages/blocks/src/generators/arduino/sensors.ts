@@ -33,9 +33,11 @@ export function getDistanceSonar(arduino: Arduino, trig: string, echo: string) {
 			`ultrasonic-${trig}-${echo}`,
 			Ultrasonic,
 		);
+		const { board, i2c } = arduino.builder;
 		const useAddon =
-			(trig === "17" && echo === "16") || (trig === "A3" && echo === "A2");
-		const source = useAddon ? arduino.builder.i2c : arduino.builder.murphy;
+			!!i2c &&
+			((trig === "17" && echo === "16") || (trig === "A3" && echo === "A2"));
+		const source = useAddon ? i2c : board;
 		arduino.builder.connectCable(
 			[source.port(useAddon ? "VCC" : `${trig}.3V3`), sensor.port("VCC")],
 			[source.port(useAddon ? "TRIG" : trig), sensor.port("TRIG")],
@@ -111,9 +113,9 @@ export default function getCodeGenerators(arduino: Arduino) {
 		if (arduino.builder) {
 			const sensor = arduino.builder.add(`digital-${pin}`, LineSensor);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port(`${pin}.GND`), sensor.port("GND")],
-				[arduino.builder.murphy.port(`${pin}.3V3`), sensor.port("3V3")],
-				[arduino.builder.murphy.port(pin), sensor.port("Out")],
+				[arduino.builder.board.port(`${pin}.GND`), sensor.port("GND")],
+				[arduino.builder.board.port(`${pin}.3V3`), sensor.port("3V3")],
+				[arduino.builder.board.port(pin), sensor.port("Out")],
 			);
 		}
 		arduino.setups_[`setup_input_${pin}`] = `pinMode(${pin}, INPUT);`;
@@ -130,9 +132,9 @@ export default function getCodeGenerators(arduino: Arduino) {
 		if (arduino.builder) {
 			const sensor = arduino.builder.add(`analog-${pin}`, LightSensor);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port(pin), sensor.port("Out")],
-				[arduino.builder.murphy.port(`${pin}.3V3`), sensor.port("VCC")],
-				[arduino.builder.murphy.port(`${pin}.GND`), sensor.port("GND")],
+				[arduino.builder.board.port(pin), sensor.port("Out")],
+				[arduino.builder.board.port(`${pin}.3V3`), sensor.port("VCC")],
+				[arduino.builder.board.port(`${pin}.GND`), sensor.port("GND")],
 			);
 		}
 		const debug = arduino.createDebug(`analog-input-${pin}`, {

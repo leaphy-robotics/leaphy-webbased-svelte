@@ -8,8 +8,10 @@ interface Props {
 	name: string;
 	item: TutorialItem[] | string;
 	onclick: () => void;
+	/** A row with a small picture next to the name */
+	compact?: boolean;
 }
-let { name, item, onclick }: Props = $props();
+let { name, item, onclick, compact = false }: Props = $props();
 
 function getThumbnail(item: TutorialItem[] | string) {
 	if (typeof item === "string") {
@@ -19,17 +21,19 @@ function getThumbnail(item: TutorialItem[] | string) {
 }
 </script>
 
-<button class="thumb group" {onclick}>
+<button class="thumb group" class:compact {onclick}>
 	<span class="frame">
 		<img class="aspect-video w-full object-cover" src={getThumbnail(item)} alt="" />
-		<span class="play" aria-hidden="true"><Icon icon={faPlay} class="size-4 translate-x-px" /></span>
-		{#if typeof item !== "string"}
+		<span class="play" aria-hidden="true"><Icon icon={faPlay} class="{compact ? 'size-3' : 'size-4'} translate-x-px" /></span>
+		{#if typeof item !== "string" && !compact}
 			<span class="count"><Icon icon={faList} class="size-3" />{item.length}</span>
 		{/if}
 	</span>
 	<span class="flex items-center gap-2 text-left text-[14px] font-semibold">
-		<Icon icon={typeof item === "string" ? faVideo : faList} class="shrink-0 text-muted-foreground" />
-		<span class="truncate">{name}</span>
+		{#if !compact}
+			<Icon icon={typeof item === "string" ? faVideo : faList} class="shrink-0 text-muted-foreground" />
+		{/if}
+		<span class={compact ? "line-clamp-2" : "truncate"}>{name}</span>
 	</span>
 </button>
 
@@ -42,6 +46,16 @@ function getThumbnail(item: TutorialItem[] | string) {
 		border-radius: 20px;
 		cursor: pointer;
 		color: var(--foreground);
+	}
+	.compact {
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+	}
+	.compact .frame {
+		width: 80px;
+		flex-shrink: 0;
+		border-radius: 12px;
 	}
 	.thumb:focus-visible {
 		outline: none;
@@ -88,6 +102,10 @@ function getThumbnail(item: TutorialItem[] | string) {
 		color: var(--primary-foreground);
 		box-shadow: 0 var(--key-depth) 0 0 var(--dominant-press);
 		transition: scale 150ms ease-out;
+	}
+	.compact .play {
+		width: 28px;
+		height: 28px;
 	}
 	.thumb:hover .play {
 		scale: 1.08;

@@ -11,10 +11,12 @@ import { onMount, untrack } from "svelte";
 import { _ } from "svelte-i18n";
 import starling from "$assets/starling-svg.svg";
 import ConnectBanner from "$components/app/ConnectBanner.svelte";
+import { switchClass } from "$components/app/switch";
 import SensorState from "$components/core/popups/popups/debugger/SensorState.svelte";
 import Uploader from "$components/core/popups/popups/uploaders/Uploader.svelte";
 import Windowed from "$components/core/popups/Windowed.svelte";
 import DebuggingSerializer from "$domain/blockly/debugging.svelte";
+import { motorSpeeds } from "$domain/motors";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import { Label } from "$lib/components/ui/label/index.js";
@@ -29,16 +31,10 @@ let connected = $derived(!!SerialState.port);
 // null until the running program announces what it reports, e.g. right after an upload
 let debuggers = $derived(SerialState.log.debugger.debuggers);
 
-// Keeps the off state readable: a solid grey track instead of a faint one.
-// Written against bits-ui's data-state so it holds whatever the base switch does.
-const switchClass =
-	"data-[state=unchecked]:bg-muted-foreground data-[state=checked]:bg-primary [&[data-state=checked]>[data-slot=switch-thumb]]:translate-x-[calc(100%_-_4px)]";
-
 let motorDebugger = $derived(
 	SerialState.log.debugger.debuggers?.find((e) => e.type.type === "motors"),
 );
-let leftSpeed = $derived(motorDebugger?.values?.[0] || 0);
-let rightSpeed = $derived(-motorDebugger?.values?.[1] || 0);
+let speeds = $derived(motorSpeeds(motorDebugger));
 
 let distance = $derived(
 	SerialState.log.debugger.debuggers?.find(
@@ -155,7 +151,7 @@ function differentialDriveTick(leftSpeed: number, rightSpeed: number): void {
 
 onMount(() => {
 	const interval = setInterval(
-		() => differentialDriveTick(leftSpeed, rightSpeed),
+		() => differentialDriveTick(speeds.left, speeds.right),
 		1000 / 60,
 	);
 	return () => clearInterval(interval);

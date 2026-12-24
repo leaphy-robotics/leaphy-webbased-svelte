@@ -113,10 +113,10 @@ function openAssignment() {
 				{#if WorkspaceState.Mode === Mode.ADVANCED}
 					<IconButton icon={faBook} label={$_("LIBRARY_MANAGER")} side="left" size="icon" active={WorkspaceState.SidePanel === LibraryManager} aria-pressed={WorkspaceState.SidePanel === LibraryManager} onclick={openLibraryManager} />
 				{/if}
-				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [RobotType.L_STARLING, RobotType.L_NANO])}
+				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, robotsGroups.HELP_TOOLS)}
 					<IconButton icon={faLightbulb} label={$_("HELP_TOOLS")} side="left" size="icon" onclick={openDashboard} />
 				{/if}
-				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, [...robotsGroups.ALL, -RobotType.L_STARLING, -RobotType.L_NANO])}
+				{#if WorkspaceState.Mode === Mode.BLOCKS && inFilter(WorkspaceState.robot, robotsGroups.ALL) && !inFilter(WorkspaceState.robot, robotsGroups.HELP_TOOLS)}
 					<IconButton icon={faChalkboardTeacher} label={$_("TUTORIALS")} side="left" size="icon" onclick={openTutorials} />
 				{/if}
 				{#if EmbedSvelte.sidebar}

@@ -156,12 +156,11 @@ describe("compile tests", () => {
 					const movementSpeed = architecture.includes("nano")
 						? "map(100, 0, 255, 100, 255)"
 						: "100";
-					const movementDirection = architecture.includes("nano") ? 0 : 1;
 					expect(code).toContain(
-						`setMotorSpeed(${motorPins.left.join(", ")}, ${movementDirection}, ${movementSpeed});`,
+						`setMotorSpeed(${motorPins.left.join(", ")}, 1, ${movementSpeed});`,
 					);
 					expect(code).toContain(
-						`setMotorSpeed(${motorPins.right.join(", ")}, ${movementDirection}, ${movementSpeed});`,
+						`setMotorSpeed(${motorPins.right.join(", ")}, 1, ${movementSpeed});`,
 					);
 					expect(code).toContain(
 						"setMotorSpeed(pinDIR, pinPWM, fpSpeed > 0 ? 1 : 0, abs(fpSpeed));",

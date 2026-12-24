@@ -849,5 +849,6 @@ messages.DEBUG_PWM_OUTPUT = "PWM %1";
 messages.DEBUG_SERVO = "Servo %1";
 messages.DEBUG_RGB_LED = "RGB-led";
 messages.DEBUG_STARLING_MOTORS = "Starling-motoren";
+messages.DEBUG_MOTORS = "Motoren";
 
 export default messages;

@@ -1297,12 +1297,87 @@ test.describe("availability", () => {
 		await expect(page.getByTestId("helprobot-toggle")).toHaveCount(0);
 	});
 
-	test("not shown for the Leaphy Original", async ({ page }) => {
-		await selectRobot(page, "Leaphy Original");
+	test("not shown for the Arduino Uno", async ({ page }) => {
+		await selectRobot(page, "Arduino Uno");
 		await expect(
 			page.getByRole("button", { name: "Upload to robot" }),
 		).toBeVisible();
 		await expect(page.getByTestId("helprobot-toggle")).toHaveCount(0);
+	});
+
+	test("knows the parts of the Leaphy Original", async ({ page }) => {
+		await startWith(page, "Leaphy Original");
+		const result = await hooks(page, (h) => h.catalogRoundTrip());
+		expect(result.failures).toEqual([]);
+
+		await loadProgram(
+			page,
+			`leaphy_start() STACK {
+  leaphy_original_move_motors(MOTOR_DIRECTION=1, MOTOR_SPEED=100)
+  leaphy_original_set_led(LED_RED=255, LED_GREEN=0, LED_BLUE=0)
+}`,
+		);
+		const { wiring, extensions } = await hooks(page, (h) => h.context());
+		expect(wiring).toContain("part motor-left is motor-left");
+		expect(wiring).toContain("motor-left:+ <-> motor-board:A+");
+		expect(wiring).toContain("motor-right:- <-> motor-board:B-");
+		expect(wiring).toContain("board:5 <-> rgb:R");
+		expect(extensions.length).toBeGreaterThan(0);
+		// What the help robot reads, it can write as well
+		expect(
+			await hooks(page, (h, wiring) => h.circuitRoundTrip(wiring), wiring),
+		).toBe(wiring);
+
+		await openPanel(page);
+		await expect(robots(page).first()).toContainText(
+			"your program uses the motors and an RGB light on D5",
+		);
+	});
+
+	test("uses the names of the parts of the Leaphy Flitz, without extensions", async ({
+		page,
+	}) => {
+		await startWith(page, "Leaphy Flitz");
+		const result = await hooks(page, (h) => h.catalogRoundTrip());
+		expect(result.failures).toEqual([]);
+
+		await loadProgram(
+			page,
+			`leaphy_start() STACK {
+  controls_if(IF0=logic_compare(OP=EQ, A=leaphy_flitz_nano_read_stomach_sensor(), B=1)) DO0 {
+    leaphy_flitz_led(FLITZ_LED_R=255, FLITZ_LED_G=0, FLITZ_LED_B=0)
+    leaphy_servo_write(SERVO_PIN=3, SERVO_ANGLE=90)
+  }
+}`,
+		);
+		const { wiring, extensions } = await hooks(page, (h) => h.context());
+		expect(wiring).toContain("belly-sensor:Out");
+		expect(wiring).toContain("board:D11 <-> nose-light:R");
+		expect(extensions).toEqual([]);
+		expect(
+			await hooks(page, (h, wiring) => h.circuitRoundTrip(wiring), wiring),
+		).toBe(wiring);
+		// Its shield has no connector for the I2C add-on or the motor board
+		for (const part of ["i2c-addon:VCC", "motor-board:A+"]) {
+			const error = await hooks(
+				page,
+				(h, part) => {
+					try {
+						h.circuitRoundTrip(
+							`part x is ultrasonic\ncable ${part} <-> x:VCC, board:D2 <-> x:GND`,
+						);
+					} catch (e) {
+						return String(e);
+					}
+				},
+				part,
+			);
+			expect(error).toContain("Unknown part");
+		}
+
+		await openPanel(page);
+		for (const part of ["the belly sensor on D2", "the nose light", "the arm"])
+			await expect(robots(page).first()).toContainText(part);
 	});
 
 	test("shown for the Arduino Nano, whose catalog round-trips too", async ({

@@ -1,7 +1,12 @@
 import ELK, { type ElkNode, type ElkPort } from "elkjs";
 import { CABLE_SPACING, type Point, routeCable, wirePath } from "./cable";
-import { type Component, MurphyI2C } from "./components";
-import Murphy from "./components/murphy";
+import {
+	type Component,
+	Delphi,
+	MotorShield,
+	Murphy,
+	MurphyI2C,
+} from "./components";
 
 interface LoadedComponent {
 	src: string;
@@ -78,16 +83,38 @@ class VisibleComponent {
 	}
 }
 
+/** The shields that can plug into a Murphy */
+interface Shields {
+	/** The I2C add-on, on its right */
+	i2c: boolean;
+	/** The board for DC motors, on its left */
+	motors: boolean;
+}
+
+/** The boards a circuit starts with. Nothing plugs into a Delphi. */
+type Boards = ({ board: "murphy" } & Shields) | { board: "delphi" };
+
 class ComponentBuilder {
 	public components: JoinedComponent[] = [];
 	public wires: Wire[] = [];
-	public murphy: VisibleComponent;
-	public i2c: VisibleComponent;
+	/** The shield with the Nano on it */
+	public board: VisibleComponent;
+	public i2c?: VisibleComponent;
+	public motors?: VisibleComponent;
 
-	constructor() {
-		this.murphy = this.add("murphy", Murphy);
-		this.i2c = this.add("murphy-i2c", MurphyI2C);
-		this.join(this.murphy, this.i2c);
+	constructor(boards: Boards) {
+		if (boards.board === "delphi") {
+			this.board = this.add("delphi", Delphi);
+			return;
+		}
+
+		if (boards.motors) this.motors = this.add("motor-shield", MotorShield);
+		this.board = this.add("murphy", Murphy);
+		if (boards.i2c) this.i2c = this.add("murphy-i2c", MurphyI2C);
+		// From left to right, the way they plug into each other
+		this.join(
+			...[this.motors, this.board, this.i2c].filter((board) => !!board),
+		);
 	}
 
 	add(id: string, component: Component) {
@@ -493,4 +520,5 @@ async function layoutComponents(
 }
 
 export * from "./components";
+export type { Boards, Shields };
 export { ComponentBuilder, layoutComponents, WireColor };
