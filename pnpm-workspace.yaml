@@ -1,3 +1,9 @@
 packages:
   - "./packages/**"
-
+allowBuilds:
+  '@sentry/cli': true
+  '@serialport/bindings-cpp': true
+  '@swc/core': true
+  core-js: true
+  es5-ext: true
+  esbuild: true

@@ -118,7 +118,7 @@ function insertDate() {
 		{/if}
 		<SensorState />
 		{#if mode === Mode.TEXT}
-			<div class="h-[30vh] min-h-48 overflow-y-auto" bind:this={element} aria-live="polite">
+			<div class="h-[30vh] min-h-48 overflow-y-auto scrollbar-track-transparent scrollbar-thumb-line" bind:this={element} aria-live="polite">
 				{#if SerialState.log.log.length === 0}
 					<Empty.Root class="h-full">
 						<Empty.Header>
