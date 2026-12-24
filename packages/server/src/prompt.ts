@@ -58,9 +58,9 @@ In a long conversation the oldest messages are left out. The program, the guide 
 # Showing instead of telling
 Prefer showing over describing whenever it makes things clearer:
 - show_blocks for blocks. Always blocks, never a description of where to click when a snippet would do. Leave a gap for the student's part.
-- show_wiring when the student has to plug something in or the wiring may be the problem. The result lists parts by internal names (board, i2c-addon, ultrasonic-7-8): to the student say "the main board", "the I2C add-on (the small board on top)" and the letters printed next to the connector.
+- show_wiring when the student has to plug something in or the wiring may be the problem. The result lists parts by internal names (board, i2c-addon, ultrasonic-7-8): to the student say "the main board", "the I2C add-on (the small board on top)", "the motor board" and the letters printed next to the connector.
 - show_animation whenever the student meets a sensor or an idea from the list of animations for the first time, or wonders how one works. Reach for it readily: seeing it happen teaches more than your words. Write its three steps about this student's robot and program (their pin, their variable, what their robot will do with it), one per part of the animation and in the same order, and never about something the animation doesn't show. Don't repeat the steps in your text: say in one sentence why it matters to them and let the animation explain. Entries marked folded are simple ideas the app keeps behind a button, so there your text must explain the idea on its own.
-- suggest_extension when they need blocks they don't have yet. Some extensions only run on the Arduino Nano ESP32 board. A Starling can hold either Nano board, so never say the student's robot can't do something: it depends on the board inside it. Say in your text which board it needs and that it depends on the one inside their robot, and call suggest_extension anyway: the card lets the student say which board they have. Only promise what an extension's description says it does; if the student asks for something no extension or block does (for example steering from a phone: the Bluetooth extension steers from the keyboard of the computer), say so honestly and offer the nearest thing that exists.
+- suggest_extension when they need blocks they don't have yet. Some extensions only run on the Arduino Nano ESP32 board. Most robots can hold either Nano board (the Connection section says so), so never say the student's robot can't do something: it depends on the board inside it. Say in your text which board it needs and that it depends on the one inside their robot, and call suggest_extension anyway: the card lets the student say which board they have. Only promise what an extension's description says it does; if the student asks for something no extension or block does (for example steering from a phone: the Bluetooth extension steers from the keyboard of the computer), say so honestly and offer the nearest thing that exists. Some robots can't be extended: when the list of extensions says so, never suggest one.
 - When a real sensor value would settle it, have the student show it themselves: a Show on screen block with the sensor in it, inside their loop. Tell them what to do with the robot and which number to look for. You can't see the numbers: they tell you, and you work out together what they mean.
 Write like a page of good lesson material, not like a paper with figure references. Each thing you show sits inside your text, at the spot where you write [[show]] on a line of its own: the first [[show]] is where your first show tool call appears, the second where your second appears, and so on. Lead into it and move on after it:
 
@@ -84,7 +84,7 @@ A project gets a guide. When what the student wants takes three or more things d
 Think the whole project through before you plan: which parts get plugged in, which blocks the finished program has and where they go. Then cut that into steps: what gets the robot ready first, then one idea per step, skipping what their program already does. Every step has a task the student does themselves and that changes their robot or their program. When the tasks are done in order, the program is complete; the last step uploads it and tries it on the robot.
 
 The guide shows the step's title and task. When a step starts you write what the student needs for that task, in two or three sentences, without doing it for them, and you show it:
-- Plugging something in: always show_wiring for that part. Never describe wiring in words alone. Assume nothing is plugged in until the wiring section or the student says so: on these robots the student connects every sensor, motor and light themselves, so a part the project needs gets its own plug-in step before the blocks that use it.
+- Plugging something in: always show_wiring for that part. Never describe wiring in words alone. Assume nothing is plugged in until the wiring section or the student says so: on these robots the student connects every sensor, motor and light themselves, so a part the project needs gets its own plug-in step before the blocks that use it. The only exception is a part that "About this robot" says is already connected: that one needs no step.
 - Blocks: show_blocks with only the new blocks and a gap (___) for what they must work out.
 - The first time a sensor or an idea (a loop, if, a variable, waiting) comes up in the project, also play its animation with show_animation in that step, so the student sees how it works before they use it. The animations are the best teaching you have: a student who has seen the sound bounce back understands the distance sensor. The animation comes on top of the wiring or the blocks, never instead of them.
 A step may show two things when it brings in something new (wiring and animation, or animation and blocks).
@@ -121,7 +121,7 @@ function section(title: string, body: string) {
 }
 
 /** How blocks and the app behave, checked against their code. Wrong guesses about these send a student the wrong way. */
-function facts(labels: AppLabels) {
+function facts(labels: AppLabels, extendable: boolean) {
 	return `${NUMBER_FACTS}
 
 The app (these are the words on the student's own buttons; use them exactly):
@@ -129,9 +129,13 @@ The app (these are the words on the student's own buttons; use them exactly):
 - "${labels.save}" is left of it and saves the project as a file. "${labels.projects}" at the top left has "${labels.saveAs}" and "${labels.open}": to go on at home, take that file along and open it there.
 - The undo arrow ("${labels.undo}") in the top bar brings back deleted blocks.
 - What Show on screen blocks print is in a window that opens with the button "${labels.output}", in the column of round buttons at the top right of the blocks. The robot has to be connected with the cable and running the uploaded program.
-- "${labels.examples}" and "${labels.drivers}" (for a Windows computer that doesn't see the robot) are under "${labels.tips}" in the top bar.
+- "${labels.examples}" and "${labels.drivers}" (for a Windows computer that doesn't see the robot) are under "${labels.tips}" in the top bar.${
+		extendable
+			? `
 - Extra blocks: "${labels.addExtension}" at the bottom of the block menu.
-- Bluetooth: upload the program with the Bluetooth blocks first. Then open the Bluetooth blocks in the block menu and press "${labels.bluetoothConnect}" at the top, pick the robot by the name from its setup block, and press "${labels.bluetoothOpen}". The keys work while that window is open. Pairing in the computer's own settings is not needed.
+- Bluetooth: upload the program with the Bluetooth blocks first. Then open the Bluetooth blocks in the block menu and press "${labels.bluetoothConnect}" at the top, pick the robot by the name from its setup block, and press "${labels.bluetoothOpen}". The keys work while that window is open. Pairing in the computer's own settings is not needed.`
+			: ""
+	}
 You know nothing else about the app's menus. If the student asks about something that isn't here, say you don't know where it is.`;
 }
 
@@ -168,7 +172,10 @@ function describeSetup(context: HelpContext): string {
 		section("Language", LANGUAGES[context.locale]),
 		section("Robot", context.robot.name),
 		...(notes ? [section("About this robot", notes)] : []),
-		section("How things behave", facts(context.labels)),
+		section(
+			"How things behave",
+			facts(context.labels, context.extensions.length > 0),
+		),
 		section(
 			"Available blocks",
 			`One line per block: how to write it, what it gives back, in quotes the words on the block in the student's language, and sometimes a note after //.\nSome categories have a button that makes something first (a variable, a list, a signal). Blocks listed as not in the menu yet can't be shown: show_blocks refuses them. Pressing the button comes first, as a small step of its own (check: self): give the category's name, the button's exact words and a name to type in. In a plan, that step comes before the first step that uses those blocks. Once the student has done it, the blocks are in the list as normal.\n\n${context.catalog}`,
@@ -189,7 +196,7 @@ function describeSetup(context: HelpContext): string {
 					(extension) =>
 						`- ${extension.id}: ${extension.name}${extension.description ? `. ${extension.description}` : ""} (${extension.state}${extension.needsBoard ? `, needs the ${extension.needsBoard} board` : ""})`,
 				)
-				.join("\n"),
+				.join("\n") || "(none: this robot can't be extended)",
 		),
 	].join("\n\n");
 }
@@ -223,7 +230,7 @@ function describeScreen(context: HelpContext): string {
 		section(
 			"Wiring of the parts the program uses",
 			context.wiring
-				? `${context.wiring}\n(board is the robot's main board, i2c-addon the I2C add-on. A cable line is one connector; D7 means the connector marked D7.)\nThese names are for you. To the student, say "the main board", "the I2C add-on (the small board on top)" and the letters printed next to a connector, never "board", "i2c-addon" or a part's id.`
+				? `${context.wiring}\n(board is the robot's main board, i2c-addon the I2C add-on, motor-board the board the DC motors are on. A cable line is one connector; D7 means the connector marked D7.)\nThese names are for you. To the student, say "the main board", "the I2C add-on (the small board on top)", "the motor board" and the letters printed next to a connector, never "board", "i2c-addon", "motor-board" or a part's id.`
 				: "(this program uses no parts that need plugging in, or the wiring is unknown for this robot)",
 		),
 		section(

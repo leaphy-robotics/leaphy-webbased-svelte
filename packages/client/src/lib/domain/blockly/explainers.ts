@@ -109,6 +109,12 @@ const sensors: Record<string, Entry> = {
 		props: { kind: "digital" },
 		steps: steps("DIGITAL"),
 	},
+	digital_read_pullup: {
+		title: "SENSOR_PULLUP_TITLE",
+		component: SignalAnimation,
+		props: { kind: "pullup" },
+		steps: steps("PULLUP"),
+	},
 	analog_read: {
 		title: "SENSOR_ANALOG_TITLE",
 		component: SignalAnimation,

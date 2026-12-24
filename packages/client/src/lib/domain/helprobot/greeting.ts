@@ -5,31 +5,49 @@
  */
 import { get } from "svelte/store";
 import { _ } from "svelte-i18n";
+import { inFilter } from "$domain/robots";
+import robotsGroups from "$domain/robots.groups";
 import BlocklyState from "$state/blockly.svelte";
 import WorkspaceState from "$state/workspace.svelte";
 import { currentCircuit } from "./circuit";
 
 /** Translation keys for the parts the app can recognise in a program. */
 const PART_NAMES: Record<string, string> = {
+	button: "HELPROBOT_PART_BUTTON",
 	gas: "HELPROBOT_PART_GAS",
 	"gesture-light": "HELPROBOT_PART_GESTURE",
 	led: "HELPROBOT_PART_LED",
 	"light-sensor": "HELPROBOT_PART_LIGHT",
 	"line-sensor": "HELPROBOT_PART_LINE",
 	"rgb-flitz": "HELPROBOT_PART_RGB",
+	// Named together: they are only worth mentioning once
+	"motor-left": "HELPROBOT_PART_MOTORS",
+	"motor-right": "HELPROBOT_PART_MOTORS",
 	servo: "HELPROBOT_PART_SERVO",
 	tof: "HELPROBOT_PART_TOF",
 	temperature: "HELPROBOT_PART_TEMPERATURE",
 	ultrasonic: "HELPROBOT_PART_ULTRASONIC",
 };
 
+/** On a Flitz the same parts have the names from its blocks. */
+const FLITZ_PART_NAMES: Record<string, string> = {
+	...PART_NAMES,
+	"light-sensor": "HELPROBOT_PART_HAND",
+	"line-sensor": "HELPROBOT_PART_BELLY",
+	"rgb-flitz": "HELPROBOT_PART_NOSE",
+	servo: "HELPROBOT_PART_ARM",
+};
+
 /** The parts in the student's circuit, with the connector each one is on. */
 function describeParts(): string[] {
 	const translate = get(_);
 	const circuit = currentCircuit(BlocklyState.workspace);
+	const names = inFilter(WorkspaceState.robot, robotsGroups.L_FLITZ_ALL)
+		? FLITZ_PART_NAMES
+		: PART_NAMES;
 	const parts = new Map<string, string>();
 	for (const [, id, kind] of circuit.matchAll(/^part (\S+) is (\S+)$/gm))
-		if (PART_NAMES[kind]) parts.set(id, translate(PART_NAMES[kind]));
+		if (names[kind]) parts.set(id, translate(names[kind]));
 
 	// Two of the same part (both drive servos) are only worth mentioning once
 	const described = new Map<string, string>();

@@ -38,6 +38,23 @@ export const blocks: BlockDefinition[] = [
 			"Read the digital value from a selected pin (automatic mode select)",
 	},
 	{
+		type: "digital_read_pullup",
+		message0: "%%{BKY_LEAPHY_DIGITAL_READ_PULLUP} %1",
+		args0: [
+			{
+				type: "field_pin_selector",
+				name: "PIN",
+				mode: "digital",
+			},
+		],
+		style: "leaphy_blocks",
+		output: "Number",
+		test: testOutput("general"),
+		helpUrl: "",
+		aiHelp:
+			"Read the digital value from a selected pin with its internal pull-up resistor on (INPUT_PULLUP), for a button or switch between the pin and GND: 0 when pressed, 1 when not pressed",
+	},
+	{
 		type: "analog_read",
 		message0: "%%{BKY_LEAPHY_ANALOG_READ} %1",
 		args0: [

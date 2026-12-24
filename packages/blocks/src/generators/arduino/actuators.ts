@@ -112,8 +112,8 @@ function getCodeGenerators(arduino: Arduino) {
 			// The LED sinks into the pin, so it's powered by the rail and lights up on LOW
 			const led = arduino.builder.add(`led-${pin}`, Led);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port(pin), led.port("GND")],
-				[arduino.builder.murphy.port(`${pin}.3V3`), led.port("VCC")],
+				[arduino.builder.board.port(pin), led.port("GND")],
+				[arduino.builder.board.port(`${pin}.3V3`), led.port("VCC")],
 			);
 		}
 		arduino.reservePin(block, pin, arduino.PinTypes.OUTPUT, "Digital Write");
@@ -170,9 +170,9 @@ function getCodeGenerators(arduino: Arduino) {
 		if (arduino.builder) {
 			const servo = arduino.builder.add(`servo-${pin}`, Servo);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port(pin), servo.port("pulse")],
-				[arduino.builder.murphy.port(`${pin}.3V3`), servo.port("vcc")],
-				[arduino.builder.murphy.port(`${pin}.GND`), servo.port("gnd")],
+				[arduino.builder.board.port(pin), servo.port("pulse")],
+				[arduino.builder.board.port(`${pin}.3V3`), servo.port("vcc")],
+				[arduino.builder.board.port(`${pin}.GND`), servo.port("gnd")],
 			);
 		}
 		arduino.reservePin(block, pin, arduino.PinTypes.SERVO, "Servo Write");

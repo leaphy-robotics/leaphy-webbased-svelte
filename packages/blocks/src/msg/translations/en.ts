@@ -121,6 +121,7 @@ messages.LEAPHY_BUZZ_HERTZ = "Hertz";
 messages.LEAPHY_BUZZ_MS = "ms";
 messages.LEAPHY_CLICK_CATEGORY = "Leaphy Click";
 messages.LEAPHY_DIGITAL_READ = "Read digipin";
+messages.LEAPHY_DIGITAL_READ_PULLUP = "Read digipin pull-up";
 messages.LEAPHY_CHOOSE_GAS = "Read gas";
 messages.LEAPHY_DISPLAY_CLEAR = "Clear display";
 messages.LEAPHY_DISPLAY_DISPLAY = "Show on display";
@@ -700,5 +701,6 @@ messages.DEBUG_PWM_OUTPUT = "PWM %1";
 messages.DEBUG_SERVO = "Servo %1";
 messages.DEBUG_RGB_LED = "RGB LED";
 messages.DEBUG_STARLING_MOTORS = "Starling motors";
+messages.DEBUG_MOTORS = "Motors";
 
 export default messages;

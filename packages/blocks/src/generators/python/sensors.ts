@@ -1,4 +1,4 @@
-import { Msg } from "blockly/core";
+import { type Block, Msg } from "blockly/core";
 import { Order } from "blockly/python";
 import type { MicroPythonGenerator } from "../python";
 import { statementWrapper } from "../utils";
@@ -50,10 +50,17 @@ function getCodeGenerators(python: MicroPythonGenerator) {
 		return null;
 	};
 
-	python.forBlock.digital_read = (block, generator) => {
+	const digitalRead = (
+		block: Block,
+		generator: MicroPythonGenerator,
+		pullUp: boolean,
+	): [string, number] | null => {
 		const pin = block.getFieldValue("PIN") || "D2";
+		const reserved = pullUp
+			? generator.reservePullUpPin(pin)
+			: generator.reserveDigitalPin(pin, true);
 
-		if (generator.reserveDigitalPin(pin, true)) {
+		if (reserved) {
 			block.setWarningText(null);
 			return [`pin_${pin.toLowerCase()}.value()`, Order.FUNCTION_CALL];
 		}
@@ -65,6 +72,10 @@ function getCodeGenerators(python: MicroPythonGenerator) {
 		);
 		return null;
 	};
+	python.forBlock.digital_read = (block, generator) =>
+		digitalRead(block, generator, false);
+	python.forBlock.digital_read_pullup = (block, generator) =>
+		digitalRead(block, generator, true);
 
 	python.forBlock.leaphy_tof_get_distance = (_block, generator) => {
 		const active_channel = generator.currentI2cChannel() || "BC";

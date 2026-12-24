@@ -4,6 +4,7 @@ import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { layoutComponents } from "@leaphy-robotics/schemas";
 import { getContext } from "svelte";
 import { _ } from "svelte-i18n";
+import Shields from "$domain/blockly/shields.svelte";
 import { Icon } from "$lib/components/ui/icon/index.js";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import { track } from "$state/utils";
@@ -16,6 +17,7 @@ const canvas = document.createElement("canvas");
 let image = $state<string>();
 $effect(() => {
 	track(WorkspaceState.code);
+	track(Shields.current);
 	layoutComponents(canvas, arduino.builder).then(() => {
 		image = canvas.toDataURL();
 	});

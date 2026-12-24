@@ -58,6 +58,8 @@ describe("circuit schema", () => {
 
 	beforeEach(() => {
 		arduino.boardType = "l_nano";
+		arduino.robotType = "l_starling";
+		arduino.shields = { i2c: false, motors: false };
 		workspace = new Blockly.Workspace();
 		stack = workspace.newBlock("leaphy_start").getInput("STACK")
 			?.connection as Blockly.Connection;
@@ -133,5 +135,192 @@ describe("circuit schema", () => {
 		expect(wires("digital-2")).toEqual(threePin("Out", "3V3", "GND"));
 		expect(wires("analog-A0")).toEqual(threePin("Out", "VCC", "GND"));
 		expect(wires("servo-3")).toEqual(threePin("pulse", "vcc", "gnd"));
+	});
+
+	it("puts a button between the pin and its own ground for a pull-up", () => {
+		add("digital_read_pullup", { PIN: "7" });
+
+		expect(wires("button-7")).toEqual({ Out: RED, GND: BLACK });
+		expect(ports("button-7")).toEqual({ Out: "murphy:7", GND: "murphy:7.GND" });
+	});
+
+	it("keeps the pull-up on when the pin is also read without one", () => {
+		add("digital_read_pullup", { PIN: "7" });
+		add("digital_read", { PIN: "7" });
+
+		const code = arduino.workspaceToCode(workspace);
+		expect(code).toContain("pinMode(7, INPUT_PULLUP);");
+		expect(code).not.toContain("pinMode(7, INPUT);");
+	});
+
+	/** Which port of the board every port of the given component is on */
+	const ports = (component: string) => {
+		arduino.workspaceToCode(workspace);
+
+		const result: Record<string, string> = {};
+		for (const wire of arduino.builder?.wires ?? []) {
+			const a = `${wire.componentA}:${wire.portA}`;
+			const b = `${wire.componentB}:${wire.portB}`;
+			if (wire.componentA === component) result[wire.portA] = b;
+			if (wire.componentB === component) result[wire.portB] = a;
+		}
+		return result;
+	};
+
+	/** The boards that are plugged into each other, from left to right */
+	const boards = () => {
+		arduino.workspaceToCode(workspace);
+		return arduino.builder?.components
+			.find(({ components }) =>
+				components.some(({ id }) => id === arduino.builder?.board.id),
+			)
+			?.components.map(({ id }) => id);
+	};
+
+	it("draws the motors of the Original on its motor board", () => {
+		arduino.robotType = "l_original";
+		add("leaphy_original_move_motors", { MOTOR_DIRECTION: "1" });
+		add("leaphy_original_set_motor", { MOTOR_TYPE: "9" });
+
+		expect(boards()).toEqual(["motor-shield", "murphy", "murphy-i2c"]);
+		expect(ports("motor-left")).toEqual({
+			"+": "motor-shield:A+",
+			"-": "motor-shield:A-",
+		});
+		expect(ports("motor-right")).toEqual({
+			"+": "motor-shield:B+",
+			"-": "motor-shield:B-",
+		});
+		expect(wires("motor-left")).toEqual({ "+": RED, "-": BLACK });
+		expect(arduino.builder?.wires).toHaveLength(4);
+	});
+
+	it("keeps the RGB LED of the Original away from its motor pins", () => {
+		arduino.robotType = "l_original";
+		add("leaphy_original_set_led");
+
+		expect(ports("rgb")).toEqual({
+			R: "murphy:5",
+			G: "murphy:6",
+			B: "murphy:7",
+			GND: "murphy:D8",
+		});
+	});
+
+	it("still has a circuit for an Original with an Uno", () => {
+		arduino.robotType = "l_original";
+		arduino.boardType = "l_uno";
+		add("leaphy_original_move_motors");
+		add("leaphy_original_set_led");
+		add("leaphy_sonar_read");
+
+		expect(boards()).toContain("motor-shield");
+	});
+
+	it("wires the parts of the Flitz to its own shield", () => {
+		arduino.robotType = "l_flitz_nano";
+		add("leaphy_flitz_nano_read_stomach_sensor");
+		add("leaphy_flitz_nano_read_hand_sensor");
+		add("leaphy_flitz_led");
+		add("leaphy_servo_write", { SERVO_PIN: "3" });
+		add("leaphy_i2c_gesture");
+
+		expect(boards()).toEqual(["delphi"]);
+		expect(ports("belly-sensor")).toEqual({
+			Out: "delphi:D2",
+			"3V3": "delphi:D2.3V3",
+			GND: "delphi:D2.GND",
+		});
+		expect(ports("hand-sensor")).toEqual({
+			Out: "delphi:A0",
+			VCC: "delphi:A0.3V3",
+			GND: "delphi:A0.GND",
+		});
+		expect(ports("nose-light")).toEqual({
+			R: "delphi:D11",
+			G: "delphi:D10",
+			B: "delphi:D9",
+			GND: "delphi:D8",
+		});
+		expect(ports("servo-3")).toMatchObject({ pulse: "delphi:3" });
+		expect(ports("gesture-null")).toMatchObject({
+			SDA: "delphi:SDA",
+			SCL: "delphi:SCL",
+		});
+	});
+
+	it("only draws a motor board for the Original", () => {
+		add("leaphy_original_move_motors");
+
+		expect(boards()).toEqual(["murphy", "murphy-i2c"]);
+		expect(arduino.builder?.wires).toEqual([]);
+	});
+
+	describe("a loose Nano", () => {
+		const SONAR = { TRIG_PIN: "DEFAULT", ECHO_PIN: "DEFAULT" };
+		const onMurphy = {
+			VCC: "murphy:17.3V3",
+			TRIG: "murphy:17",
+			ECHO: "murphy:16",
+			GND: "murphy:17.GND",
+		};
+		const onShield = {
+			VCC: "murphy-i2c:VCC",
+			TRIG: "murphy-i2c:TRIG",
+			ECHO: "murphy-i2c:ECHO",
+			GND: "murphy-i2c:GND",
+		};
+
+		beforeEach(() => {
+			arduino.robotType = "l_nano";
+		});
+
+		it("has no shields when no block needs them", () => {
+			add("leaphy_sonar_read", SONAR);
+
+			expect(boards()).toEqual(["murphy"]);
+			expect(ports("ultrasonic-17-16")).toEqual(onMurphy);
+		});
+
+		it("gets the motor shield with a motor block", () => {
+			add("leaphy_original_set_motor", { MOTOR_TYPE: "9" });
+
+			expect(boards()).toEqual(["motor-shield", "murphy"]);
+			expect(ports("motor-left")).toEqual({
+				"+": "motor-shield:A+",
+				"-": "motor-shield:A-",
+			});
+		});
+
+		it("gets the I2C shield with an I2C channel, also for a sonar before it", () => {
+			add("leaphy_sonar_read", SONAR);
+			add("i2c_use_channel", { CHANNEL: "2" });
+
+			expect(boards()).toEqual(["murphy", "murphy-i2c"]);
+			expect(ports("ultrasonic-17-16")).toEqual(onShield);
+		});
+
+		it("shows the shields that are chosen", () => {
+			arduino.shields = { i2c: true, motors: true };
+			add("leaphy_sonar_read", SONAR);
+
+			expect(boards()).toEqual(["motor-shield", "murphy", "murphy-i2c"]);
+			expect(ports("ultrasonic-17-16")).toEqual(onShield);
+		});
+
+		it("wires a sonar the same way with a Nano ESP32", () => {
+			arduino.boardType = "l_nano_esp32";
+			add("leaphy_sonar_read", SONAR);
+
+			expect(Object.values(ports("ultrasonic-A3-A2"))).toEqual(
+				expect.arrayContaining(["murphy:A3", "murphy:A2", "murphy:A3.3V3"]),
+			);
+		});
+	});
+
+	it("leaves the boards of a robot alone, whatever shields are chosen", () => {
+		arduino.shields = { i2c: false, motors: true };
+
+		expect(boards()).toEqual(["murphy", "murphy-i2c"]);
 	});
 });

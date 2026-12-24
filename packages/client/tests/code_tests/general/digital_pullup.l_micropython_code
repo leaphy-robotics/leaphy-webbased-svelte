@@ -1,0 +1,6 @@
+pin_d4 = Pin("D4", Pin.IN, Pin.PULL_UP)
+pin_d5 = Pin("D5", Pin.IN)
+
+def leaphy_program():
+  print((pin_d4.value()))
+  print((pin_d5.value()))

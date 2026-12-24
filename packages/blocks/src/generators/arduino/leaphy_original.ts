@@ -1,4 +1,4 @@
-import { RGBFlitz } from "@leaphy-robotics/schemas/src";
+import { MotorLeft, MotorRight, RGBFlitz } from "@leaphy-robotics/schemas/src";
 import Servo from "@leaphy-robotics/schemas/src/components/servo";
 import type { Block } from "blockly/core";
 import { MotorDirection } from "../../blocks/leaphy_original";
@@ -28,7 +28,52 @@ function getOriginalMotorPins(boardType: string) {
 }
 
 function getCodeGenerators(arduino: Arduino) {
+	function addOriginalMotorsToSchema() {
+		if (!arduino.builder?.motors) return;
+
+		const { motors } = arduino.builder;
+		const left = arduino.builder.add("motor-left", MotorLeft);
+		const right = arduino.builder.add("motor-right", MotorRight);
+		// The motors come first, so they're drawn on the side of the board they plug into
+		arduino.builder.connectCable(
+			[left.port("+"), motors.port("A+")],
+			[left.port("-"), motors.port("A-")],
+		);
+		arduino.builder.connectCable(
+			[right.port("+"), motors.port("B+")],
+			[right.port("-"), motors.port("B-")],
+		);
+	}
+
+	/**
+	 * Shows the speed of a wheel in the debugger, as the student wrote it (-255 to 255).
+	 * The code it returns still has the speed as its value.
+	 */
+	function debugMotor(motor: "left" | "right", speed: string, forward = true) {
+		if (!arduino.debugging) return speed;
+
+		const debug = arduino.createDebug("original-motors", {
+			type: "motors",
+			values: 2,
+			max: 255,
+			name: arduino.debugName("DEBUG_MOTORS"),
+		});
+		// The debugger expects the right wheel mirrored, like the servos of the Starling
+		if (motor === "left") {
+			return forward ? debug(speed, 0) : `-${debug(`-(${speed})`, 0)}`;
+		}
+		return forward ? `-${debug(`-(${speed})`, 1)}` : debug(speed, 1);
+	}
+
+	/** Compensates for the low voltage of slow PWM signals on the Nano */
+	function compensateSpeed(literal: string, speed: string) {
+		if (!arduino.boardType.includes("nano")) return speed;
+		if (!(Number.parseInt(literal) > 0)) return speed;
+		return `map(${speed}, 0, 255, 100, 255)`;
+	}
+
 	function addOriginalMotorCode() {
+		addOriginalMotorsToSchema();
 		const motorPins = getOriginalMotorPins(arduino.boardType);
 		arduino.addDeclaration("leaphy_original_motor_code", ORIGINAL_MOTOR_CODE);
 		for (const { direction, pwm } of [motorPins.left, motorPins.right]) {
@@ -50,15 +95,15 @@ function getCodeGenerators(arduino: Arduino) {
 		if (arduino.builder) {
 			const servoLeft = arduino.builder.add("servo_left", Servo);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port("D12"), servoLeft.port("pulse")],
-				[arduino.builder.murphy.port("D12.3V3"), servoLeft.port("vcc")],
-				[arduino.builder.murphy.port("D12.GND"), servoLeft.port("gnd")],
+				[arduino.builder.board.port("D12"), servoLeft.port("pulse")],
+				[arduino.builder.board.port("D12.3V3"), servoLeft.port("vcc")],
+				[arduino.builder.board.port("D12.GND"), servoLeft.port("gnd")],
 			);
 			const servoRight = arduino.builder.add("servo_right", Servo);
 			arduino.builder.connectCable(
-				[arduino.builder.murphy.port("D13"), servoRight.port("pulse")],
-				[arduino.builder.murphy.port("D13.3V3"), servoRight.port("vcc")],
-				[arduino.builder.murphy.port("D13.GND"), servoRight.port("gnd")],
+				[arduino.builder.board.port("D13"), servoRight.port("pulse")],
+				[arduino.builder.board.port("D13.3V3"), servoRight.port("vcc")],
+				[arduino.builder.board.port("D13.GND"), servoRight.port("gnd")],
 			);
 		}
 	}
@@ -89,10 +134,10 @@ function getCodeGenerators(arduino: Arduino) {
 			if (arduino.builder) {
 				const led = arduino.builder.add("rgb", RGBFlitz);
 				arduino.builder.connectCable(
-					[arduino.builder.murphy.port(pin_red.toString()), led.port("R")],
-					[arduino.builder.murphy.port(pin_green.toString()), led.port("G")],
-					[arduino.builder.murphy.port(pin_blue.toString()), led.port("B")],
-					[arduino.builder.murphy.port("D8"), led.port("GND")],
+					[arduino.builder.board.port(pin_red.toString()), led.port("R")],
+					[arduino.builder.board.port(pin_green.toString()), led.port("G")],
+					[arduino.builder.board.port(pin_blue.toString()), led.port("B")],
+					[arduino.builder.board.port("D8"), led.port("GND")],
 				);
 			}
 
@@ -123,20 +168,14 @@ function getCodeGenerators(arduino: Arduino) {
 
 	arduino.forBlock.leaphy_original_set_motor = (block) => {
 		const dropdown_Type = block.getFieldValue("MOTOR_TYPE");
-		let speed =
+		const speed =
 			arduino.valueToCode(block, "MOTOR_SPEED", arduino.ORDER_ATOMIC) || "100";
-		const motorPins = getOriginalMotorPins(arduino.boardType);
-		const pins = dropdown_Type === "9" ? motorPins.left : motorPins.right;
+		const motor = dropdown_Type === "9" ? "left" : "right";
+		const pins = getOriginalMotorPins(arduino.boardType)[motor];
 
 		addOriginalMotorCode();
-		if (arduino.boardType.includes("nano")) {
-			if (Number.parseInt(speed) > 0) {
-				// Map the speed to a range of 100 - 255 to compensate for low PWM signal voltage
-				speed = `map(${speed}, 0, 255, 100, 255)`;
-			}
-		}
 
-		return `setMotorSpeed(${pins.direction}, ${pins.pwm}, ${speed});\n`;
+		return `setMotorSpeed(${pins.direction}, ${pins.pwm}, ${compensateSpeed(speed, debugMotor(motor, speed))});\n`;
 	};
 
 	arduino.forBlock.leaphy_click_set_motor =
@@ -144,38 +183,26 @@ function getCodeGenerators(arduino: Arduino) {
 
 	arduino.forBlock.leaphy_original_move_motors = (block) => {
 		const direction = block.getFieldValue("MOTOR_DIRECTION") as MotorDirection;
-		let speed =
+		const speed =
 			arduino.valueToCode(block, "MOTOR_SPEED", arduino.ORDER_ATOMIC) || "100";
 		const motorPins = getOriginalMotorPins(arduino.boardType);
 
 		addOriginalMotorCode();
 
-		const motorDirections: Record<MotorDirection, [number, number]> =
-			arduino.boardType.includes("nano")
-				? {
-						[MotorDirection.FORWARD]: [0, 0],
-						[MotorDirection.BACKWARD]: [1, 1],
-						[MotorDirection.LEFT]: [1, 0],
-						[MotorDirection.RIGHT]: [0, 1],
-					}
-				: {
-						[MotorDirection.FORWARD]: [1, 1],
-						[MotorDirection.BACKWARD]: [0, 0],
-						[MotorDirection.LEFT]: [0, 1],
-						[MotorDirection.RIGHT]: [1, 0],
-					};
-		const [leftDirection, rightDirection] = motorDirections[direction];
-
-		if (arduino.boardType.includes("nano")) {
-			// Map the speed to a range of 100 - 255 to compensate for low PWM signal voltage
-			if (Number.parseInt(speed) > 0) {
-				speed = `map(${speed}, 0, 255, 100, 255)`;
-			}
-		}
+		// 1 is forward, the same as a positive speed in the block for a single motor
+		const motorDirections: Record<MotorDirection, [number, number]> = {
+			[MotorDirection.FORWARD]: [1, 1],
+			[MotorDirection.BACKWARD]: [0, 0],
+			[MotorDirection.LEFT]: [0, 1],
+			[MotorDirection.RIGHT]: [1, 0],
+		};
+		const [left, right] = motorDirections[direction];
+		const leftSpeed = debugMotor("left", speed, !!left);
+		const rightSpeed = debugMotor("right", speed, !!right);
 
 		return (
-			`setMotorSpeed(${motorPins.left.direction}, ${motorPins.left.pwm}, ${leftDirection}, ${speed});\n` +
-			`setMotorSpeed(${motorPins.right.direction}, ${motorPins.right.pwm}, ${rightDirection}, ${speed});\n`
+			`setMotorSpeed(${motorPins.left.direction}, ${motorPins.left.pwm}, ${left}, ${compensateSpeed(speed, leftSpeed)});\n` +
+			`setMotorSpeed(${motorPins.right.direction}, ${motorPins.right.pwm}, ${right}, ${compensateSpeed(speed, rightSpeed)});\n`
 		);
 	};
 

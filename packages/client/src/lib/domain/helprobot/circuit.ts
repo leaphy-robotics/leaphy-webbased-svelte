@@ -8,25 +8,31 @@
  *   part ultrasonic-7-8 is ultrasonic
  *   cable ultrasonic-7-8:Trig <-> board:D7, ultrasonic-7-8:Echo <-> board:D8, …
  *
- * `board` is the robot's main board and `i2c-addon` the I2C add-on on top of it.
+ * `board` is the robot's main board, `i2c-addon` the I2C add-on and `motor-board`
+ * the board for DC motors that plug into it. Which ones there are depends on the
+ * robot the generator is set to, and on a loose Nano on what is plugged into them.
  * A cable line is one connector: its wires in the order they sit in the plug.
  */
 import { arduino } from "@leaphy-robotics/leaphy-blocks";
+import type { Component, ComponentBuilder } from "@leaphy-robotics/schemas";
 import * as schemas from "@leaphy-robotics/schemas";
-import { type Component, ComponentBuilder } from "@leaphy-robotics/schemas";
 import type * as Blockly from "blockly";
 
 const BOARD = "board";
 const ADDON = "i2c-addon";
+const MOTORS = "motor-board";
 
 /** The parts the app can draw, by the name the help robot uses for them. */
 const PARTS: Record<string, Component> = {
+	button: schemas.Button,
 	gas: schemas.Gas,
 	"gesture-light": schemas.GestureLight,
 	led: schemas.Led,
 	"light-sensor": schemas.LightSensor,
 	"line-sensor": schemas.LineSensor,
 	"rgb-flitz": schemas.RGBFlitz,
+	"motor-left": schemas.MotorLeft,
+	"motor-right": schemas.MotorRight,
 	servo: schemas.servo,
 	tof: schemas.ToF,
 	temperature: schemas.Temperature,
@@ -36,10 +42,11 @@ const PARTS: Record<string, Component> = {
 const partName = (component: Component) =>
 	Object.entries(PARTS).find(([, part]) => part === component)?.[0];
 
-/** The board and add-on have fixed ids in a builder; everything else keeps its own. */
+/** The boards have fixed ids in a builder; everything else keeps its own. */
 function publicId(builder: ComponentBuilder, id: string) {
-	if (id === builder.murphy.id) return BOARD;
-	if (id === builder.i2c.id) return ADDON;
+	if (id === builder.board.id) return BOARD;
+	if (id === builder.i2c?.id) return ADDON;
+	if (id === builder.motors?.id) return MOTORS;
 	return id.replace(/[\s:,]/g, "_");
 }
 
@@ -73,11 +80,14 @@ export function hasWiring(circuit: string) {
 
 /** Rebuilds the diagram from text. Throws when a part or connector doesn't exist. */
 export function parseCircuit(circuit: string): ComponentBuilder {
-	const builder = new ComponentBuilder();
-	const parts = new Map([
-		[BOARD, builder.murphy],
-		[ADDON, builder.i2c],
-	]);
+	// A loose Nano has the shields that something is plugged into
+	const builder = arduino.createCircuit({
+		i2c: circuit.includes(`${ADDON}:`),
+		motors: circuit.includes(`${MOTORS}:`),
+	});
+	const parts = new Map([[BOARD, builder.board]]);
+	if (builder.i2c) parts.set(ADDON, builder.i2c);
+	if (builder.motors) parts.set(MOTORS, builder.motors);
 
 	const port = (end: string) => {
 		const split = end.indexOf(":");
