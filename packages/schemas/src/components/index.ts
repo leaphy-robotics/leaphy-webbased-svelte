@@ -3,6 +3,7 @@ export interface Component {
 	mappings: Record<string, string>;
 }
 
+export { default as Button } from "./button";
 export { default as Delphi } from "./delphi";
 export { default as Gas } from "./gas";
 export { default as GestureLight } from "./gesture-light";

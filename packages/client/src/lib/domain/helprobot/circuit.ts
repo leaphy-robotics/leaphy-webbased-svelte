@@ -24,6 +24,7 @@ const MOTORS = "motor-board";
 
 /** The parts the app can draw, by the name the help robot uses for them. */
 const PARTS: Record<string, Component> = {
+	button: schemas.Button,
 	gas: schemas.Gas,
 	"gesture-light": schemas.GestureLight,
 	led: schemas.Led,

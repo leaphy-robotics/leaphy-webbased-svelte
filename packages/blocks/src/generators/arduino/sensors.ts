@@ -1,4 +1,4 @@
-import { Gas } from "@leaphy-robotics/schemas";
+import { Button, Gas } from "@leaphy-robotics/schemas";
 import {
 	GestureLight,
 	LightSensor,
@@ -118,7 +118,30 @@ export default function getCodeGenerators(arduino: Arduino) {
 				[arduino.builder.board.port(pin), sensor.port("Out")],
 			);
 		}
-		arduino.setups_[`setup_input_${pin}`] = `pinMode(${pin}, INPUT);`;
+		arduino.addSetup(`setup_input_${pin}`, `pinMode(${pin}, INPUT);`);
+		const debug = arduino.createDebug(`digital-input-${pin}`, {
+			type: "basic",
+			name: arduino.debugName("DEBUG_DIGITAL_INPUT", pin),
+			values: 1,
+		});
+		return [debug(`digitalRead(${pin})`), arduino.ORDER_ATOMIC];
+	};
+
+	arduino.forBlock.digital_read_pullup = (block) => {
+		const pin = arduino.getPinMapping(block, "PIN");
+		if (arduino.builder) {
+			const button = arduino.builder.add(`button-${pin}`, Button);
+			arduino.builder.connectCable(
+				[arduino.builder.board.port(pin), button.port("Out")],
+				[arduino.builder.board.port(`${pin}.GND`), button.port("GND")],
+			);
+		}
+		// Wins from a normal read of the same pin, which works with the pull-up on too
+		arduino.addSetup(
+			`setup_input_${pin}`,
+			`pinMode(${pin}, INPUT_PULLUP);`,
+			true,
+		);
 		const debug = arduino.createDebug(`digital-input-${pin}`, {
 			type: "basic",
 			name: arduino.debugName("DEBUG_DIGITAL_INPUT", pin),

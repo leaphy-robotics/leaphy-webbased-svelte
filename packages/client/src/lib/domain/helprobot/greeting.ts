@@ -13,6 +13,7 @@ import { currentCircuit } from "./circuit";
 
 /** Translation keys for the parts the app can recognise in a program. */
 const PART_NAMES: Record<string, string> = {
+	button: "HELPROBOT_PART_BUTTON",
 	gas: "HELPROBOT_PART_GAS",
 	"gesture-light": "HELPROBOT_PART_GESTURE",
 	led: "HELPROBOT_PART_LED",

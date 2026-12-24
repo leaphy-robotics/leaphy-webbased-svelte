@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
  * What a pin reads. Digital: a button puts voltage on the wire or takes it
- * off, and the pin says 1 or 0. Analog: a dial lets more or less through, and
+ * off, and the pin says 1 or 0. Pull-up: the pin keeps voltage on the wire by
+ * itself, until the button takes it to ground. Analog: a dial lets more or less through, and
  * the pin says how much, from 0 to 1023.
  */
 import { faBolt } from "@fortawesome/free-solid-svg-icons";
@@ -9,7 +10,7 @@ import { ease, Loop, partAt, sum } from "./loop.svelte";
 import Readout from "./Readout.svelte";
 
 interface Props {
-	kind: "digital" | "analog";
+	kind: "digital" | "pullup" | "analog";
 	playing: boolean;
 	/** The step of the explanation that is on screen (0 to 2) */
 	step?: number;
@@ -18,7 +19,9 @@ interface Props {
 let { kind, playing, step = $bindable(0), label }: Props = $props();
 
 // svelte-ignore state_referenced_locally
-const digital = kind === "digital";
+const digital = kind !== "analog";
+// svelte-ignore state_referenced_locally
+const pullup = kind === "pullup";
 const PARTS = digital ? [3500, 3500, 3500] : [3500, 4000, 4000, 1000];
 const WIRE = digital ? 86 : 70;
 
@@ -32,7 +35,7 @@ const part = $derived(partAt(loop.t, PARTS));
 /** How much voltage is on the wire, from 0 to 1 */
 const level = $derived(
 	digital
-		? [0, 1, 0][part.index]
+		? (pullup ? [1, 0, 1] : [0, 1, 0])[part.index]
 		: [
 				0.5,
 				0.5 + 0.5 * ease(part.progress),
@@ -40,6 +43,9 @@ const level = $derived(
 				0.5 * ease(part.progress),
 			][part.index],
 );
+
+/** Without a pull-up the button puts voltage on the wire, with one it takes it away */
+const pressed = $derived(pullup ? level === 0 : level === 1);
 
 $effect(() => {
 	step = [0, 1, 2, 0][part.index];
@@ -53,7 +59,7 @@ $effect(() => {
 	<line x1="92" y1={WIRE} x2="250" y2={WIRE} class="bead dominant" opacity={level} />
 
 	{#if digital}
-		<rect x="44" y={level ? 64 : 54} width="36" height="26" rx="6" class="white line" />
+		<rect x="44" y={pressed ? 64 : 54} width="36" height="26" rx="6" class="white line" />
 		<rect x="32" y="74" width="60" height="24" rx="6" class="chip line" />
 	{:else}
 		<circle cx="62" cy="70" r="30" class="white line" />

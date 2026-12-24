@@ -51,6 +51,7 @@ export default [
 				defaultExpanded: true,
 				blocks: [
 					{ type: "digital_read" },
+					{ type: "digital_read_pullup" },
 					{
 						type: "analog_read",
 						robots: [...robotGroups.ALL, RobotType.L_MICROPYTHON],

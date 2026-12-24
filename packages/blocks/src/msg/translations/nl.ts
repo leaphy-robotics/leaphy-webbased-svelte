@@ -126,6 +126,7 @@ messages.LEAPHY_BUZZ_HERTZ = "Hertz"; // untranslated
 messages.LEAPHY_BUZZ_MS = "ms"; // untranslated
 messages.LEAPHY_CLICK_CATEGORY = "Leaphy Click"; // untranslated
 messages.LEAPHY_DIGITAL_READ = "Lees digipin";
+messages.LEAPHY_DIGITAL_READ_PULLUP = "Lees digipin pull-up";
 messages.LEAPHY_CHOOSE_GAS = "Lees gas";
 messages.LEAPHY_DISPLAY_CLEAR = "Maak display leeg";
 messages.LEAPHY_DISPLAY_DISPLAY = "Toon op display";

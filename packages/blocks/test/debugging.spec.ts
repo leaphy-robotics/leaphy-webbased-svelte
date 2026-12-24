@@ -52,6 +52,7 @@ function channel(number: number, items: BlockJson[]): BlockJson {
 // Every sensor read block with debug output, some of them behind a multiplexer
 const sensorReads: BlockJson[] = [
 	{ type: "digital_read", fields: { PIN: "3" } },
+	{ type: "digital_read_pullup", fields: { PIN: "4" } },
 	{ type: "analog_read", fields: { PIN: "14" } },
 	{ type: "leaphy_sonar_read" },
 	{ type: "leaphy_tof_get_distance" },
@@ -240,6 +241,7 @@ describe("debug output", () => {
 		const names = debuggers.map((d) => d.name);
 		expect(names).toEqual([
 			"Digital input 3",
+			"Digital input 4",
 			"Analog input A0",
 			"Distance sensor (trig 17, echo 16)",
 			"ToF distance",
@@ -271,11 +273,11 @@ describe("debug output", () => {
 		expect(debuggers.find((d) => d.name === "Colour sensor")?.type).toBe("rgb");
 
 		// The colour channel picks the value slot of the RGB debugger
-		expect(code).toContain("DEBUG_VAL(11, 0, getColor(0))");
-		expect(code).toContain("DEBUG_VAL(11, 2, getColor(2))");
+		expect(code).toContain("DEBUG_VAL(12, 0, getColor(0))");
+		expect(code).toContain("DEBUG_VAL(12, 2, getColor(2))");
 		// Wrapping stays a single call, so it binds like the value it wraps
 		expect(code).toContain(
-			"Serial.println((DEBUG_VAL(3, 0, getTOF()) * (DEBUG_VAL(10, 0, getAirPressure()) - 2)));",
+			"Serial.println((DEBUG_VAL(4, 0, getTOF()) * (DEBUG_VAL(11, 0, getAirPressure()) - 2)));",
 		);
 		// The board announces its debuggers from flash, not RAM
 		expect(code).toContain('Serial.println(F("\\n_debug_start_[');

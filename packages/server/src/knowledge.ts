@@ -18,6 +18,7 @@ export const CIRCUIT_SYNTAX = `- "part NAME is KIND" declares a part; NAME is yo
 Kinds and their connectors:
 - ultrasonic: VCC, TRIG, ECHO, GND
 - line-sensor (draws any digital sensor): GND, 3V3, Out
+- button (a push button without a resistor, read with digital_read_pullup: 0 is pressed, 1 is not pressed): Out, GND, on the pin and its own ground (D7 and D7.GND)
 - light-sensor (draws any analog sensor): Out, VCC, GND
 - led (anything switched by one digital pin): VCC, GND
 - rgb-flitz (the RGB led): R, G, B, GND

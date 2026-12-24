@@ -32,6 +32,7 @@ export class MicroPythonGenerator extends PythonGenerator {
 	i2c_channel_clean_ = true;
 
 	private pin_state_: Record<string, PinState> = {};
+	private pull_ups_ = new Set<string>();
 
 	public workspaceToCode(workspace?: Workspace): string {
 		return super.workspaceToCode(workspace);
@@ -42,6 +43,7 @@ export class MicroPythonGenerator extends PythonGenerator {
 		this.i2c_stack_ = [];
 		this.need_i2c_switch_ = false;
 		this.pin_state_ = {};
+		this.pull_ups_.clear();
 	}
 
 	public statementToCode(block: Block, name: string): string {
@@ -136,6 +138,13 @@ export class MicroPythonGenerator extends PythonGenerator {
 		return this.pin_state_[pin_name] === target_state;
 	}
 
+	/** Reserves a digital input that reads 1 when nothing is connected */
+	public reservePullUpPin(pin_name: string): boolean {
+		const reserved = this.reserveDigitalPin(pin_name, true);
+		if (reserved) this.pull_ups_.add(pin_name);
+		return reserved;
+	}
+
 	public reserveAnalogPin(pin_name: string, pin_input: boolean): boolean {
 		let current_state = this.pin_state(pin_name);
 		if (current_state === PinState.UNASSIGNED) {
@@ -198,7 +207,8 @@ export class MicroPythonGenerator extends PythonGenerator {
 				if (pin_state === PinState.PWM) {
 					return `pin_${pin_name.toLowerCase()} = Pin("${pin_name}", Pin.OUT)\npwm_${pin_name.toLowerCase()} = PWM(pin_${pin_name.toLowerCase()})\n`;
 				}
-				return `pin_${pin_name.toLowerCase()} = Pin("${pin_name}", Pin.${pin_state})\n`;
+				const pull = this.pull_ups_.has(pin_name) ? ", Pin.PULL_UP" : "";
+				return `pin_${pin_name.toLowerCase()} = Pin("${pin_name}", Pin.${pin_state}${pull})\n`;
 			})
 			.join("");
 		if (pin_code.length > 0) {

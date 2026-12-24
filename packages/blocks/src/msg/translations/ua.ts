@@ -120,6 +120,7 @@ messages.LEAPHY_BUZZ_HERTZ = "Герц";
 messages.LEAPHY_BUZZ_MS = "мс";
 messages.LEAPHY_CLICK_CATEGORY = "Leaphy Click";
 messages.LEAPHY_DIGITAL_READ = "Зчитати цифровий пін";
+messages.LEAPHY_DIGITAL_READ_PULLUP = "Зчитати цифровий пін pull-up";
 messages.LEAPHY_CHOOSE_GAS = "Зчитати газ";
 messages.LEAPHY_DISPLAY_CLEAR = "Очистити дисплей";
 messages.LEAPHY_DISPLAY_DISPLAY = "Показати на дисплеї";

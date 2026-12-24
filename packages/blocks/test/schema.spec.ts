@@ -137,6 +137,22 @@ describe("circuit schema", () => {
 		expect(wires("servo-3")).toEqual(threePin("pulse", "vcc", "gnd"));
 	});
 
+	it("puts a button between the pin and its own ground for a pull-up", () => {
+		add("digital_read_pullup", { PIN: "7" });
+
+		expect(wires("button-7")).toEqual({ Out: RED, GND: BLACK });
+		expect(ports("button-7")).toEqual({ Out: "murphy:7", GND: "murphy:7.GND" });
+	});
+
+	it("keeps the pull-up on when the pin is also read without one", () => {
+		add("digital_read_pullup", { PIN: "7" });
+		add("digital_read", { PIN: "7" });
+
+		const code = arduino.workspaceToCode(workspace);
+		expect(code).toContain("pinMode(7, INPUT_PULLUP);");
+		expect(code).not.toContain("pinMode(7, INPUT);");
+	});
+
 	/** Which port of the board every port of the given component is on */
 	const ports = (component: string) => {
 		arduino.workspaceToCode(workspace);
