@@ -3,6 +3,7 @@
 	"version": "0.1.0",
 	"description": "Server for the EasyBloqs help robot: keeps the AI key off the client and streams model answers.",
 	"private": true,
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"exports": {
 		"./protocol": "./src/protocol.ts",

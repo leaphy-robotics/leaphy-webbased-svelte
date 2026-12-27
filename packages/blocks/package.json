@@ -35,6 +35,7 @@
 		"dist"
 	],
 	"version": "4.0.0",
+	"license": "GPL-3.0-only",
 	"description": "Leaphy custom Blockly blocks and arduino code generator",
 	"name": "@leaphy-robotics/leaphy-blocks"
 }

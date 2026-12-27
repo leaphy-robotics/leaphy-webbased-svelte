@@ -1,0 +1,130 @@
+Leaphy EasyBloqs: license and third-party notices
+=================================================
+
+Copyright (C) 2024-2026 Leaphy EasyBloqs contributors
+
+Leaphy EasyBloqs is licensed under the GNU General Public License, version 3,
+with additional permissions for elkjs and the embed API. It comes with ABSOLUTELY
+NO WARRANTY.
+
+Source code: https://github.com/leaphy-robotics/leaphy-webbased-svelte
+Exceptions:  GPL-EXCEPTIONS.md in that repository
+License:     licenses/GPL-3.0.txt
+
+The parts below have their own licenses. This file lists the parts that need
+specific notices; the other npm packages are listed in pnpm-lock.yaml in the
+source repository, and each carries its own license.
+
+
+elkjs 0.11.1 (Eclipse Layout Kernel)
+------------------------------------
+Eclipse Public License 2.0, see licenses/EPL-2.0.txt. Used unmodified.
+The source code is available under that license from
+https://github.com/kieler/elkjs and https://github.com/eclipse-elk/elk
+
+
+@leaphy-robotics/webusb-ftdi 1.0.3
+----------------------------------
+GNU Lesser General Public License 3.0, see licenses/LGPL-3.0.txt and
+licenses/GPL-3.0.txt.
+Source code: https://github.com/leaphy-robotics/webusb-ftdi
+
+
+leaphy-blocks
+-------------
+Parts of packages/blocks come from https://github.com/leaphy-robotics/leaphy-blocks
+and have been modified. Apache License 2.0, see licenses/Apache-2.0.txt.
+
+
+Font Awesome Free
+-----------------
+Icons by Font Awesome, https://fontawesome.com. The icons are licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), the code under MIT.
+
+
+ESP32 firmware images
+---------------------
+The .bin files in packages/client/src/assets contain the Arduino core for the
+ESP32, GNU Lesser General Public License 2.1, see licenses/LGPL-2.1.txt, and
+ESP-IDF, Apache License 2.0, see licenses/Apache-2.0.txt.
+Source code: https://github.com/espressif/arduino-esp32 and
+https://github.com/espressif/esp-idf
+
+
+stk500-v2
+---------
+packages/client/src/lib/programmers/STK500v2 is adapted from
+https://github.com/Pinoccio/js-stk500
+
+The MIT License (MIT)
+
+Copyright (c) 2014 Pinoccio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+stk500
+------
+Parts of packages/client/src/lib/programmers/STK500v1 are adapted from
+https://github.com/jacobrosenthal/js-stk500v1
+
+The MIT License (MIT)
+
+Copyright (c) 2014 Jacob Rosenthal
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+
+
+webdfu
+------
+packages/client/src/lib/programmers/DFU is adapted from
+https://github.com/devanlai/webdfu
+
+Copyright (c) 2016, Devan Lai
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+

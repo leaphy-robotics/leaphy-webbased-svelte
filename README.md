@@ -42,3 +42,11 @@ Once merged, it will show up on https://testleaphyeasybloqs.com for integration 
 
 All issues that involve webbased should be reported on the [Leaphy Easybloqs Webbased GitHub](https://github.com/leaphy-robotics/leaphy-webbased/issues) page.
 
+## License
+
+Leaphy EasyBloqs is licensed under the [GNU General Public License v3.0](LICENSE), with two [exceptions](GPL-EXCEPTIONS.md):
+
+- it may be combined with the EPL-2.0 licensed `elkjs`
+- websites and applications that only talk to EasyBloqs through its embed API may use any license
+
+[`packages/teachable-machine`](packages/teachable-machine) is licensed under MIT. Third-party parts keep their own licenses, see the [third-party notices](packages/client/public/third-party-notices.txt).
