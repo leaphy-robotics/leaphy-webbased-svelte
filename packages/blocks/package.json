@@ -32,9 +32,12 @@
 		"url": "https://github.com/leaphy-robotics/leaphy-blocks/issues"
 	},
 	"files": [
-		"dist"
+		"dist",
+		"LICENSE-APACHE",
+		"GPL-EXCEPTIONS.md"
 	],
 	"version": "4.0.0",
+	"license": "GPL-3.0-only",
 	"description": "Leaphy custom Blockly blocks and arduino code generator",
 	"name": "@leaphy-robotics/leaphy-blocks"
 }
