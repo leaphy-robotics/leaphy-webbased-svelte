@@ -32,9 +32,7 @@
 		"url": "https://github.com/leaphy-robotics/leaphy-blocks/issues"
 	},
 	"files": [
-		"dist",
-		"LICENSE-APACHE",
-		"GPL-EXCEPTIONS.md"
+		"dist"
 	],
 	"version": "4.0.0",
 	"license": "GPL-3.0-only",
