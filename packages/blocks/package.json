@@ -14,6 +14,8 @@
 		"@babel/core": "^8.0.1",
 		"@babel/preset-env": "^8.0.2",
 		"@blockly/field-bitmap": "^6.0.9",
+		"@leaphy-robotics/compiler": "workspace:*",
+		"@leaphy-robotics/compiler-objects": "workspace:*",
 		"@eslint/js": "^10.0.1",
 		"babel-loader": "^10.1.1",
 		"eslint": "^10.9.1",

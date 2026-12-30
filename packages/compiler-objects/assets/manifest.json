@@ -1,0 +1,1686 @@
+{
+	"boards": {
+		"arduino:avr:nano": {
+			"board": {
+				"toolchain": "avr",
+				"chip": "atmega328p",
+				"chipHeader": "iom328p.h",
+				"architecture": "avr5",
+				"flashSegments": 1,
+				"dataStart": "0x800100",
+				"ram": 2048,
+				"variant": "eightanaloginputs",
+				"defines": [
+					"__AVR_ATmega328P__",
+					"__AVR_DEVICE_NAME__=atmega328p",
+					"F_CPU=16000000L",
+					"ARDUINO=10808",
+					"ARDUINO_ARCH_AVR",
+					"ARDUINO_AVR_NANO"
+				],
+				"flash": 30720
+			},
+			"version": "cff28d03a18f72f2",
+			"architecture": "avr",
+			"headers": "headers/avr",
+			"core": "objects/nano/core",
+			"systemIncludes": [
+				"/toolchain/gcc/include",
+				"/toolchain/gcc/include-fixed",
+				"/toolchain/include"
+			],
+			"includes": [
+				"/arduino/core",
+				"/arduino/libraries/EEPROM",
+				"/arduino/libraries/SoftwareSerial",
+				"/arduino/libraries/SPI",
+				"/arduino/libraries/Wire",
+				"/arduino/variants/eightanaloginputs"
+			],
+			"flags": {
+				"c": [],
+				"cpp": [],
+				"link": []
+			},
+			"libraries": {
+				"Adafruit ADS1X15": {
+					"objects": "objects/nano/Adafruit_ADS1X15",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BMP280 Library": {
+					"objects": "objects/nano/Adafruit_BMP280_Library",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BusIO": {
+					"objects": "objects/nano/Adafruit_BusIO",
+					"dependencies": []
+				},
+				"Adafruit GFX Library": {
+					"objects": "objects/nano/Adafruit_GFX_Library",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit LSM6DS": {
+					"objects": "objects/nano/Adafruit_LSM6DS",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SGP30 Sensor": {
+					"objects": "objects/nano/Adafruit_SGP30_Sensor",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SH110X": {
+					"objects": "objects/nano/Adafruit_SH110X",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SSD1306": {
+					"objects": "objects/nano/Adafruit_SSD1306",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit TCS34725": {
+					"objects": "objects/nano/Adafruit_TCS34725",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit Unified Sensor": {
+					"objects": "objects/nano/Adafruit_Unified_Sensor",
+					"dependencies": []
+				},
+				"Adafruit_VL53L0X": {
+					"objects": "objects/nano/Adafruit_VL53L0X",
+					"dependencies": [
+						"Adafruit SSD1306",
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Arduino_APDS9960": {
+					"objects": "objects/nano/Arduino_APDS9960",
+					"dependencies": []
+				},
+				"ArduinoJson": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"DS3231": {
+					"objects": "objects/nano/DS3231",
+					"dependencies": []
+				},
+				"FastLED": {
+					"objects": "objects/nano/FastLED",
+					"dependencies": []
+				},
+				"Leaphy Extensions": {
+					"objects": "objects/nano/Leaphy_Extensions",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"LiquidCrystal_PCF8574": {
+					"objects": "objects/nano/LiquidCrystal_PCF8574",
+					"dependencies": []
+				},
+				"List": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"SD": {
+					"objects": "objects/nano/SD",
+					"dependencies": []
+				},
+				"Servo": {
+					"objects": "objects/nano/Servo",
+					"dependencies": []
+				},
+				"SparkFun TMP102 Breakout": {
+					"objects": "objects/nano/SparkFun_TMP102_Breakout",
+					"dependencies": []
+				},
+				"TaskScheduler": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"TCA9534": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				}
+			}
+		},
+		"arduino:avr:uno": {
+			"board": {
+				"toolchain": "avr",
+				"chip": "atmega328p",
+				"chipHeader": "iom328p.h",
+				"architecture": "avr5",
+				"flashSegments": 1,
+				"dataStart": "0x800100",
+				"ram": 2048,
+				"variant": "standard",
+				"defines": [
+					"__AVR_ATmega328P__",
+					"__AVR_DEVICE_NAME__=atmega328p",
+					"F_CPU=16000000L",
+					"ARDUINO=10808",
+					"ARDUINO_ARCH_AVR",
+					"ARDUINO_AVR_UNO"
+				],
+				"flash": 32256
+			},
+			"version": "619f1c2b885b72a5",
+			"architecture": "avr",
+			"headers": "headers/avr",
+			"core": "objects/uno/core",
+			"systemIncludes": [
+				"/toolchain/gcc/include",
+				"/toolchain/gcc/include-fixed",
+				"/toolchain/include"
+			],
+			"includes": [
+				"/arduino/core",
+				"/arduino/libraries/EEPROM",
+				"/arduino/libraries/SoftwareSerial",
+				"/arduino/libraries/SPI",
+				"/arduino/libraries/Wire",
+				"/arduino/variants/standard"
+			],
+			"flags": {
+				"c": [],
+				"cpp": [],
+				"link": []
+			},
+			"libraries": {
+				"Adafruit ADS1X15": {
+					"objects": "objects/nano/Adafruit_ADS1X15",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BMP280 Library": {
+					"objects": "objects/nano/Adafruit_BMP280_Library",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BusIO": {
+					"objects": "objects/nano/Adafruit_BusIO",
+					"dependencies": []
+				},
+				"Adafruit GFX Library": {
+					"objects": "objects/nano/Adafruit_GFX_Library",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit LSM6DS": {
+					"objects": "objects/nano/Adafruit_LSM6DS",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SGP30 Sensor": {
+					"objects": "objects/nano/Adafruit_SGP30_Sensor",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SH110X": {
+					"objects": "objects/nano/Adafruit_SH110X",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SSD1306": {
+					"objects": "objects/nano/Adafruit_SSD1306",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit TCS34725": {
+					"objects": "objects/nano/Adafruit_TCS34725",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit Unified Sensor": {
+					"objects": "objects/nano/Adafruit_Unified_Sensor",
+					"dependencies": []
+				},
+				"Adafruit_VL53L0X": {
+					"objects": "objects/nano/Adafruit_VL53L0X",
+					"dependencies": [
+						"Adafruit SSD1306",
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Arduino_APDS9960": {
+					"objects": "objects/nano/Arduino_APDS9960",
+					"dependencies": []
+				},
+				"ArduinoJson": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"DS3231": {
+					"objects": "objects/nano/DS3231",
+					"dependencies": []
+				},
+				"FastLED": {
+					"objects": "objects/nano/FastLED",
+					"dependencies": []
+				},
+				"Leaphy Extensions": {
+					"objects": "objects/nano/Leaphy_Extensions",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"LiquidCrystal_PCF8574": {
+					"objects": "objects/nano/LiquidCrystal_PCF8574",
+					"dependencies": []
+				},
+				"List": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"SD": {
+					"objects": "objects/nano/SD",
+					"dependencies": []
+				},
+				"Servo": {
+					"objects": "objects/nano/Servo",
+					"dependencies": []
+				},
+				"SparkFun TMP102 Breakout": {
+					"objects": "objects/nano/SparkFun_TMP102_Breakout",
+					"dependencies": []
+				},
+				"TaskScheduler": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"TCA9534": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				}
+			}
+		},
+		"arduino:avr:mega": {
+			"board": {
+				"toolchain": "avr",
+				"chip": "atmega2560",
+				"chipHeader": "iomxx0_1.h",
+				"architecture": "avr6",
+				"flashSegments": 4,
+				"dataStart": "0x800200",
+				"variant": "mega",
+				"defines": [
+					"__AVR_ATmega2560__",
+					"__AVR_DEVICE_NAME__=atmega2560",
+					"F_CPU=16000000L",
+					"ARDUINO=10808",
+					"ARDUINO_ARCH_AVR",
+					"ARDUINO_AVR_MEGA2560"
+				],
+				"flash": 253952,
+				"ram": 8192
+			},
+			"version": "ebf002add698d4dd",
+			"architecture": "avr",
+			"headers": "headers/avr",
+			"core": "objects/mega/core",
+			"systemIncludes": [
+				"/toolchain/gcc/include",
+				"/toolchain/gcc/include-fixed",
+				"/toolchain/include"
+			],
+			"includes": [
+				"/arduino/core",
+				"/arduino/libraries/EEPROM",
+				"/arduino/libraries/SoftwareSerial",
+				"/arduino/libraries/SPI",
+				"/arduino/libraries/Wire",
+				"/arduino/variants/mega"
+			],
+			"flags": {
+				"c": [],
+				"cpp": [],
+				"link": []
+			},
+			"libraries": {
+				"Adafruit ADS1X15": {
+					"objects": "objects/mega/Adafruit_ADS1X15",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BMP280 Library": {
+					"objects": "objects/mega/Adafruit_BMP280_Library",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BusIO": {
+					"objects": "objects/mega/Adafruit_BusIO",
+					"dependencies": []
+				},
+				"Adafruit GFX Library": {
+					"objects": "objects/mega/Adafruit_GFX_Library",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit LSM6DS": {
+					"objects": "objects/mega/Adafruit_LSM6DS",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SGP30 Sensor": {
+					"objects": "objects/mega/Adafruit_SGP30_Sensor",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SH110X": {
+					"objects": "objects/mega/Adafruit_SH110X",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SSD1306": {
+					"objects": "objects/mega/Adafruit_SSD1306",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit TCS34725": {
+					"objects": "objects/mega/Adafruit_TCS34725",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit Unified Sensor": {
+					"objects": "objects/mega/Adafruit_Unified_Sensor",
+					"dependencies": []
+				},
+				"Adafruit_VL53L0X": {
+					"objects": "objects/mega/Adafruit_VL53L0X",
+					"dependencies": [
+						"Adafruit SSD1306",
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Arduino_APDS9960": {
+					"objects": "objects/mega/Arduino_APDS9960",
+					"dependencies": []
+				},
+				"ArduinoJson": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"DS3231": {
+					"objects": "objects/mega/DS3231",
+					"dependencies": []
+				},
+				"FastLED": {
+					"objects": "objects/mega/FastLED",
+					"dependencies": []
+				},
+				"Leaphy Extensions": {
+					"objects": "objects/mega/Leaphy_Extensions",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"LiquidCrystal_PCF8574": {
+					"objects": "objects/mega/LiquidCrystal_PCF8574",
+					"dependencies": []
+				},
+				"List": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"SD": {
+					"objects": "objects/mega/SD",
+					"dependencies": []
+				},
+				"Servo": {
+					"objects": "objects/mega/Servo",
+					"dependencies": []
+				},
+				"SparkFun TMP102 Breakout": {
+					"objects": "objects/mega/SparkFun_TMP102_Breakout",
+					"dependencies": []
+				},
+				"TaskScheduler": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"TCA9534": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				}
+			}
+		},
+		"arduino:esp32:nano_nora": {
+			"board": {
+				"toolchain": "xtensa",
+				"memoryType": "qio_opi",
+				"variant": "arduino_nano_nora",
+				"defines": [
+					"ARDUINO_NANO_ESP32",
+					"BOARD_HAS_PIN_REMAP",
+					"BOARD_HAS_PSRAM",
+					"USB_MANUFACTURER=\"Arduino\"",
+					"USB_PRODUCT=\"NanoESP32\"",
+					"ARDUINO_USB_CDC_ON_BOOT=1",
+					"ARDUINO_USB_DFU_ON_BOOT=1",
+					"ARDUINO_USB_MODE=0",
+					"ARDUINO_USB_MSC_ON_BOOT=0",
+					"ARDUINO_RUNNING_CORE=1",
+					"ARDUINO_EVENT_RUNNING_CORE=1",
+					"ARDUINO_ARCH_ESP32",
+					"F_CPU=240000000L",
+					"ARDUINO=10812",
+					"ARDUINO_BOARD=\"Arduino Nano ESP32\"",
+					"ARDUINO_VARIANT=\"arduino_nano_nora\"",
+					"ARDUINO_PARTITION_default",
+					"ESP32=ESP32",
+					"CORE_DEBUG_LEVEL=0"
+				],
+				"flash": 3145728,
+				"ram": 327680
+			},
+			"version": "4ef1c01eaaba77fb",
+			"architecture": "esp32",
+			"headers": "headers/esp32",
+			"core": "objects/nano_nora/core",
+			"systemIncludes": [
+				"/toolchain/include/c++/14.2.0",
+				"/toolchain/include/c++/14.2.0/xtensa-esp-elf/esp32s3/no-rtti",
+				"/toolchain/include/c++/14.2.0/backward",
+				"/toolchain/gcc/include",
+				"/toolchain/gcc/include-fixed",
+				"/toolchain/include"
+			],
+			"includes": [
+				"/sdk/include/newlib/platform_include",
+				"/sdk/include/freertos/config/include",
+				"/sdk/include/freertos/config/include/freertos",
+				"/sdk/include/freertos/config/xtensa/include",
+				"/sdk/include/freertos/FreeRTOS-Kernel/include",
+				"/sdk/include/freertos/FreeRTOS-Kernel/portable/xtensa/include",
+				"/sdk/include/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos",
+				"/sdk/include/freertos/esp_additions/include",
+				"/sdk/include/esp_hw_support/include",
+				"/sdk/include/esp_hw_support/dma/include",
+				"/sdk/include/esp_hw_support/ldo/include",
+				"/sdk/include/esp_hw_support/port/esp32s3",
+				"/sdk/include/esp_hw_support/port/esp32s3/include",
+				"/sdk/include/heap/include",
+				"/sdk/include/log/include",
+				"/sdk/include/soc/include",
+				"/sdk/include/soc/esp32s3",
+				"/sdk/include/soc/esp32s3/include",
+				"/sdk/include/soc/esp32s3/register",
+				"/sdk/include/hal/platform_port/include",
+				"/sdk/include/hal/esp32s3/include",
+				"/sdk/include/hal/include",
+				"/sdk/include/esp_rom/include",
+				"/sdk/include/esp_rom/esp32s3/include",
+				"/sdk/include/esp_rom/esp32s3/include/esp32s3",
+				"/sdk/include/esp_rom/esp32s3",
+				"/sdk/include/esp_common/include",
+				"/sdk/include/esp_system/include",
+				"/sdk/include/xtensa/esp32s3/include",
+				"/sdk/include/xtensa/include",
+				"/sdk/include/esp_timer/include",
+				"/sdk/include/lwip/include",
+				"/sdk/include/lwip/include/apps",
+				"/sdk/include/lwip/lwip/src/include",
+				"/sdk/include/lwip/port/include",
+				"/sdk/include/lwip/port/freertos/include",
+				"/sdk/include/lwip/port/esp32xx/include",
+				"/sdk/include/lwip/port/esp32xx/include/arch",
+				"/sdk/include/lwip/port/esp32xx/include/sys",
+				"/sdk/include/espressif__esp-tflite-micro",
+				"/sdk/include/espressif__esp-tflite-micro/third_party/kissfft",
+				"/sdk/include/driver/deprecated",
+				"/sdk/include/driver/i2c/include",
+				"/sdk/include/driver/touch_sensor/include",
+				"/sdk/include/driver/touch_sensor/esp32s3/include",
+				"/sdk/include/esp_pm/include",
+				"/sdk/include/esp_ringbuf/include",
+				"/sdk/include/esp_driver_gpio/include",
+				"/sdk/include/esp_driver_gptimer/include",
+				"/sdk/include/esp_driver_spi/include",
+				"/sdk/include/esp_driver_i2s/include",
+				"/sdk/include/sdmmc/include",
+				"/sdk/include/esp_driver_sdspi/include",
+				"/sdk/include/esp_driver_dac/include",
+				"/sdk/include/esp_driver_rmt/include",
+				"/sdk/include/esp_driver_tsens/include",
+				"/sdk/include/esp_driver_sdm/include",
+				"/sdk/include/esp_driver_i2c/include",
+				"/sdk/include/esp_driver_uart/include",
+				"/sdk/include/esp_driver_ledc/include",
+				"/sdk/include/esp_driver_parlio/include",
+				"/sdk/include/esp_driver_usb_serial_jtag/include",
+				"/sdk/include/esp_eth/include",
+				"/sdk/include/esp_event/include",
+				"/sdk/include/bt/common/ble_log/include",
+				"/sdk/include/bt/include/esp32c3/include",
+				"/sdk/include/bt/host/nimble/esp-hci/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/host/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/host/services/gap/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/host/services/gatt/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/host/util/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/host/store/config/include",
+				"/sdk/include/bt/host/nimble/nimble/porting/nimble/include",
+				"/sdk/include/bt/host/nimble/port/include",
+				"/sdk/include/bt/host/nimble/nimble/nimble/transport/include",
+				"/sdk/include/bt/porting/include",
+				"/sdk/include/bt/host/nimble/nimble/porting/npl/freertos/include",
+				"/sdk/include/bt/esp_ble_mesh/common/include",
+				"/sdk/include/bt/esp_ble_mesh/v1.1/dfu",
+				"/sdk/include/esp_wifi/include",
+				"/sdk/include/esp_wifi/include/local",
+				"/sdk/include/esp_phy/include",
+				"/sdk/include/esp_netif/include",
+				"/sdk/include/mbedtls/port/include",
+				"/sdk/include/mbedtls/mbedtls/include",
+				"/sdk/include/mbedtls/mbedtls/library",
+				"/sdk/include/mbedtls/esp_crt_bundle/include",
+				"/sdk/include/mbedtls/mbedtls/3rdparty/everest/include",
+				"/sdk/include/fatfs/diskio",
+				"/sdk/include/fatfs/src",
+				"/sdk/include/fatfs/vfs",
+				"/sdk/include/wear_levelling/include",
+				"/sdk/include/esp_partition/include",
+				"/sdk/include/app_update/include",
+				"/sdk/include/bootloader_support/include",
+				"/sdk/include/esp_app_format/include",
+				"/sdk/include/esp_bootloader_format/include",
+				"/sdk/include/openthread/openthread/include",
+				"/sdk/include/nvs_flash/include",
+				"/sdk/include/spi_flash/include",
+				"/sdk/include/espressif__mdns/include",
+				"/sdk/include/spiffs/include",
+				"/sdk/include/esp_http_client/include",
+				"/sdk/include/esp_mm/include",
+				"/sdk/include/esp_psram/include",
+				"/sdk/include/wpa_supplicant/esp_supplicant/include",
+				"/sdk/include/http_parser",
+				"/sdk/include/esp_adc/include",
+				"/sdk/include/esp_adc/esp32s3/include",
+				"/sdk/include/esp_driver_touch_sens/include",
+				"/sdk/include/esp_driver_touch_sens/hw_ver2/include",
+				"/sdk/include/esp_hid/include",
+				"/sdk/include/esp_https_ota/include",
+				"/sdk/include/esp_lcd/include",
+				"/sdk/include/esp_lcd/interface",
+				"/sdk/include/protocomm/include/common",
+				"/sdk/include/protocomm/include/security",
+				"/sdk/include/usb/include",
+				"/sdk/include/chmorgan__esp-libhelix-mp3/libhelix-mp3/pub",
+				"/sdk/include/espressif__network_provisioning/include",
+				"/sdk/include/joltwallet__littlefs/include",
+				"/sdk/include/freertos/FreeRTOS-Kernel/include/freertos",
+				"/sdk/include/arduino_tinyusb/tinyusb/src",
+				"/sdk/include/arduino_tinyusb/include",
+				"/sdk/qio_opi/include",
+				"/arduino/cores/esp32",
+				"/arduino/libraries/ArduinoOTA/src",
+				"/arduino/libraries/AsyncUDP/src",
+				"/arduino/libraries/BLE/src",
+				"/arduino/libraries/DNSServer/src",
+				"/arduino/libraries/EEPROM/src",
+				"/arduino/libraries/ESP_I2S/src",
+				"/arduino/libraries/ESP_NOW/src",
+				"/arduino/libraries/ESPmDNS/src",
+				"/arduino/libraries/FFat/src",
+				"/arduino/libraries/FS/src",
+				"/arduino/libraries/HTTPClient/src",
+				"/arduino/libraries/HTTPUpdate/src",
+				"/arduino/libraries/Hash/src",
+				"/arduino/libraries/LittleFS/src",
+				"/arduino/libraries/NetBIOS/src",
+				"/arduino/libraries/Network/src",
+				"/arduino/libraries/NetworkClientSecure/src",
+				"/arduino/libraries/Preferences/src",
+				"/arduino/libraries/SD/src",
+				"/arduino/libraries/SPI/src",
+				"/arduino/libraries/SPIFFS/src",
+				"/arduino/libraries/SimpleBLE/src",
+				"/arduino/libraries/Ticker/src",
+				"/arduino/libraries/USB/src",
+				"/arduino/libraries/Update/src",
+				"/arduino/libraries/WebServer/src",
+				"/arduino/libraries/WiFi/src",
+				"/arduino/libraries/Wire/src",
+				"/arduino/variants/arduino_nano_nora"
+			],
+			"flags": {
+				"c": [
+					"-std=gnu17",
+					"-Os",
+					"-mlongcalls",
+					"-fno-builtin-memcpy",
+					"-fno-builtin-memset",
+					"-fno-builtin-bzero",
+					"-mdisable-hardware-atomics",
+					"-ffunction-sections",
+					"-fdata-sections",
+					"-freorder-blocks",
+					"-fstack-protector",
+					"-fstrict-volatile-bitfields",
+					"-fno-jump-tables",
+					"-fno-tree-switch-conversion",
+					"-DCHIP_HAVE_CONFIG_H",
+					"-DCJSON_CIRCULAR_LIMIT=10000",
+					"-DCJSON_NESTING_LIMIT=1000",
+					"-DESP32_ARDUINO_LIB_BUILDER",
+					"-DESP_MDNS_VERSION_NUMBER=\"1.13.1\"",
+					"-DESP_PLATFORM",
+					"-DIDF_VER=\"v5.5.5\"",
+					"-DMBEDTLS_CONFIG_FILE=\"mbedtls/esp_config.h\"",
+					"-DMB_MDNS_IS_INCLUDED",
+					"-DMD5_ENABLED=1",
+					"-DOPENTHREAD_CONFIG_FILE=\"openthread-core-esp32x-spinel-config.h\"",
+					"-DOPENTHREAD_PROJECT_LIB_CONFIG_FILE=\"openthread-core-esp32x-spinel-config.h\"",
+					"-DSERIAL_FLASHER_BOOT_HOLD_TIME_MS=50",
+					"-DSERIAL_FLASHER_RESET_HOLD_TIME_MS=100",
+					"-DSOC_MMU_PAGE_SIZE=CONFIG_MMU_PAGE_SIZE",
+					"-DSOC_XTAL_FREQ_MHZ=CONFIG_XTAL_FREQ",
+					"-DUNITY_INCLUDE_CONFIG_H",
+					"-D_GLIBCXX_HAVE_POSIX_SEMAPHORE",
+					"-D_GLIBCXX_USE_POSIX_SEMAPHORE",
+					"-D_GNU_SOURCE",
+					"-D_POSIX_READER_WRITER_LOCKS",
+					"-DTF_LITE_STATIC_MEMORY",
+					"-DCHIP_CONFIG_SOFTWARE_VERSION_NUMBER=0",
+					"-DCHIP_HAVE_CONFIG_H",
+					"-DCHIP_DNSSD_DEFAULT_PLATFORM=true",
+					"-DCHIP_DNSSD_DEFAULT_NONE=false",
+					"-DCHIP_DNSSD_DEFAULT_MINIMAL=false",
+					"-DESP_VIDEO_VER_MAJOR=2",
+					"-DESP_VIDEO_VER_MINOR=4",
+					"-DESP_VIDEO_VER_PATCH=1",
+					"-DESP_CAM_SENSOR_VER_MAJOR=2",
+					"-DESP_CAM_SENSOR_VER_MINOR=4",
+					"-DESP_CAM_SENSOR_VER_PATCH=0"
+				],
+				"cpp": [
+					"-std=gnu++2a",
+					"-Os",
+					"-Werror=return-type",
+					"-mlongcalls",
+					"-fno-builtin-memcpy",
+					"-fno-builtin-memset",
+					"-fno-builtin-bzero",
+					"-mdisable-hardware-atomics",
+					"-fno-rtti",
+					"-ffunction-sections",
+					"-fdata-sections",
+					"-freorder-blocks",
+					"-fstack-protector",
+					"-fstrict-volatile-bitfields",
+					"-fno-jump-tables",
+					"-fno-tree-switch-conversion",
+					"-fexceptions",
+					"-fuse-cxa-atexit",
+					"-DCHIP_HAVE_CONFIG_H",
+					"-DCJSON_CIRCULAR_LIMIT=10000",
+					"-DCJSON_NESTING_LIMIT=1000",
+					"-DESP32_ARDUINO_LIB_BUILDER",
+					"-DESP_MDNS_VERSION_NUMBER=\"1.13.1\"",
+					"-DESP_PLATFORM",
+					"-DIDF_VER=\"v5.5.5\"",
+					"-DMBEDTLS_CONFIG_FILE=\"mbedtls/esp_config.h\"",
+					"-DMB_MDNS_IS_INCLUDED",
+					"-DMD5_ENABLED=1",
+					"-DOPENTHREAD_CONFIG_FILE=\"openthread-core-esp32x-spinel-config.h\"",
+					"-DOPENTHREAD_PROJECT_LIB_CONFIG_FILE=\"openthread-core-esp32x-spinel-config.h\"",
+					"-DSERIAL_FLASHER_BOOT_HOLD_TIME_MS=50",
+					"-DSERIAL_FLASHER_RESET_HOLD_TIME_MS=100",
+					"-DSOC_MMU_PAGE_SIZE=CONFIG_MMU_PAGE_SIZE",
+					"-DSOC_XTAL_FREQ_MHZ=CONFIG_XTAL_FREQ",
+					"-DUNITY_INCLUDE_CONFIG_H",
+					"-D_GLIBCXX_HAVE_POSIX_SEMAPHORE",
+					"-D_GLIBCXX_USE_POSIX_SEMAPHORE",
+					"-D_GNU_SOURCE",
+					"-D_POSIX_READER_WRITER_LOCKS",
+					"-DTF_LITE_STATIC_MEMORY",
+					"-DCHIP_CONFIG_SOFTWARE_VERSION_NUMBER=0",
+					"-DCHIP_HAVE_CONFIG_H",
+					"-DCHIP_DNSSD_DEFAULT_PLATFORM=true",
+					"-DCHIP_DNSSD_DEFAULT_NONE=false",
+					"-DCHIP_DNSSD_DEFAULT_MINIMAL=false",
+					"-DESP_VIDEO_VER_MAJOR=2",
+					"-DESP_VIDEO_VER_MINOR=4",
+					"-DESP_VIDEO_VER_PATCH=1",
+					"-DESP_CAM_SENSOR_VER_MAJOR=2",
+					"-DESP_CAM_SENSOR_VER_MINOR=4",
+					"-DESP_CAM_SENSOR_VER_PATCH=0"
+				],
+				"link": [
+					"-lxtensa",
+					"-lesp_driver_gpio",
+					"-lesp_pm",
+					"-lmbedtls",
+					"-lesp_app_format",
+					"-lapp_update",
+					"-lesp_partition",
+					"-lefuse",
+					"-lbootloader_support",
+					"-lesp_mm",
+					"-lspi_flash",
+					"-lesp_system",
+					"-lesp_common",
+					"-lesp_rom",
+					"-lhal",
+					"-llog",
+					"-lheap",
+					"-lsoc",
+					"-lesp_security",
+					"-lesp_hw_support",
+					"-lfreertos",
+					"-lnewlib",
+					"-lpthread",
+					"-lcxx",
+					"-lesp_timer",
+					"-lesp_driver_gptimer",
+					"-lesp_ringbuf",
+					"-lesp_psram",
+					"-lesp_driver_uart",
+					"-lesp_event",
+					"-lnvs_flash",
+					"-lesp_phy",
+					"-lesp_driver_usb_serial_jtag",
+					"-lesp_vfs_console",
+					"-lvfs",
+					"-llwip",
+					"-lesp_netif",
+					"-lwpa_supplicant",
+					"-lesp_coex",
+					"-lesp_wifi",
+					"-lesp_driver_spi",
+					"-lbt",
+					"-lesp_driver_mcpwm",
+					"-lesp_driver_i2s",
+					"-lesp_driver_rmt",
+					"-lesp_driver_tsens",
+					"-lesp_driver_sdm_2",
+					"-lesp_driver_i2c",
+					"-lesp_driver_ledc",
+					"-lhttp_parser",
+					"-lesp-tls",
+					"-lesp_adc",
+					"-lesp_driver_touch_sens",
+					"-lesp_eth",
+					"-lesp_hid",
+					"-ltcp_transport",
+					"-lesp_http_client",
+					"-lesp_https_ota",
+					"-lprotobuf-c",
+					"-lprotocomm",
+					"-lespcoredump",
+					"-lwear_levelling",
+					"-lfatfs",
+					"-ljson",
+					"-lnvs_sec_provider",
+					"-lspiffs",
+					"-lusb",
+					"-lwifi_provisioning",
+					"-lespressif__mdns",
+					"-lespressif__esp_diagnostics",
+					"-lespressif__esp-serial-flasher",
+					"-lespressif__cjson",
+					"-lespressif__dl_fft",
+					"-lchmorgan__esp-libhelix-mp3",
+					"-lespressif__network_provisioning",
+					"-ljoltwallet__littlefs",
+					"-larduino_tinyusb",
+					"-lm",
+					"-ldl_lib",
+					"-lesp_audio_processor",
+					"-lwakenet",
+					"-lfbs_model",
+					"-lbtdm_app",
+					"-lmbedtls_2",
+					"-lmbedcrypto",
+					"-lmbedx509",
+					"-lcoexist",
+					"-lcore",
+					"-lespnow",
+					"-lmesh",
+					"-lnet80211",
+					"-lpp",
+					"-lsmartconfig",
+					"-lxt_hal",
+					"-lc",
+					"-lstdc++",
+					"-lgcc",
+					"-lphy",
+					"-lbtbb",
+					"-lnosys",
+					"--defsym=IDF_TARGET_ESP32S3=0",
+					"--no-warn-rwx-segments",
+					"--gc-sections",
+					"-u",
+					"nvs_sec_provider_include_impl",
+					"--wrap=log_printf",
+					"-u",
+					"_Z5setupv",
+					"-u",
+					"_Z4loopv",
+					"-u",
+					"esp_app_desc",
+					"-u",
+					"esp_efuse_startup_include_func",
+					"-u",
+					"ld_include_highint_hdl",
+					"-u",
+					"start_app",
+					"-u",
+					"start_app_other_cores",
+					"-u",
+					"__ubsan_include",
+					"-u",
+					"esp_system_include_startup_funcs",
+					"--wrap=longjmp",
+					"-u",
+					"__assert_func",
+					"-u",
+					"esp_security_init_include_impl",
+					"--undefined=FreeRTOS_openocd_params",
+					"-u",
+					"app_main",
+					"-u",
+					"esp_libc_include_heap_impl",
+					"-u",
+					"esp_libc_include_reent_syscalls_impl",
+					"-u",
+					"esp_libc_include_syscalls_impl",
+					"-u",
+					"esp_libc_include_pthread_impl",
+					"-u",
+					"esp_libc_include_assert_impl",
+					"-u",
+					"esp_libc_include_getentropy_impl",
+					"-u",
+					"esp_libc_include_init_funcs",
+					"-u",
+					"esp_libc_init_funcs",
+					"-u",
+					"pthread_include_pthread_impl",
+					"-u",
+					"pthread_include_pthread_cond_var_impl",
+					"-u",
+					"pthread_include_pthread_local_storage_impl",
+					"-u",
+					"pthread_include_pthread_rwlock_impl",
+					"-u",
+					"pthread_include_pthread_semaphore_impl",
+					"-u",
+					"__cxa_guard_dummy",
+					"-u",
+					"__cxx_init_dummy",
+					"-u",
+					"esp_timer_init_include_func",
+					"-u",
+					"uart_vfs_include_dev_init",
+					"-u",
+					"include_esp_phy_override",
+					"-u",
+					"usb_serial_jtag_vfs_include_dev_init",
+					"-u",
+					"usb_serial_jtag_connection_monitor_include",
+					"-u",
+					"esp_vfs_include_console_register",
+					"-u",
+					"vfs_include_syscalls_impl",
+					"-u",
+					"esp_vfs_include_nullfs_register",
+					"-u",
+					"esp_system_include_coredump_init",
+					"-T",
+					"esp32s3.peripherals.ld",
+					"-T",
+					"esp32s3.rom.ld",
+					"-T",
+					"esp32s3.rom.api.ld",
+					"-T",
+					"esp32s3.rom.bt_funcs.ld",
+					"-T",
+					"esp32s3.rom.libgcc.ld",
+					"-T",
+					"esp32s3.rom.wdt.ld",
+					"-T",
+					"esp32s3.rom.version.ld",
+					"-T",
+					"esp32s3.rom.ble_cca.ld",
+					"-T",
+					"esp32s3.rom.ble_test.ld",
+					"-T",
+					"esp32s3.rom.libc.ld",
+					"-T",
+					"esp32s3.rom.newlib.ld",
+					"-T",
+					"memory.ld",
+					"-T",
+					"sections.ld",
+					"--wrap=esp_panic_handler",
+					"--wrap=esp_bt_mem_release",
+					"--wrap=esp_bt_controller_mem_release"
+				]
+			},
+			"remainder": {
+				"index": "remainder/nano_nora/index",
+				"headers": "remainder/nano_nora/headers",
+				"archives": "remainder/nano_nora/archives",
+				"includes": [
+					"/sdk/include/newlib/platform_include",
+					"/sdk/include/freertos/config/include",
+					"/sdk/include/freertos/config/include/freertos",
+					"/sdk/include/freertos/config/xtensa/include",
+					"/sdk/include/freertos/FreeRTOS-Kernel/include",
+					"/sdk/include/freertos/FreeRTOS-Kernel/portable/xtensa/include",
+					"/sdk/include/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos",
+					"/sdk/include/freertos/esp_additions/include",
+					"/sdk/include/esp_hw_support/include",
+					"/sdk/include/esp_hw_support/include/soc",
+					"/sdk/include/esp_hw_support/include/soc/esp32s3",
+					"/sdk/include/esp_hw_support/dma/include",
+					"/sdk/include/esp_hw_support/ldo/include",
+					"/sdk/include/esp_hw_support/debug_probe/include",
+					"/sdk/include/esp_hw_support/mspi_timing_tuning/include",
+					"/sdk/include/esp_hw_support/mspi_timing_tuning/tuning_scheme_impl/include",
+					"/sdk/include/esp_hw_support/power_supply/include",
+					"/sdk/include/esp_hw_support/port/esp32s3",
+					"/sdk/include/esp_hw_support/port/esp32s3/include",
+					"/sdk/include/esp_hw_support/mspi_timing_tuning/port/esp32s3",
+					"/sdk/include/heap/include",
+					"/sdk/include/heap/tlsf",
+					"/sdk/include/log/include",
+					"/sdk/include/soc/include",
+					"/sdk/include/soc/esp32s3",
+					"/sdk/include/soc/esp32s3/include",
+					"/sdk/include/soc/esp32s3/register",
+					"/sdk/include/hal/platform_port/include",
+					"/sdk/include/hal/esp32s3/include",
+					"/sdk/include/hal/include",
+					"/sdk/include/esp_rom/include",
+					"/sdk/include/esp_rom/esp32s3/include",
+					"/sdk/include/esp_rom/esp32s3/include/esp32s3",
+					"/sdk/include/esp_rom/esp32s3",
+					"/sdk/include/esp_common/include",
+					"/sdk/include/esp_system/include",
+					"/sdk/include/esp_system/port/soc",
+					"/sdk/include/esp_system/port/include/private",
+					"/sdk/include/xtensa/esp32s3/include",
+					"/sdk/include/xtensa/include",
+					"/sdk/include/xtensa/deprecated_include",
+					"/sdk/include/esp_timer/include",
+					"/sdk/include/lwip/include",
+					"/sdk/include/lwip/include/apps",
+					"/sdk/include/lwip/include/apps/sntp",
+					"/sdk/include/lwip/lwip/src/include",
+					"/sdk/include/lwip/port/include",
+					"/sdk/include/lwip/port/freertos/include",
+					"/sdk/include/lwip/port/esp32xx/include",
+					"/sdk/include/lwip/port/esp32xx/include/arch",
+					"/sdk/include/lwip/port/esp32xx/include/sys",
+					"/sdk/include/espressif__esp-tflite-micro",
+					"/sdk/include/espressif__esp-tflite-micro/third_party/gemmlowp",
+					"/sdk/include/espressif__esp-tflite-micro/third_party/flatbuffers/include",
+					"/sdk/include/espressif__esp-tflite-micro/third_party/ruy",
+					"/sdk/include/espressif__esp-tflite-micro/third_party/kissfft",
+					"/sdk/include/espressif__esp32-camera/driver/include",
+					"/sdk/include/espressif__esp32-camera/conversions/include",
+					"/sdk/include/driver/deprecated",
+					"/sdk/include/driver/i2c/include",
+					"/sdk/include/driver/touch_sensor/include",
+					"/sdk/include/driver/twai/include",
+					"/sdk/include/driver/touch_sensor/esp32s3/include",
+					"/sdk/include/esp_pm/include",
+					"/sdk/include/esp_ringbuf/include",
+					"/sdk/include/esp_driver_gpio/include",
+					"/sdk/include/esp_driver_pcnt/include",
+					"/sdk/include/esp_driver_gptimer/include",
+					"/sdk/include/esp_driver_spi/include",
+					"/sdk/include/esp_driver_mcpwm/include",
+					"/sdk/include/esp_driver_ana_cmpr/include",
+					"/sdk/include/esp_driver_i2s/include",
+					"/sdk/include/esp_driver_sdmmc/include",
+					"/sdk/include/sdmmc/include",
+					"/sdk/include/esp_driver_sdspi/include",
+					"/sdk/include/esp_driver_sdio/include",
+					"/sdk/include/esp_driver_dac/include",
+					"/sdk/include/esp_driver_rmt/include",
+					"/sdk/include/esp_driver_tsens/include",
+					"/sdk/include/esp_driver_sdm/include",
+					"/sdk/include/esp_driver_i2c/include",
+					"/sdk/include/esp_driver_uart/include",
+					"/sdk/include/vfs/include",
+					"/sdk/include/esp_driver_ledc/include",
+					"/sdk/include/esp_driver_parlio/include",
+					"/sdk/include/esp_driver_usb_serial_jtag/include",
+					"/sdk/include/esp_driver_twai/include",
+					"/sdk/include/espressif__esp_jpeg/include",
+					"/sdk/include/esp-idf/espressif__esp_matter",
+					"/sdk/include/esp_matter/zap_common",
+					"/sdk/include/esp_matter/data_model",
+					"/sdk/include/esp_matter",
+					"/sdk/include/esp_matter/utils",
+					"/sdk/include/esp_matter_console",
+					"/sdk/include/esp_matter/data_model_provider",
+					"/sdk/include/esp_matter_bridge",
+					"/sdk/include/esp_eth/include",
+					"/sdk/include/esp_event/include",
+					"/sdk/include/bt/common/osi/include",
+					"/sdk/include/bt/common/api/include/api",
+					"/sdk/include/bt/common/btc/profile/esp/blufi/include",
+					"/sdk/include/bt/common/btc/profile/esp/include",
+					"/sdk/include/bt/common/hci_log/include",
+					"/sdk/include/bt/common/ble_log/include",
+					"/sdk/include/bt/common/ble_log/deprecated/include",
+					"/sdk/include/bt/common/tinycrypt/include",
+					"/sdk/include/bt/common/tinycrypt/port",
+					"/sdk/include/bt/include/esp32c3/include",
+					"/sdk/include/bt/host/nimble/esp-hci/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/ans/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/bas/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/dis/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/gap/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/gatt/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/hr/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/htp/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/ias/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/ipss/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/lls/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/prox/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/cts/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/tps/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/hid/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/sps/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/cte/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/util/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/store/ram/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/store/config/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/host/services/ras/include",
+					"/sdk/include/bt/host/nimble/nimble/porting/nimble/include",
+					"/sdk/include/bt/host/nimble/port/include",
+					"/sdk/include/bt/host/nimble/nimble/nimble/transport/include",
+					"/sdk/include/bt/porting/include",
+					"/sdk/include/bt/host/nimble/nimble/porting/npl/freertos/include",
+					"/sdk/include/bt/esp_ble_mesh/common/include",
+					"/sdk/include/bt/esp_ble_mesh/core",
+					"/sdk/include/bt/esp_ble_mesh/core/include",
+					"/sdk/include/bt/esp_ble_mesh/core/storage",
+					"/sdk/include/bt/esp_ble_mesh/btc/include",
+					"/sdk/include/bt/esp_ble_mesh/models/common/include",
+					"/sdk/include/bt/esp_ble_mesh/models/client/include",
+					"/sdk/include/bt/esp_ble_mesh/models/server/include",
+					"/sdk/include/bt/esp_ble_mesh/api/core/include",
+					"/sdk/include/bt/esp_ble_mesh/api/models/include",
+					"/sdk/include/bt/esp_ble_mesh/api",
+					"/sdk/include/bt/esp_ble_mesh/lib/include",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/api/core/include",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/api/models/include",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/btc/include",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/include",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/dfu",
+					"/sdk/include/bt/esp_ble_mesh/v1.1/mbt",
+					"/sdk/include/esp_wifi/include",
+					"/sdk/include/esp_wifi/include/local",
+					"/sdk/include/esp_wifi/wifi_apps/include",
+					"/sdk/include/esp_wifi/wifi_apps/nan_app/include",
+					"/sdk/include/esp_phy/include",
+					"/sdk/include/esp_phy/esp32s3/include",
+					"/sdk/include/esp_netif/include",
+					"/sdk/include/mbedtls/port/include",
+					"/sdk/include/mbedtls/mbedtls/include",
+					"/sdk/include/mbedtls/mbedtls/library",
+					"/sdk/include/mbedtls/esp_crt_bundle/include",
+					"/sdk/include/mbedtls/mbedtls/3rdparty/everest/include",
+					"/sdk/include/mbedtls/mbedtls/3rdparty/p256-m",
+					"/sdk/include/mbedtls/mbedtls/3rdparty/p256-m/p256-m",
+					"/sdk/include/fatfs/diskio",
+					"/sdk/include/fatfs/src",
+					"/sdk/include/fatfs/vfs",
+					"/sdk/include/wear_levelling/include",
+					"/sdk/include/esp_partition/include",
+					"/sdk/include/app_update/include",
+					"/sdk/include/bootloader_support/include",
+					"/sdk/include/bootloader_support/bootloader_flash/include",
+					"/sdk/include/esp_app_format/include",
+					"/sdk/include/esp_bootloader_format/include",
+					"/sdk/include/console",
+					"/sdk/include/esp_vfs_console/include",
+					"/sdk/include/openthread/include",
+					"/sdk/include/openthread/openthread/include",
+					"/sdk/include/nvs_flash/include",
+					"/sdk/include/spi_flash/include",
+					"/sdk/include/espressif__mdns/include",
+					"/sdk/include/espressif__esp_secure_cert_mgr/include",
+					"/sdk/include/espressif__json_parser/include",
+					"/sdk/include/espressif__jsmn/include",
+					"/sdk/include/spiffs/include",
+					"/sdk/include/esp_http_client/include",
+					"/sdk/include/espressif__json_generator/include",
+					"/sdk/include/json/cJSON",
+					"/sdk/include/espressif__esp_delta_ota/include",
+					"/sdk/include/espressif__esp_encrypted_img/include",
+					"/sdk/include/espressif__esp_insights/include",
+					"/sdk/include/espressif__esp_diagnostics/include",
+					"/sdk/include/esp_driver_cam/include",
+					"/sdk/include/esp_driver_cam/interface",
+					"/sdk/include/esp_driver_cam/dvp/include",
+					"/sdk/include/esp_driver_isp/include",
+					"/sdk/include/esp_mm/include",
+					"/sdk/include/espressif__esp_cam_sensor/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/ov2640/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/ov5640/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/gc0308/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/gc2145/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/mt9d111/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/sc101iot/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/sc030iot/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/ov3660/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/bf3925/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/bf3a03/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/bf20a6/include",
+					"/sdk/include/espressif__esp_cam_sensor/sensors/bf3045/include",
+					"/sdk/include/espressif__esp_sccb_intf/include",
+					"/sdk/include/espressif__esp_sccb_intf/interface",
+					"/sdk/include/espressif__esp_sccb_intf/sccb_i2c/include",
+					"/sdk/include/espressif__cjson/cJSON",
+					"/sdk/include/efuse/include",
+					"/sdk/include/efuse/esp32s3/include",
+					"/sdk/include/esp_security/include",
+					"/sdk/include/pthread/include",
+					"/sdk/include/esp_psram/include",
+					"/sdk/include/esp_psram/device/include",
+					"/sdk/include/esp_psram/xip_impl/include",
+					"/sdk/include/app_trace/include",
+					"/sdk/include/wpa_supplicant/include",
+					"/sdk/include/wpa_supplicant/port/include",
+					"/sdk/include/wpa_supplicant/esp_supplicant/include",
+					"/sdk/include/esp_coex/include",
+					"/sdk/include/esp_gdbstub/include",
+					"/sdk/include/unity/include",
+					"/sdk/include/unity/unity/src",
+					"/sdk/include/cmock/CMock/src",
+					"/sdk/include/esp_driver_bitscrambler/include",
+					"/sdk/include/http_parser",
+					"/sdk/include/esp-tls",
+					"/sdk/include/esp-tls/esp-tls-crypto",
+					"/sdk/include/esp_adc/include",
+					"/sdk/include/esp_adc/interface",
+					"/sdk/include/esp_adc/esp32s3/include",
+					"/sdk/include/esp_adc/deprecated/include",
+					"/sdk/include/esp_driver_jpeg/include",
+					"/sdk/include/esp_driver_ppa/include",
+					"/sdk/include/esp_driver_touch_sens/include",
+					"/sdk/include/esp_driver_touch_sens/hw_ver2/include",
+					"/sdk/include/esp_hal_ieee802154/include",
+					"/sdk/include/esp_hid/include",
+					"/sdk/include/tcp_transport/include",
+					"/sdk/include/esp_http_server/include",
+					"/sdk/include/esp_https_ota/include",
+					"/sdk/include/esp_https_server/include",
+					"/sdk/include/esp_lcd/include",
+					"/sdk/include/esp_lcd/interface",
+					"/sdk/include/esp_lcd/rgb/include",
+					"/sdk/include/protobuf-c/protobuf-c",
+					"/sdk/include/protocomm/include/common",
+					"/sdk/include/protocomm/include/security",
+					"/sdk/include/protocomm/include/transports",
+					"/sdk/include/protocomm/include/crypto/srp6a",
+					"/sdk/include/protocomm/proto-c",
+					"/sdk/include/esp_local_ctrl/include",
+					"/sdk/include/espcoredump/include",
+					"/sdk/include/espcoredump/include/port/xtensa",
+					"/sdk/include/idf_test/include",
+					"/sdk/include/idf_test/include/esp32s3",
+					"/sdk/include/ieee802154/include",
+					"/sdk/include/mqtt/esp-mqtt/include",
+					"/sdk/include/nvs_sec_provider/include",
+					"/sdk/include/perfmon/include",
+					"/sdk/include/rt/include",
+					"/sdk/include/touch_element/include",
+					"/sdk/include/ulp/ulp_common/include",
+					"/sdk/include/ulp/ulp_fsm/include",
+					"/sdk/include/ulp/ulp_fsm/include/esp32s3",
+					"/sdk/include/usb/include",
+					"/sdk/include/wifi_provisioning/include",
+					"/sdk/include/espressif__esp-nn/include",
+					"/sdk/include/espressif__esp-nn/src/common",
+					"/sdk/include/espressif__rmaker_cmd_resp/include",
+					"/sdk/include/espressif__rmaker_common_events/include",
+					"/sdk/include/espressif__rmaker_system_ctrl/include",
+					"/sdk/include/espressif__rmaker_time_sync/include",
+					"/sdk/include/espressif__rmaker_console/include",
+					"/sdk/include/espressif__rmaker_work_queue/include",
+					"/sdk/include/espressif__rmaker_common/include",
+					"/sdk/include/espressif__cbor/tinycbor/src",
+					"/sdk/include/espressif__esp_diag_data_store/src/rtc_store",
+					"/sdk/include/espressif__esp_diag_data_store/include",
+					"/sdk/include/espressif__esp-serial-flasher/include",
+					"/sdk/include/espressif__esp-serial-flasher/port",
+					"/sdk/include/espressif__esp_rcp_update/include",
+					"/sdk/include/espressif__usb_host_uvc/include",
+					"/sdk/include/espressif__dl_fft",
+					"/sdk/include/espressif__dl_fft/base",
+					"/sdk/include/espressif__dl_fft/base/isa",
+					"/sdk/include/espressif__esp_new_jpeg/include",
+					"/sdk/include/espressif__esp-dsp/modules/dotprod/include",
+					"/sdk/include/espressif__esp-dsp/modules/support/include",
+					"/sdk/include/espressif__esp-dsp/modules/support/mem/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/hann/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/blackman/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/blackman_harris/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/blackman_nuttall/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/nuttall/include",
+					"/sdk/include/espressif__esp-dsp/modules/windows/flat_top/include",
+					"/sdk/include/espressif__esp-dsp/modules/iir/include",
+					"/sdk/include/espressif__esp-dsp/modules/fir/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/add/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/sub/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/mul/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/addc/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/mulc/include",
+					"/sdk/include/espressif__esp-dsp/modules/math/sqrt/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/mul/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/add/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/addc/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/mulc/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/sub/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/include",
+					"/sdk/include/espressif__esp-dsp/modules/fft/include",
+					"/sdk/include/espressif__esp-dsp/modules/dct/include",
+					"/sdk/include/espressif__esp-dsp/modules/conv/include",
+					"/sdk/include/espressif__esp-dsp/modules/common/include",
+					"/sdk/include/espressif__esp-dsp/modules/matrix/mul/test/include",
+					"/sdk/include/espressif__esp-dsp/modules/kalman/ekf/include",
+					"/sdk/include/espressif__esp-dsp/modules/kalman/ekf_imu13states/include",
+					"/sdk/include/chmorgan__esp-libhelix-mp3/libhelix-mp3/pub",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_transports",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_controller/common/include",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_objects/common",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_ports/common",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_ports/serial",
+					"/sdk/include/espressif__esp-modbus/modbus/mb_ports/tcp",
+					"/sdk/include/espressif__esp-zboss-lib/include",
+					"/sdk/include/espressif__libsodium/port_include",
+					"/sdk/include/espressif__libsodium/libsodium/src/libsodium/include",
+					"/sdk/include/espressif__esp_daylight/include",
+					"/sdk/include/espressif__esp_schedule/include",
+					"/sdk/include/espressif__network_provisioning/include",
+					"/sdk/include/espressif__qrcode/include",
+					"/sdk/include/joltwallet__littlefs/include",
+					"/sdk/include/freertos/FreeRTOS-Kernel/include/freertos",
+					"/sdk/include/arduino_tinyusb/tinyusb/src",
+					"/sdk/include/arduino_tinyusb/include",
+					"/sdk/include/fb_gfx/include",
+					"/sdk/qio_opi/include",
+					"/arduino/cores/esp32",
+					"/arduino/libraries/ArduinoOTA/src",
+					"/arduino/libraries/AsyncUDP/src",
+					"/arduino/libraries/BLE/src",
+					"/arduino/libraries/DNSServer/src",
+					"/arduino/libraries/EEPROM/src",
+					"/arduino/libraries/ESP_I2S/src",
+					"/arduino/libraries/ESP_NOW/src",
+					"/arduino/libraries/ESPmDNS/src",
+					"/arduino/libraries/FFat/src",
+					"/arduino/libraries/FS/src",
+					"/arduino/libraries/HTTPClient/src",
+					"/arduino/libraries/HTTPUpdate/src",
+					"/arduino/libraries/Hash/src",
+					"/arduino/libraries/LittleFS/src",
+					"/arduino/libraries/NetBIOS/src",
+					"/arduino/libraries/Network/src",
+					"/arduino/libraries/NetworkClientSecure/src",
+					"/arduino/libraries/Preferences/src",
+					"/arduino/libraries/SD/src",
+					"/arduino/libraries/SPI/src",
+					"/arduino/libraries/SPIFFS/src",
+					"/arduino/libraries/SimpleBLE/src",
+					"/arduino/libraries/Ticker/src",
+					"/arduino/libraries/USB/src",
+					"/arduino/libraries/Update/src",
+					"/arduino/libraries/WebServer/src",
+					"/arduino/libraries/WiFi/src",
+					"/arduino/libraries/Wire/src",
+					"/arduino/variants/arduino_nano_nora"
+				]
+			},
+			"libraries": {
+				"Adafruit ADS1X15": {
+					"objects": "objects/nano_nora/Adafruit_ADS1X15",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BMP280 Library": {
+					"objects": "objects/nano_nora/Adafruit_BMP280_Library",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit BusIO": {
+					"objects": "objects/nano_nora/Adafruit_BusIO",
+					"dependencies": []
+				},
+				"Adafruit GFX Library": {
+					"objects": "objects/nano_nora/Adafruit_GFX_Library",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit LSM6DS": {
+					"objects": "objects/nano_nora/Adafruit_LSM6DS",
+					"dependencies": [
+						"Adafruit Unified Sensor",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SGP30 Sensor": {
+					"objects": "objects/nano_nora/Adafruit_SGP30_Sensor",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SH110X": {
+					"objects": "objects/nano_nora/Adafruit_SH110X",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit SSD1306": {
+					"objects": "objects/nano_nora/Adafruit_SSD1306",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit TCS34725": {
+					"objects": "objects/nano_nora/Adafruit_TCS34725",
+					"dependencies": [
+						"Adafruit BusIO"
+					]
+				},
+				"Adafruit Unified Sensor": {
+					"objects": "objects/nano_nora/Adafruit_Unified_Sensor",
+					"dependencies": []
+				},
+				"Adafruit_VL53L0X": {
+					"objects": "objects/nano_nora/Adafruit_VL53L0X",
+					"dependencies": [
+						"Adafruit SSD1306",
+						"Adafruit GFX Library",
+						"Adafruit BusIO"
+					]
+				},
+				"Arduino_APDS9960": {
+					"objects": "objects/nano_nora/Arduino_APDS9960",
+					"dependencies": []
+				},
+				"ArduinoJson": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"AsyncTCP": {
+					"objects": "objects/nano_nora/AsyncTCP",
+					"dependencies": []
+				},
+				"DS3231": {
+					"objects": "objects/nano_nora/DS3231",
+					"dependencies": []
+				},
+				"ESP32Servo": {
+					"objects": "objects/nano_nora/ESP32Servo",
+					"dependencies": []
+				},
+				"EspSoftwareSerial": {
+					"objects": "objects/nano_nora/EspSoftwareSerial",
+					"dependencies": []
+				},
+				"FastLED": {
+					"objects": "objects/nano_nora/FastLED",
+					"dependencies": []
+				},
+				"Leaphy Extensions": {
+					"objects": "objects/nano_nora/Leaphy_Extensions",
+					"dependencies": [
+						"Adafruit GFX Library",
+						"Adafruit BusIO",
+						"EspSoftwareSerial"
+					]
+				},
+				"LiquidCrystal_PCF8574": {
+					"objects": "objects/nano_nora/LiquidCrystal_PCF8574",
+					"dependencies": []
+				},
+				"List": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"painlessMesh": {
+					"objects": "objects/nano_nora/painlessMesh",
+					"dependencies": [
+						"ArduinoJson",
+						"TaskScheduler",
+						"AsyncTCP"
+					]
+				},
+				"SparkFun TMP102 Breakout": {
+					"objects": "objects/nano_nora/SparkFun_TMP102_Breakout",
+					"dependencies": []
+				},
+				"SparkFun VL53L5CX Arduino Library": {
+					"objects": "objects/nano_nora/SparkFun_VL53L5CX_Arduino_Library",
+					"dependencies": []
+				},
+				"TaskScheduler": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"TCA9534": {
+					"objects": "objects/nano/ArduinoJson",
+					"dependencies": []
+				},
+				"TeachableAudio": {
+					"objects": "objects/nano_nora/TeachableAudio",
+					"dependencies": []
+				}
+			}
+		}
+	},
+	"libraries": {
+		"Adafruit ADS1X15": {
+			"version": "2.6.2",
+			"headers": "headers/libraries/Adafruit_ADS1X15",
+			"include": "/libraries/Adafruit_ADS1X15"
+		},
+		"Adafruit BMP280 Library": {
+			"version": "2.6.8",
+			"headers": "headers/libraries/Adafruit_BMP280_Library",
+			"include": "/libraries/Adafruit_BMP280_Library"
+		},
+		"Adafruit BusIO": {
+			"version": "1.17.4",
+			"headers": "headers/libraries/Adafruit_BusIO",
+			"include": "/libraries/Adafruit_BusIO"
+		},
+		"Adafruit GFX Library": {
+			"version": "2.0.1",
+			"headers": "headers/libraries/Adafruit_GFX_Library",
+			"include": "/libraries/Adafruit_GFX_Library"
+		},
+		"Adafruit LSM6DS": {
+			"version": "4.7.4",
+			"headers": "headers/libraries/Adafruit_LSM6DS",
+			"include": "/libraries/Adafruit_LSM6DS"
+		},
+		"Adafruit SGP30 Sensor": {
+			"version": "2.0.3",
+			"headers": "headers/libraries/Adafruit_SGP30_Sensor",
+			"include": "/libraries/Adafruit_SGP30_Sensor"
+		},
+		"Adafruit SH110X": {
+			"version": "2.1.12",
+			"headers": "headers/libraries/Adafruit_SH110X",
+			"include": "/libraries/Adafruit_SH110X"
+		},
+		"Adafruit SSD1306": {
+			"version": "2.5.18",
+			"headers": "headers/libraries/Adafruit_SSD1306",
+			"include": "/libraries/Adafruit_SSD1306"
+		},
+		"Adafruit TCS34725": {
+			"version": "1.4.4",
+			"headers": "headers/libraries/Adafruit_TCS34725",
+			"include": "/libraries/Adafruit_TCS34725"
+		},
+		"Adafruit Unified Sensor": {
+			"version": "1.2.0",
+			"headers": "headers/libraries/Adafruit_Unified_Sensor",
+			"include": "/libraries/Adafruit_Unified_Sensor"
+		},
+		"Adafruit_VL53L0X": {
+			"version": "1.2.4",
+			"headers": "headers/libraries/Adafruit_VL53L0X",
+			"include": "/libraries/Adafruit_VL53L0X"
+		},
+		"Arduino_APDS9960": {
+			"version": "1.0.4",
+			"headers": "headers/libraries/Arduino_APDS9960",
+			"include": "/libraries/Arduino_APDS9960"
+		},
+		"ArduinoJson": {
+			"version": "7.4.3",
+			"headers": "headers/libraries/ArduinoJson",
+			"include": "/libraries/ArduinoJson"
+		},
+		"AsyncTCP": {
+			"version": "3.3.2",
+			"headers": "headers/libraries/AsyncTCP",
+			"include": "/libraries/AsyncTCP"
+		},
+		"DS3231": {
+			"version": "1.1.2",
+			"headers": "headers/libraries/DS3231",
+			"include": "/libraries/DS3231"
+		},
+		"ESP32Servo": {
+			"version": "3.0.7",
+			"headers": "headers/libraries/ESP32Servo",
+			"include": "/libraries/ESP32Servo"
+		},
+		"EspSoftwareSerial": {
+			"version": "8.1.0",
+			"headers": "headers/libraries/EspSoftwareSerial",
+			"include": "/libraries/EspSoftwareSerial"
+		},
+		"FastLED": {
+			"version": "3.10.3",
+			"headers": "headers/libraries/FastLED",
+			"include": "/libraries/FastLED"
+		},
+		"Leaphy Extensions": {
+			"version": "1.2.3",
+			"headers": "headers/libraries/Leaphy_Extensions",
+			"include": "/libraries/Leaphy_Extensions"
+		},
+		"LiquidCrystal_PCF8574": {
+			"version": "2.3.0",
+			"headers": "headers/libraries/LiquidCrystal_PCF8574",
+			"include": "/libraries/LiquidCrystal_PCF8574"
+		},
+		"List": {
+			"version": "3.0.1",
+			"headers": "headers/libraries/List",
+			"include": "/libraries/List"
+		},
+		"painlessMesh": {
+			"version": "1.5.4",
+			"headers": "headers/libraries/painlessMesh",
+			"include": "/libraries/painlessMesh"
+		},
+		"SD": {
+			"version": "1.3.0",
+			"headers": "headers/libraries/SD",
+			"include": "/libraries/SD"
+		},
+		"Servo": {
+			"version": "1.2.2",
+			"headers": "headers/libraries/Servo",
+			"include": "/libraries/Servo"
+		},
+		"SparkFun TMP102 Breakout": {
+			"version": "1.1.2",
+			"headers": "headers/libraries/SparkFun_TMP102_Breakout",
+			"include": "/libraries/SparkFun_TMP102_Breakout"
+		},
+		"SparkFun VL53L5CX Arduino Library": {
+			"version": "1.0.3",
+			"headers": "headers/libraries/SparkFun_VL53L5CX_Arduino_Library",
+			"include": "/libraries/SparkFun_VL53L5CX_Arduino_Library"
+		},
+		"TaskScheduler": {
+			"version": "3.8.5",
+			"headers": "headers/libraries/TaskScheduler",
+			"include": "/libraries/TaskScheduler"
+		},
+		"TCA9534": {
+			"version": "0.1.1",
+			"headers": "headers/libraries/TCA9534",
+			"include": "/libraries/TCA9534"
+		},
+		"TeachableAudio": {
+			"version": "1.0.1",
+			"headers": "headers/libraries/TeachableAudio",
+			"include": "/libraries/TeachableAudio"
+		}
+	}
+}

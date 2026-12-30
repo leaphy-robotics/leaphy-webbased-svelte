@@ -194,17 +194,33 @@ test("ML - Converts the model in the browser", async ({ page }, testInfo) => {
 	await page.getByRole("button", { name: "See results" }).click();
 
 	await mockSerial(page);
-	const compileRequest = page.waitForRequest(/\/compile\/cpp/);
-	await page.route(/\/compile\/cpp/, (route) => route.abort());
+	// Follows the program to the worker that compiles it
+	await page.evaluate(() => {
+		const postMessage = Worker.prototype.postMessage;
+		Worker.prototype.postMessage = function (message, ...rest) {
+			if (message?.request?.type === "compileSketch") {
+				const { sketch } = message.request;
+				this.addEventListener("message", ({ data }) => {
+					if (data.id !== message.id) return;
+					const { error, result } = data;
+					(window as any).compiled = { sketch, error, isDone: !!result };
+				});
+			}
+			return postMessage.call(this, message, ...rest);
+		};
+	});
 	await page
 		.getByRole("main")
 		.getByRole("button", { name: "Upload to robot" })
 		.click();
-	const { source_code, libraries } = (await compileRequest).postDataJSON();
+	const compiled = await page.waitForFunction(() => (window as any).compiled);
+	const { sketch: source_code, error, isDone } = await compiled.jsonValue();
 	await fs.writeFile(testInfo.outputPath("sketch.ino"), source_code);
 
 	expect(conversions).toEqual([]);
-	expect(libraries.join()).not.toContain("TensorFlow");
+	expect(error).toBeUndefined();
+	expect(isDone).toBe(true);
+	expect(source_code).not.toContain("TensorFlow");
 	expect(source_code).toContain(`float ml_input[${INPUT_SIZE}];`);
 	expect(source_code).toContain(`ml_input[${INPUT_SIZE - 1}] = `);
 	expect(source_code).toContain("ml_predict(ml_input, ml_output);");

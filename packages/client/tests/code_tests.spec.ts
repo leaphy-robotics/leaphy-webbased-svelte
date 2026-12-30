@@ -95,9 +95,16 @@ async function testCppExtension(page: Page, extension: string) {
 	// Make the serial check fail instantly instead of causing a popup on the browser
 	await page.evaluate("navigator.serial.requestPort = async function() { }");
 
-	// Prevent the compilation requests from actually doing anything, the request needs to be inspected, the output is tested elsewhere for correctness.
-	await page.route("**/compile/cpp*", (route) => {
-		route.abort("failed");
+	// Compiling is tested elsewhere, here it fails right away
+	await page.evaluate(() => {
+		const postMessage = Worker.prototype.postMessage;
+		Worker.prototype.postMessage = function (message, ...rest) {
+			if (message?.request?.type !== "compileSketch")
+				return postMessage.call(this, message, ...rest);
+
+			const data = { id: message.id, error: "Stopped", isCompileError: true };
+			this.dispatchEvent(new MessageEvent("message", { data }));
+		};
 	});
 
 	let num_tests = 0;
@@ -112,23 +119,14 @@ async function testCppExtension(page: Page, extension: string) {
 
 		await page.getByText("Open").click();
 
-		// To figure out what libraries are used, compile the project and capture the request
-		const uploadPromise = page.waitForRequest((request) => {
-			if (!/.*\/compile\/cpp/.test(request.url())) {
-				return false;
-			}
-
-			return true;
-		});
-
 		await page.getByRole("button", { name: "Upload to robot" }).click();
-		// The compile request is aborted, so the upload fails and the dialog offers to close
 		await page.getByRole("button", { name: "Close", exact: true }).click();
 
-		const uploadInfo = await uploadPromise;
-		const postData = JSON.parse(uploadInfo.postData() as string);
-
-		await testLibraries(postData.libraries as string[], workspace_file);
+		const libraries = await page.evaluate(async () => {
+			const compile = "/src/lib/domain/compile.ts";
+			return (await import(compile)).getLibraries() as string[];
+		});
+		await testLibraries(libraries, workspace_file);
 		await testCode(await downloadCode(page), workspace_file);
 	}
 }

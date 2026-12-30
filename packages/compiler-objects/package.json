@@ -1,0 +1,26 @@
+{
+	"name": "@leaphy-robotics/compiler-objects",
+	"version": "0.1.0",
+	"description": "The Arduino cores and libraries of Leaphy Easybloqs, compiled for @leaphy-robotics/compiler",
+	"private": true,
+	"type": "module",
+	"license": "GPL-3.0-or-later",
+	"scripts": {
+		"build": "node --experimental-transform-types scripts/build.ts",
+		"check": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./node": "./src/node.ts"
+	},
+	"dependencies": {
+		"@leaphy-robotics/compiler": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^25.6.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.2.6",
+		"vitest": "^5.0.3"
+	}
+}

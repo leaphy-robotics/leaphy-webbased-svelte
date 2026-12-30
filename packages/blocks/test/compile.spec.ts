@@ -1,3 +1,5 @@
+import { createCompiler } from "@leaphy-robotics/compiler/node";
+import { objects } from "@leaphy-robotics/compiler-objects/node";
 import * as blocklyBlocks from "blockly/blocks";
 import * as Blockly from "blockly/core";
 import { describe, expect, it } from "vitest";
@@ -5,6 +7,7 @@ import { blocks, testConfig } from "../src/blocks";
 import registerExtensions from "../src/extensions";
 import { PinMapping, PinSelectorField } from "../src/fields/pinSelector";
 import arduino from "../src/generators/arduino";
+import { encodeStringToUUID } from "../src/generators/arduino/bluetooth";
 import translations from "../src/msg/translations";
 import type { TestConfig } from "../src/utils";
 import "@blockly/field-bitmap";
@@ -51,19 +54,104 @@ interface TestBlock {
 	}[];
 }
 
+/** Puts blocks in a program, and generates the code for it */
+function generateCode(blocks: TestBlock[], architecture: string) {
+	const workspace = new Blockly.Workspace();
+	const startBlock = workspace.newBlock("leaphy_start");
+	const content = startBlock.getInput("STACK") as Blockly.Input;
+
+	blocks.forEach((blockDef) => {
+		const block = workspace.newBlock(blockDef.type);
+		if (blockDef.args0) {
+			blockDef.args0.forEach((arg) => {
+				if (arg.type !== "input_value" || !arg.check) return;
+
+				const blockType = getInputBlock(
+					arg.check,
+					blockDef.type === "leaphy_original_move_motors" &&
+						arg.name === "MOTOR_SPEED"
+						? 100
+						: 0,
+				);
+				const valueBlock = workspace.newBlock(blockType.type);
+				if (blockType.fields) {
+					Object.entries(blockType.fields).forEach(([key, value]) => {
+						valueBlock.setFieldValue(value, key);
+					});
+				}
+
+				if (!valueBlock.outputConnection) return;
+				block
+					.getInput(arg.name)
+					?.connection?.connect(valueBlock.outputConnection);
+			});
+		}
+
+		block.initModel();
+		if (blockDef.test.type === "statement") {
+			if (!block.previousConnection)
+				throw new Error(`${blockDef.type} doesn't have a previous connection!`);
+			content.connection?.connect(block.previousConnection);
+			return;
+		}
+
+		const print = workspace.newBlock("leaphy_serial_print_line");
+		if (!block.outputConnection)
+			throw new Error(`${blockDef.type} does not have an output connection!`);
+		print.getInput("VALUE")?.connection?.connect(block.outputConnection);
+
+		if (!print.previousConnection)
+			throw new Error(`Print block doesn't have a previous connection!`);
+		content.connection?.connect(print.previousConnection);
+	});
+
+	arduino.boardType = architecture;
+
+	const code = arduino.workspaceToCode(workspace);
+	return { code, dependencies: arduino.getDependencies() };
+}
+
+const compiler = createCompiler({ objects });
+
+/** Every kind of robot, with the boards that need to be able to run its blocks */
+const BOARDS = {
+	// The Uno and Mega have all blocks that the Nano has
+	l_nano: [
+		{ architecture: "l_nano", fqbn: "arduino:avr:nano" },
+		{ architecture: "l_uno", fqbn: "arduino:avr:uno" },
+		{ architecture: "l_mega", fqbn: "arduino:avr:mega" },
+	],
+	l_nano_esp32: [
+		{ architecture: "l_nano_esp32", fqbn: "arduino:esp32:nano_nora" },
+	],
+};
+
 describe("compile tests", () => {
-	it("claims BLE controller RAM on ESP32", () => {
+	it("gives every Bluetooth key its own characteristic", () => {
 		const workspace = new Blockly.Workspace();
-		const startBlock = workspace.newBlock("leaphy_start");
-		const bleSetup = workspace.newBlock("ble_setup");
-		startBlock
+		const start = workspace.newBlock("leaphy_start");
+		const setup = workspace.newBlock("ble_setup");
+		const print = workspace.newBlock("leaphy_serial_print_line");
+		const isPressed = workspace.newBlock("ble_is_pressed");
+		isPressed.setFieldValue("ArrowUp", "KEY");
+		start
 			.getInput("STACK")
-			?.connection?.connect(bleSetup.previousConnection as Blockly.Connection);
+			?.connection?.connect(setup.previousConnection as Blockly.Connection);
+		setup.nextConnection?.connect(
+			print.previousConnection as Blockly.Connection,
+		);
+		print
+			.getInput("VALUE")
+			?.connection?.connect(isPressed.outputConnection as Blockly.Connection);
 
 		const code = arduino.workspaceToCode(workspace);
 
-		expect(code).toContain("#if defined(ESP32)");
-		expect(code).toContain('extern "C" bool bleInUse(void) { return true; }');
+		expect(code).toContain("#include <BLEDevice.h>");
+		expect(code).toContain(
+			`createCharacteristic("${encodeStringToUUID("ArrowUp")}", BLECharacteristic::PROPERTY_WRITE)->setCallbacks(&bluetoothArrowUp);`,
+		);
+		expect(code).toContain("bluetoothArrowUp.pressed");
+		expect([...arduino.getDependencies()]).toEqual([]);
 	});
 
 	const testBlocks = blocks.filter((b) => "test" in b) as TestBlock[];
@@ -78,67 +166,12 @@ describe("compile tests", () => {
 	});
 
 	Object.entries(groups).forEach(([group, blocks]) => {
-		const architectures = testConfig[group] || ["l_nano", "l_nano_esp32"];
+		const kinds = testConfig[group] || ["l_nano", "l_nano_esp32"];
+		const boards = kinds.flatMap((kind) => BOARDS[kind]);
 
-		architectures.forEach((architecture) => {
-			it.concurrent(`${group} blocks should compile on ${architecture}`, async () => {
-				const workspace = new Blockly.Workspace();
-				const startBlock = workspace.newBlock("leaphy_start");
-				const content = startBlock.getInput("STACK") as Blockly.Input;
-
-				blocks.forEach((blockDef) => {
-					const block = workspace.newBlock(blockDef.type);
-					if (blockDef.args0) {
-						blockDef.args0.forEach((arg) => {
-							if (arg.type !== "input_value" || !arg.check) return;
-
-							const blockType = getInputBlock(
-								arg.check,
-								blockDef.type === "leaphy_original_move_motors" &&
-									arg.name === "MOTOR_SPEED"
-									? 100
-									: 0,
-							);
-							const valueBlock = workspace.newBlock(blockType.type);
-							if (blockType.fields) {
-								Object.entries(blockType.fields).forEach(([key, value]) => {
-									valueBlock.setFieldValue(value, key);
-								});
-							}
-
-							if (!valueBlock.outputConnection) return;
-							block
-								.getInput(arg.name)
-								?.connection?.connect(valueBlock.outputConnection);
-						});
-					}
-
-					block.initModel();
-					if (blockDef.test.type === "statement") {
-						if (!block.previousConnection)
-							throw new Error(
-								`${blockDef.type} doesn't have a previous connection!`,
-							);
-						content.connection?.connect(block.previousConnection);
-						return;
-					}
-
-					const print = workspace.newBlock("leaphy_serial_print_line");
-					if (!block.outputConnection)
-						throw new Error(
-							`${blockDef.type} does not have an output connection!`,
-						);
-					print.getInput("VALUE")?.connection?.connect(block.outputConnection);
-
-					if (!print.previousConnection)
-						throw new Error(`Print block doesn't have a previous connection!`);
-					content.connection?.connect(print.previousConnection);
-				});
-
-				arduino.boardType = architecture;
-
-				const code = arduino.workspaceToCode(workspace);
-				const dependencies = arduino.getDependencies();
+		for (const { architecture, fqbn } of boards) {
+			it(`${group} blocks should compile on ${architecture}`, async () => {
+				const { code, dependencies } = generateCode(blocks, architecture);
 				if (group === "original") {
 					expect(code).toContain(
 						"void setMotorSpeed(int pinDIR, int pinPWM, uint8_t direction, int speed)",
@@ -177,30 +210,18 @@ describe("compile tests", () => {
 					expect(code).not.toContain("Leaphyoriginal1.h");
 					expect(dependencies).not.toContain("Leaphy Extensions@1.2.3");
 				}
-
-				const res = await fetch(
-					`https://testleaphyeasybloqs.com/api/compile/cpp`,
-					{
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-						},
-						body: JSON.stringify({
-							source_code: code,
-							board:
-								architecture === "l_nano"
-									? "arduino:avr:nano"
-									: "arduino:esp32:nano_nora",
-							libraries: dependencies,
-						}),
-					},
-				);
-
-				expect(
-					res.ok,
-					`${code}\nlibraries: ${dependencies}\n ${(await res.json()).detail}`,
-				).toBe(true);
-			});
-		});
+				const { hex, sketch } = await compiler.compile({
+					sketch: code,
+					board: fqbn,
+					libraries: dependencies,
+				});
+				if (architecture === "l_nano_esp32") {
+					// The magic number of a firmware image
+					expect(atob(sketch).charCodeAt(0)).toBe(0xe9);
+				} else {
+					expect(hex).toMatch(/^:[0-9A-F]+\r?\n/);
+				}
+			}, 60_000);
+		}
 	});
 });

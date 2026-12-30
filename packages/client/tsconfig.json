@@ -25,6 +25,8 @@
 		"allowJs": true,
 		"checkJs": true,
 		"isolatedModules": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
 		"strict": false
 	},
 	"include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte"],

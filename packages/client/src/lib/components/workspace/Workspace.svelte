@@ -20,12 +20,14 @@ import SerialMonitor from "$components/core/popups/popups/SerialMonitor.svelte";
 import Tutorials from "$components/core/popups/popups/tutorials/Tutorials.svelte";
 import EmbedSidePanel from "$components/core/sidepanel/EmbedSidePanel.svelte";
 import SidePanel from "$components/core/sidepanel/SidePanel.svelte";
+import { getBoard, getLibraries, prepareCompiler } from "$domain/compile";
 import { inFilter } from "$domain/robots";
 import robotsGroups from "$domain/robots.groups";
 import { RobotType } from "$domain/robots.types";
 import EmbedSvelte from "$state/embed.svelte";
 import HelpRobot from "$state/helprobot.svelte";
 import PopupState, { Anchor } from "$state/popup.svelte";
+import SerialState from "$state/serial.svelte";
 import WorkspaceState, { Mode } from "$state/workspace.svelte";
 import Code from "./panels/Code.svelte";
 import HelpRobotPanel from "./panels/HelpRobot.svelte";
@@ -50,6 +52,14 @@ function openPythonTerminal() {
 function openLibraryManager() {
 	WorkspaceState.toggleSidePanel(LibraryManager);
 }
+
+// A robot can have different boards, so nothing is loaded until one is connected. The
+// blocks set the libraries again after every change, as text only real changes count.
+const libraries = $derived(getLibraries().join("\n"));
+$effect(() => {
+	if (SerialState.port)
+		prepareCompiler(getBoard().fqbn, libraries.split("\n").filter(Boolean));
+});
 
 HelpRobot.attach(HelpRobotPanel);
 // Leaving the editor means another project or robot comes next: the old

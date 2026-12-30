@@ -1,0 +1,24 @@
+{
+	"name": "@leaphy-robotics/compiler",
+	"version": "0.1.0",
+	"description": "Compiles Arduino sketches and libraries in the browser, without a server",
+	"private": true,
+	"type": "module",
+	"license": "GPL-3.0-or-later",
+	"scripts": {
+		"build": "sh toolchain/build.sh",
+		"check": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./core": "./src/core.ts",
+		"./node": "./src/node.ts"
+	},
+	"devDependencies": {
+		"@types/node": "^25.6.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.2.6",
+		"vitest": "^5.0.3"
+	}
+}

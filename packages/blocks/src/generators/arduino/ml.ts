@@ -1,6 +1,6 @@
 import { type Class, ml } from "../../categories/ml";
 import type { Arduino } from "../arduino";
-import { addArduinoBLESupport } from "./bluetooth";
+import { addBluetoothInclude } from "./bluetooth";
 import { Dependencies } from "./dependencies";
 import { isTensorFlowLiteModel } from "./mlModel";
 
@@ -13,37 +13,44 @@ const MAX_PACKET_SIZE = 128;
 function getCodeGenerators(arduino: Arduino) {
 	// Dual-mode operation: configures BLE communication for data collection phase
 	function addBluetoothDetails() {
-		addArduinoBLESupport(arduino);
+		addBluetoothInclude(arduino);
 
 		const inputSize = ml.sensors
 			.getItems()
 			.reduce((acc, sensor) => acc + sensor.type.values, 0);
 
+		const packetSize = Math.min(MAX_PACKET_SIZE, inputSize * 4) + 4;
+		const outputSize = ml.classes.getItems().length;
+
 		arduino.addDefinition(
 			"bluetooth",
-			`BLEService controlService("${ml.trainingID}");\n` +
-				`float inputBuffer[${inputSize}];\n` +
-				`byte packetBuffer[${Math.min(MAX_PACKET_SIZE, inputSize * 4) + 4}];\n` +
-				`BLECharacteristic input("f0e84eb0-f3ed-495c-926c-b2e3815415a7", BLERead | BLENotify, ${Math.min(MAX_PACKET_SIZE, inputSize * 4) + 4});\n` +
-				`bool outputBuffer[${ml.classes.getItems().length}];\n` +
-				`BLECharacteristic output("6f1c1de7-bc7d-4bcb-a30e-918b82d115e8", BLEWrite, ${ml.classes.getItems().length});\n`,
-		);
+			`float inputBuffer[${inputSize}];
+byte packetBuffer[${packetSize}];
+BLECharacteristic *input;
+bool outputBuffer[${outputSize}];
 
-		arduino.addDeclaration(
-			"bluetooth",
-			`void onOutputWrite(BLEDevice central, BLECharacteristic characteristic) {\n  characteristic.readValue(outputBuffer, ${ml.classes.getItems().length});\n}\n`,
+class OutputCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *characteristic) {
+    if (characteristic->getLength() != sizeof(outputBuffer)) return;
+    memcpy(outputBuffer, characteristic->getData(), sizeof(outputBuffer));
+  }
+};
+OutputCallbacks outputCallbacks;
+`,
 		);
 
 		arduino.addSetup(
 			"bluetooth",
-			"BLE.begin();\n" +
-				'  BLE.setLocalName("Leaphy ML");\n' +
-				"  BLE.setAdvertisedService(controlService);\n" +
-				"  controlService.addCharacteristic(input);\n" +
-				"  controlService.addCharacteristic(output);\n" +
-				"  output.setEventHandler(BLEWritten, onOutputWrite);\n" +
-				"  BLE.addService(controlService);\n" +
-				"  BLE.advertise();",
+			`BLEDevice::init("Leaphy ML");
+  BLEServer *mlServer = BLEDevice::createServer();
+  mlServer->advertiseOnDisconnect(true);
+  BLEService *mlService = mlServer->createService("${ml.trainingID}");
+  input = mlService->createCharacteristic("f0e84eb0-f3ed-495c-926c-b2e3815415a7", BLECharacteristic::PROPERTY_NOTIFY);
+  mlService->createCharacteristic("6f1c1de7-bc7d-4bcb-a30e-918b82d115e8", BLECharacteristic::PROPERTY_WRITE)->setCallbacks(&outputCallbacks);
+  mlService->start();
+  BLEDevice::getAdvertising()->addServiceUUID("${ml.trainingID}");
+  BLEDevice::getAdvertising()->setScanResponse(true);
+  BLEDevice::startAdvertising();`,
 		);
 	}
 
@@ -179,7 +186,7 @@ function getCodeGenerators(arduino: Arduino) {
 		const pageCount = Math.ceil((inputSize * 4) / MAX_PACKET_SIZE);
 
 		let offset = 0;
-		let code = `delay(10);\nBLE.poll();\n${ml.sensors
+		let code = `delay(10);\n${ml.sensors
 			.getItems()
 			.map((sensor) => {
 				const code = sensor.type.getValues(
@@ -197,7 +204,7 @@ function getCodeGenerators(arduino: Arduino) {
 			code += `packetBuffer[0] = ${pageIndex};\n`;
 			code += `packetBuffer[1] = ${pageCount};\n`;
 			code += `memcpy(&packetBuffer[4], &inputBuffer[${(pageIndex * MAX_PACKET_SIZE) / 4}], ${Math.min(MAX_PACKET_SIZE, (inputSize - (pageIndex * MAX_PACKET_SIZE) / 4) * 4)});\n`;
-			code += `input.writeValue(packetBuffer, ${Math.min(MAX_PACKET_SIZE, inputSize * 4) + 4});\n`;
+			code += `input->setValue(packetBuffer, sizeof(packetBuffer));\ninput->notify();\n`;
 		}
 
 		return code;

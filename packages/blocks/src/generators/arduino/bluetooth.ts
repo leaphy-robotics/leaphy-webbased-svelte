@@ -1,6 +1,6 @@
 // Encode a string into a UUID-like format
+import type { Block, Workspace } from "blockly/core";
 import type { Arduino } from "../arduino";
-import { Dependencies } from "./dependencies";
 
 // UUID used to identify Leaphy's control service
 export const SERVICE_UUID = "33c7afab-1609-4a7e-861d-9cfbefb33541";
@@ -39,67 +39,82 @@ export function decodeUUIDToString(uuid: string) {
 		.replace(/\0+$/, "");
 }
 
-export function addArduinoBLESupport(arduino: Arduino) {
-	arduino.addDependency(Dependencies.ARDUINO_BLE);
-	arduino.addInclude("bluetooth", "#include <ArduinoBLE.h>");
+/** Bluetooth comes with the ESP32 core, so this doesn't need a library */
+export function addBluetoothInclude(arduino: Arduino) {
+	arduino.addInclude("bluetooth", "#include <BLEDevice.h>");
+}
+
+/** The keys that the program looks at, every one gets its own characteristic */
+function getUsedKeys(workspace: Workspace): string[] {
+	const keys = workspace
+		.getBlocksByType("ble_is_pressed")
+		.map((block) => block.getFieldValue("KEY") as string);
+	return [...new Set(keys)];
+}
+
+const keyVariable = (key: string) => `bluetooth${key}`;
+
+function addKeys(arduino: Arduino, { workspace }: Block) {
+	addBluetoothInclude(arduino);
+
+	const keys = getUsedKeys(workspace);
+	if (!keys.length) return;
 	arduino.addDefinition(
-		"ble_in_use",
-		"#if defined(ESP32)\n" +
-			"// Core 3.x frees BLE controller RAM at boot unless something claims it.\n" +
-			"// ArduinoBLE doesn't, so claim it here. Harmless on core 2.x.\n" +
-			'extern "C" bool bleInUse(void) { return true; }\n' +
-			"#endif",
+		"BLE",
+		`class BluetoothKey : public BLECharacteristicCallbacks {
+public:
+  volatile bool pressed = false;
+
+  void onWrite(BLECharacteristic *characteristic) {
+    pressed = characteristic->getLength() == 1 && *characteristic->getData() == 1;
+  }
+};
+
+${keys.map((key) => `BluetoothKey ${keyVariable(key)};`).join("\n")}`,
 	);
 }
 
 function getCodeGenerators(arduino: Arduino) {
 	arduino.forBlock.ble_setup = (block) => {
-		addArduinoBLESupport(arduino);
+		addKeys(arduino, block);
 
-		const keys = Array.from(
-			new Set(
-				block.workspace
-					.getBlocksByType("ble_is_pressed")
-					.map((block) => block.getFieldValue("KEY") as string),
-			).values(),
+		const addCharacteristics = getUsedKeys(block.workspace).map(
+			(key) =>
+				`  controlService->createCharacteristic("${encodeStringToUUID(key)}", BLECharacteristic::PROPERTY_WRITE)->setCallbacks(&${keyVariable(key)});\n`,
 		);
-
-		arduino.addDefinition(
-			"BLE",
-			`BLEService controlService("${SERVICE_UUID}");\n\n${keys
-				.map(
-					(key) =>
-						`BLEByteCharacteristic ${key}Characteristic("${encodeStringToUUID(key)}", BLEWrite);`,
-				)
-				.join("\n")}`,
-		);
-
-		const name = block.getFieldValue("NAME");
 		arduino.addSetup(
 			"BLE",
-			`if (!BLE.begin()) {\n    Serial.println("starting Bluetooth® Low Energy module failed!");\n\n    while (1);\n  }\n\n  BLE.setLocalName("${name}");\n  BLE.setDeviceName("${name}");\n  BLE.setAdvertisedService(controlService);\n\n${keys
-				.map(
-					(key) => `  controlService.addCharacteristic(${key}Characteristic);`,
-				)
-				.join(
-					"\n",
-				)}\n  BLE.addService(controlService);\n\n  BLE.advertise();\n`,
+			`if (!BLEDevice::init(${arduino.quote_(block.getFieldValue("NAME"))})) {
+    Serial.println("starting Bluetooth® Low Energy module failed!");
+
+    while (1);
+  }
+
+  BLEServer *bluetoothServer = BLEDevice::createServer();
+  bluetoothServer->advertiseOnDisconnect(true);
+
+  BLEService *controlService = bluetoothServer->createService("${SERVICE_UUID}");
+${addCharacteristics.join("")}  controlService->start();
+
+  BLEDevice::getAdvertising()->addServiceUUID("${SERVICE_UUID}");
+  BLEDevice::getAdvertising()->setScanResponse(true);
+  BLEDevice::startAdvertising();
+`,
 		);
 
 		return "";
 	};
 
-	arduino.forBlock.ble_update = () => {
-		addArduinoBLESupport(arduino);
-
-		return "BLE.poll();\n";
-	};
+	// Bluetooth runs in the background. The block stays, because programs have it.
+	arduino.forBlock.ble_update = () => "";
 
 	arduino.forBlock.ble_is_pressed = (block) => {
-		addArduinoBLESupport(arduino);
+		addKeys(arduino, block);
 
-		const key = block.getFieldValue("KEY");
-		return [`(${key}Characteristic.value() == 1)`, arduino.ORDER_ATOMIC];
+		return [
+			`${keyVariable(block.getFieldValue("KEY"))}.pressed`,
+			arduino.ORDER_ATOMIC,
+		];
 	};
 }
 

@@ -1,3 +1,5 @@
+import { createCompiler } from "@leaphy-robotics/compiler/node";
+import { objects } from "@leaphy-robotics/compiler-objects/node";
 import * as blocklyBlocks from "blockly/blocks";
 import * as Blockly from "blockly/core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -220,6 +222,8 @@ function generate(
 	return { code, debuggers };
 }
 
+const compiler = createCompiler({ objects });
+
 afterEach(() => {
 	arduino.debugging = false;
 	arduino.boardType = "l_nano";
@@ -325,32 +329,20 @@ describe("debug output", () => {
 
 	for (const [board, sets] of Object.entries(compileSets)) {
 		sets.forEach((items, index) => {
-			it.concurrent(`compiles with debugging on for ${board} (set ${index + 1})`, async () => {
+			it(`compiles with debugging on for ${board} (set ${index + 1})`, async () => {
 				const { code } = generate(true, board, program(items));
 				const dependencies = arduino.getDependencies();
 				expect(code).toContain("DEBUG_VAL(");
 
-				const res = await fetch(
-					"https://testleaphyeasybloqs.com/api/compile/cpp",
-					{
-						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({
-							source_code: code,
-							board:
-								board === "l_nano"
-									? "arduino:avr:nano"
-									: "arduino:esp32:nano_nora",
-							libraries: dependencies,
-						}),
-					},
-				);
-
-				expect(
-					res.ok,
-					`${code}\n${res.ok ? "" : (await res.json()).detail}`,
-				).toBe(true);
-			});
+				// Rejects with the error of the compiler when something is wrong
+				const compiled = await compiler.compile({
+					sketch: code,
+					board:
+						board === "l_nano" ? "arduino:avr:nano" : "arduino:esp32:nano_nora",
+					libraries: [...dependencies],
+				});
+				expect(compiled.hex ?? compiled.sketch).toBeTruthy();
+			}, 60_000);
 		});
 	}
 });

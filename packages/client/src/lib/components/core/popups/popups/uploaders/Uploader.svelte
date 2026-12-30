@@ -7,7 +7,7 @@ import {
 	faRotateRight,
 	faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { arduino, Dependencies } from "@leaphy-robotics/leaphy-blocks";
+import { arduino } from "@leaphy-robotics/leaphy-blocks";
 import { getContext, onMount } from "svelte";
 import { _ } from "svelte-i18n";
 import { toast } from "svelte-sonner";
@@ -17,10 +17,16 @@ import UploadRobot, {
 	type UploadScene,
 } from "$components/core/popups/popups/uploaders/UploadRobot.svelte";
 import ExtensionState, { extensions } from "$domain/blockly/extensions.svelte";
+import {
+	CompileError,
+	compiler,
+	getBoard,
+	getLibraries,
+	type Program,
+} from "$domain/compile";
 import { inFilter } from "$domain/robots";
 import { Button } from "$lib/components/ui/button/index.js";
 import { Icon } from "$lib/components/ui/icon/index.js";
-import AppState from "$state/app.svelte";
 import LastUpload from "$state/lastUpload.svelte";
 import PopupsState, { type PopupState } from "$state/popup.svelte";
 import SerialState, {
@@ -29,7 +35,7 @@ import SerialState, {
 } from "$state/serial.svelte";
 import USBRequestState from "$state/upload.svelte";
 import { isUserCancel } from "$state/utils";
-import WorkspaceState, { Mode } from "$state/workspace.svelte";
+import WorkspaceState from "$state/workspace.svelte";
 import { downloadDrivers } from "../../../../../drivers";
 
 interface Props {
@@ -53,42 +59,25 @@ class UploadError extends Error {
 	}
 }
 
-async function compile() {
+async function compileProgram(): Promise<Program> {
 	currentState = "COMPILATION_STARTED";
-	let res: Response;
 
 	arduino.boardType = SerialState.board?.id || WorkspaceState.robot.board;
 	arduino.robotType = WorkspaceState.robot.id;
+	const sketch = await getCode();
 	try {
-		res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/compile/cpp`, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
-				source_code: await getCode(),
-				board: SerialState.board?.fqbn || WorkspaceState.robot.fqbn,
-				libraries: [
-					...(WorkspaceState.Mode === Mode.ADVANCED
-						? [Dependencies.LEAPHY_EXTENSIONS]
-						: []),
-					...AppState.libraries.installed.map(([name, version]) =>
-						version === undefined ? name : `${name}@${version}`,
-					),
-				],
-			}),
+		return await compiler.compile({
+			sketch,
+			board: getBoard().fqbn,
+			libraries: getLibraries(),
 		});
 	} catch (e) {
+		if (e instanceof CompileError) {
+			throw new UploadError("COMPILATION_FAILED", e.message);
+		}
 		console.error(e);
 		throw new UploadError("COMPILATION_OFFLINE", $_("NO_INTERNET"));
 	}
-
-	if (!res.ok) {
-		const { detail } = await res.json();
-		throw new UploadError("COMPILATION_FAILED", detail);
-	}
-
-	return await res.json();
 }
 
 async function upload(res: Record<string, string>) {
@@ -168,7 +157,7 @@ async function run() {
 			});
 		}
 
-		const res = program || (await compile());
+		const res = program || (await compileProgram());
 
 		await upload(res);
 
